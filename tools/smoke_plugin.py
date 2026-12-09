@@ -1,4 +1,4 @@
-"""Install the local marketplace into an isolated Codex home and run its installed CLI."""
+"""Install a WDES marketplace into an isolated Codex home and run its installed CLI."""
 import argparse
 import json
 import os
@@ -12,6 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--codex', default='codex')
+    p.add_argument('--source', default=str(ROOT), help='Local checkout or Git marketplace source')
+    p.add_argument('--ref', help='Exact ref for a Git source')
     args = p.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         home = Path(tmp)
@@ -23,7 +25,8 @@ def main():
                 raise RuntimeError(result.stderr or result.stdout)
             return result.stdout.strip()
         print(run(args.codex, '--version'))
-        print(run(args.codex, 'plugin', 'marketplace', 'add', str(ROOT), '--json'))
+        ref_args = ['--ref', args.ref] if args.ref else []
+        print(run(args.codex, 'plugin', 'marketplace', 'add', args.source, *ref_args, '--json'))
         print(run(args.codex, 'plugin', 'add', 'wdes@wdes-marketplace', '--json'))
         listing = run(args.codex, 'plugin', 'list', '--marketplace', 'wdes-marketplace', '--json')
         if 'wdes' not in listing:

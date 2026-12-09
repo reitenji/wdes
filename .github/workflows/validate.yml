@@ -19,6 +19,16 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/wdes-codex" --no-audit --no-fund @openai/codex@0.175.0
           python tools/smoke_plugin.py --codex "$RUNNER_TEMP/wdes-codex/node_modules/.bin/codex"
+      - name: Verify private Git marketplace installation from this ref
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WDES_TEST_REF: ${{ github.ref_name }}
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: credential.https://github.com.helper
+          GIT_CONFIG_VALUE_0: '!gh auth git-credential'
+        run: |
+          python tools/smoke_plugin.py --codex "$RUNNER_TEMP/wdes-codex/node_modules/.bin/codex" --source reitenji/wdes --ref "$WDES_TEST_REF"
       - name: Prepare benchmark-only dependencies
         run: |
           python -m pip install playwright==1.56.0 Pillow==11.3.0
