@@ -28,7 +28,14 @@ def inside(root, relative):
 
 
 def read_json(path):
-    return json.loads(path.read_text(encoding='utf-8'))
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f'Duplicate JSON key: {key}')
+            result[key] = value
+        return result
+    return json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=unique)
 
 
 def write_json(path, data):
@@ -42,6 +49,8 @@ def nonempty(value):
 def policy_checks(policy):
     if not isinstance(policy, dict) or not all(nonempty(policy.get(k)) for k in ('project', 'scope')):
         raise ValueError('Policy needs a project identity and scope')
+    if type(policy.get('allow_existing_noncritical', False)) is not bool:
+        raise ValueError('allow_existing_noncritical must be boolean')
     gates = policy.get('gates')
     if not isinstance(gates, dict) or set(gates) != set(GATES):
         raise ValueError('Declare each of QG-01 through QG-07 exactly once')
@@ -123,7 +132,18 @@ def assess(bundle, policy, baseline=None):
         state = record['state']
         if state not in ('complete','incomplete') or not nonempty(record.get('tool')) or not nonempty(record.get('version')):
             raise ValueError(f'{name}: invalid execution record')
-        for rel, checksum in record.get('artifacts', {}).items():
+        if 'commands' not in record or not isinstance(record.get('artifacts'), dict) or not isinstance(record.get('findings'), list):
+            raise ValueError(f'{name}: missing evidence metadata')
+        if state == 'complete':
+            if record['type'] == 'budget':
+                metrics = record['measurements']
+                if not metrics['bytes'] or sum(metrics['bytes'].values()) != metrics['total_bytes']:
+                    raise ValueError(f'{name}: missing byte measurements')
+            elif not record['artifacts']:
+                raise ValueError(f'{name}: missing underlying evidence')
+            if record['type'] not in ('review','budget') and not record['commands']:
+                raise ValueError(f'{name}: missing execution provenance')
+        for rel, checksum in record['artifacts'].items():
             if digest(inside(bundle, rel).read_bytes()) != checksum:
                 raise ValueError(f'{name}: artifact changed: {rel}')
         if state == 'incomplete':
@@ -148,9 +168,9 @@ def assess(bundle, policy, baseline=None):
     for fid, group in groups.items():
         old = previous.get(fid)
         sigs = set(group['signatures'])
-        group['origin'] = ('existing' if old and sigs == set(old['signatures']) else
-                           'new' if baseline is not None and old is None and not old_incomplete(baseline, checks, group, bundle)
-                           else 'unknown')
+        comparable = baseline is not None and not old_incomplete(baseline, group, bundle)
+        group['origin'] = ('existing' if comparable and old and sigs == set(old['signatures'])
+                           else 'new' if comparable and old is None else 'unknown')
         waiver = exemptions.get(fid)
         group['exception'] = waiver
         for gate, domain, severity in group.pop('blockers'):
@@ -166,7 +186,7 @@ def assess(bundle, policy, baseline=None):
                 gates=gate_status, exclusions=reasons, incomplete=incomplete, findings=list(groups.values()))
 
 
-def old_incomplete(baseline, checks, group, bundle):
+def old_incomplete(baseline, group, bundle):
     for source in group['sources']:
         filename = source['evidence']
         old, new = read_json(baseline / filename), read_json(bundle / filename)

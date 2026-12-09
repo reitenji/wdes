@@ -92,6 +92,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='action',required=True)
     p = sub.add_parser('inventory'); p.add_argument('project',type=Path)
+    p = sub.add_parser('check-policy'); p.add_argument('policy',type=Path)
     for action in ('audit','assess','sarif'):
         p = sub.add_parser(action)
         p.add_argument('--policy',required=True,type=Path)
@@ -106,6 +107,9 @@ def main(argv=None):
         if args.action == 'inventory':
             print(json.dumps(inventory(args.project.resolve()),indent=2)); return 0
         policy = read_json(args.policy)
+        if args.action == 'check-policy':
+            count = len(policy_checks(policy)); exceptions(policy)
+            print(f'Valid policy with {count} checks.'); return 0
         if args.action == 'audit':
             result = audit(args.project.resolve(),policy,args.out.resolve(),args.baseline,args.run_commands)
         else: result = assess(args.bundle,policy,args.baseline)

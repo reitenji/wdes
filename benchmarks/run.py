@@ -4,7 +4,8 @@ import contextlib
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
-import os
+import shutil
+import tempfile
 from pathlib import Path
 import sys
 import threading
@@ -66,8 +67,9 @@ def main():
             {'action':'expect_text','selector':'#status','value':'Kaydedildi'}])],'blocked','ENG-005')
         run('F08','QG-02',[dict(id='missing',type='impeccable',target='absent file',files=['absent.css'])],'insufficient_evidence')
         double = browser('F02',axe_rules=['button-name'])
-        # Run axe and an independent project behavior assertion; the independent two-engine case is in test_governance.
-        res,_ = run('F09','QG-04',[double,dict(double,id='second-viewport',viewport=[1280,720])],'blocked','A11Y-002')
+        native = browser('F02',named_controls=['#save'])
+        native['id'] = 'chromium-tree'
+        res,_ = run('F09','QG-04',[double,native],'blocked','A11Y-002')
         cases[-1]['match'] &= len(res['findings']) == 1 and len(res['findings'][0]['sources']) == 2
         params = dict(allow_existing_noncritical=True)
         _,base = run('F10','QG-02',[drift],'blocked','UI-004',extra=params)
@@ -89,9 +91,40 @@ def main():
         res,_ = run('IMPECCABLE','QG-02',[dict(id='engine',type='impeccable',target='decoration',files=['detector.css'])],
                     'eligible_for_scoped_review')
         cases[-1]['match'] &= bool(res['findings'])
+        run('PERF','QG-06',[browser('F01',dom_ready_budget_ms=10000)],'eligible_for_scoped_review')
+        # Establish a synthetic reference in temporary storage. Never update a product-owned baseline.
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            shot = browser('F01',snapshot={'capture':True})
+            prep = policy('reference preparation','QG-05',[shot])
+            ref = args.out/'visual-reference'
+            captured = audit(project,prep,ref,None,False)
+            if captured['decision'] != 'insufficient_evidence':
+                raise ValueError('Capturing alone must not approve a screenshot')
+            for ext in ('.png','.json'):
+                shutil.copyfile(ref/('f01-screen'+ext),project/('approved'+ext))
+            shot['snapshot'] = {'baseline':'approved.png'}
+            for case,source,expected in [('VIS-SAME','F01','eligible_for_scoped_review'),('VIS-DIFF','F03','blocked')]:
+                shot['url'] = shot['url'].split('?')[0]+'?fixture='+source
+                p = policy(case,'QG-05',[shot])
+                res = audit(project,p,args.out/case,None,False)
+                cases.append(dict(case=case,observed=res['decision'],expected=expected,match=res['decision']==expected))
     finally:
         http.shutdown(); http.server_close(); thread.join()
         write_json(args.out/'results.json',cases)
+    seeded = {'F02':'A11Y-002','F03':'A11Y-003','F04':'RWD-003','F06':'UI-004','F07':'ENG-005'}
+    measured = [c for c in cases if c['case'] in set(seeded) | {'F01','F05'}]
+    tp = fp = fn = 0
+    for case in measured:
+        findings = json.loads((args.out/case['case']/'assessment.json').read_text())['findings']
+        matches = sum(1 for f in findings if f['rule'] == seeded.get(case['case'],''))
+        tp += int(matches > 0)
+        fp += len(findings)-int(matches > 0)
+        fn += int(case['case'] in seeded and matches == 0)
+    metrics = dict(population='F01–F07 seeded defects and clean controls',tp=tp,fp=fp,fn=fn,
+                   precision=tp/(tp+fp) if tp+fp else None,recall=tp/(tp+fn) if tp+fn else None)
+    write_json(args.out/'metrics.json',metrics)
+    print(json.dumps(metrics))
     for case in cases:
         print(f"{case['case']:<12} {case['observed']:<28} {'OK' if case['match'] else 'MISMATCH'}",flush=True)
         if not case['match']: print(json.dumps(case,ensure_ascii=False))

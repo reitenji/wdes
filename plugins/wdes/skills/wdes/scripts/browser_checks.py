@@ -2,7 +2,6 @@
 import importlib.metadata
 import json
 import os
-import shutil
 import sys
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -45,7 +44,7 @@ def measure(check, root, bundle):
     rules = check.get('axe_rules',[])
     if not isinstance(rules,list) or not all(nonempty(r) for r in rules):
         raise ValueError('Invalid axe rules')
-    if not any((rules,check.get('reflow'),check.get('steps'),check.get('snapshot'))):
+    if not any((rules,check.get('reflow'),check.get('steps'),check.get('snapshot'),check.get('named_controls'),check.get('dom_ready_budget_ms'))):
         raise ValueError('Select browser assertions')
     found, gaps = [], []
     axe = None
@@ -90,6 +89,20 @@ def measure(check, root, bundle):
             if widths[1] > widths[0]+1:
                 found.append(issue('RWD-003','page-overflow',identity,f'Document {widths[1]}px at {widths[0]}px',
                                    anchor=f'{viewport[0]}px'))
+        if check.get('named_controls'):
+            client = page.context.new_cdp_session(page)
+            document = client.send('DOM.getDocument')['root']['nodeId']
+            for selector in check['named_controls']:
+                nodes = client.send('DOM.querySelectorAll',{'nodeId':document,'selector':selector})['nodeIds']
+                if len(nodes) != 1:
+                    gaps.append('Expected one named control matching '+selector)
+                    continue
+                ax = client.send('Accessibility.getPartialAXTree',{'nodeId':nodes[0],'fetchRelatives':False})['nodes']
+                if not ax:
+                    gaps.append('Browser did not expose accessibility tree node for '+selector)
+                elif ax[0].get('ignored') or not ax[0].get('name',{}).get('value','').strip():
+                    found.append(issue('A11Y-002','chromium-accessible-name',identity,
+                                       'Control has no exposed accessible name',anchor=json.dumps([selector])))
         if axe:
             page.add_script_tag(path=str(axe))
             result = page.evaluate("""async ids => {
@@ -103,6 +116,27 @@ def measure(check, root, bundle):
                     found.append(issue(RULES.get(v['id']),v['id'],identity,node.get('failureSummary') or v['help'],
                                        'high',anchor=json.dumps(node['target'],ensure_ascii=False)))
             gaps.extend('axe requires manual review: '+v['id'] for v in result['incomplete'])
+        if 'dom_ready_budget_ms' in check:
+            budget = check['dom_ready_budget_ms']
+            if type(budget) is not int or budget <= 0:
+                raise ValueError('Use a positive project-defined millisecond budget')
+            if check.get('steps'):
+                raise ValueError('Navigation timing needs its own initial-state check')
+            samples = []
+            for _ in range(5):
+                response = page.reload(wait_until='load',timeout=15000)
+                if response and not response.ok:
+                    raise ValueError(f'Lab navigation returned HTTP {response.status}')
+                elapsed = page.evaluate("() => performance.getEntriesByType('navigation')[0]?.domContentLoadedEventEnd")
+                if not isinstance(elapsed,(int,float)) or elapsed <= 0:
+                    raise ValueError('Browser navigation timing unavailable')
+                samples.append(elapsed)
+            median = sorted(samples)[2]
+            write_json(bundle/(check['id']+'-timing.json'),dict(metric='DOMContentLoaded',warm_cache=True,
+                       viewport=viewport,theme=theme,throttling='none',samples_ms=samples,median_ms=median,budget_ms=budget))
+            if median > budget:
+                found.append(issue('PERF-002','dom-ready-budget',identity,
+                                   f'Median DOMContentLoaded {median:.1f}ms exceeds {budget}ms',domain='project'))
         if check.get('snapshot'):
             config = check['snapshot']
             png = bundle/(check['id']+'-screen.png')

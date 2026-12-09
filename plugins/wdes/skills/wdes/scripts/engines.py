@@ -38,6 +38,7 @@ def execute(argv, cwd, ctx, label, *, stdin=None):
                 else:
                     proc.kill()
                 proc.wait()
+                ctx['commands'].append(dict(argv=argv,exit=proc.returncode,timeout=True,stdout=out.name,stderr=err.name))
                 raise ValueError(f'{label} exceeded {ctx["timeout"]} seconds')
     ctx['commands'].append({'argv':argv, 'exit':proc.returncode, 'stdout':out.name, 'stderr':err.name})
     return proc.returncode, out
@@ -64,7 +65,7 @@ def run_engine(check, root, ctx):
         code, _ = execute(argv, root, ctx, 'command')
         if code != 0:
             raise ValueError(f'Command returned {code}; inspect stderr/stdout')
-        exe = shutil.which(argv[0], path=os.environ.get('PATH')) if '/' not in argv[0] else inside(root, argv[0])
+        exe = (root / argv[0]).resolve() if Path(argv[0]).parent != Path('.') or argv[0].startswith('.') else shutil.which(argv[0])
         if not exe:
             raise ValueError('Cannot identify command executable')
         return argv[0], digest(Path(exe).read_bytes()), []
@@ -77,10 +78,13 @@ def run_engine(check, root, ctx):
             raise ValueError('Review record lacks matching reviewer, target or observation')
         if evidence.get('decision') not in ('accept','reject'):
             raise ValueError('Review decision must be accept or reject')
-        if check.get('revision') != evidence.get('revision') or not nonempty(evidence.get('revision')):
-            raise ValueError('Review revision differs from policy')
+        if not nonempty(evidence.get('revision')):
+            raise ValueError('Review record needs a revision label')
+        expected = {f:digest(inside(root,f).read_bytes()) for f in file_list(root,check)}
+        if evidence.get('files') != expected:
+            raise ValueError('Reviewed file contents differ from the current scope')
         shutil.copyfile(path, ctx['bundle'] / (ctx['id'] + '-review.json'))
-        findings = [] if evidence['decision'] == 'accept' else [issue('GOV-001','review',target,evidence['observation'],domain='project')]
+        findings = [] if evidence['decision'] == 'accept' else [issue(None,'review-rejected',target,evidence['observation'],domain='project')]
         return 'human review / ' + check['reviewer'], evidence['revision'], findings
     if kind == 'architecture':
         base = check['base']

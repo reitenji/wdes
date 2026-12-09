@@ -1,0 +1,13 @@
+{
+  "project": "wdes-example",
+  "scope": "Packaged settings fixture, source byte budget only",
+  "gates": {
+    "QG-01": {"not_applicable": "Repository correctness is outside this example"},
+    "QG-02": {"not_applicable": "Design decisions are outside this example"},
+    "QG-03": {"not_applicable": "No user-flow assertion selected"},
+    "QG-04": {"not_applicable": "No accessibility coverage requested in this sample"},
+    "QG-05": {"not_applicable": "No viewport assessment requested in this sample"},
+    "QG-06": {"checks": [{"id":"budget","type":"budget","target":"settings fixture source","files":["benchmarks/fixture/settings.html"],"max_bytes":4096}]},
+    "QG-07": {"not_applicable": "This example has no human release review"}
+  }
+}
