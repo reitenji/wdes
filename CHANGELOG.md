@@ -1,5 +1,12 @@
 # WDES plugin changelog
 
+## 2.0.0 · 2026-12-09
+
+- Add executable project policies, seven declared gate outcomes, integrity-checked evidence, conservative triage, baseline comparison and expiring scoped exceptions.
+- Add project inventory, CSS checks, protected-path diff checks, public CLI argument-array checks, size and navigation budgets, browser assertions, screenshots, axe-core and an opt-in pinned Impeccable adapter.
+- Add SARIF export, CI fixtures, isolated Codex installation smoke test, policy examples and a staged-policy hook.
+- Preserve the core standard at 1.0.0, all 96 rule IDs, the legacy report validator, and existing skill modes.
+
 ## 1.1.0
 
 - Package the original WDES core 1.0.0 unchanged as a reusable skill with a Git-backed Codex marketplace.

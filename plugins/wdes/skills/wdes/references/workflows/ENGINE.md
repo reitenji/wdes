@@ -1,0 +1,59 @@
+# Running a WDES audit
+
+Use Python 3.9+ and Git. The installed entry point is `scripts/wdes.py` relative to this skill. It writes a new evidence directory chosen by the caller. Keep that directory outside the application checkout. Compare the declared scope with the task before interpreting any result.
+
+## First run
+
+1. Inspect `wdes.py inventory <project>` and the most relevant source files. The inventory lists candidate files, dependency names and package scripts. The reviewer decides which conventions apply.
+2. Read the project-approved policy. A policy names a project and scope and declares QG-01 through QG-07. Each gate has a nonempty `checks` list or a written `not_applicable` reason. Use `check-policy <policy.json>` to check the top-level structure and exception register. An applicable gate with unavailable evidence must remain applicable so the run can report the gap.
+3. Run `wdes.py audit --project <repo> --policy <policy> --out <new-dir>`. Review each target, dependency, local dev server and project command first. Supply `--run-commands` to authorize project command adapters. Each check has a unique ASCII alphanumeric or hyphenated ID, type and human-readable target.
+4. Re-evaluate with `wdes.py assess <bundle> --policy <policy>`. Supply the same `--baseline <previous-bundle>` to both commands when comparing runs. Export SARIF via `wdes.py sarif <bundle> --policy <policy> > report.sarif`. All three commands use exit 0 for eligible for scoped review, exit 1 for blocked, and exit 2 for insufficient evidence or invalid input. Read both findings and incomplete checks whenever either is present.
+
+## Build a policy for a real project
+
+Use existing package scripts, token values, routes and project-approved budgets. The examples below are individual check objects for the named gate. The release reviewer owns applicability and scope. The repository includes a runnable complete policy under `examples/minimal-policy.json`.
+
+| Gate | Example check |
+|---|---|
+| QG-01 repository correctness | `{"id":"typecheck","type":"command","target":"portal TypeScript build","argv":["npm","run","typecheck"],"timeout":120}` |
+| QG-02 design system | `{"id":"button-tokens","type":"tokens","target":"button text","files":["src/Button.css"],"properties":{"color":["var(--text-default)","var(--text-on-accent)"]}}` |
+| QG-02 architecture during a visual-only change | `{"id":"contracts","type":"architecture","target":"protected business logic","base":"HEAD","protected":["src/api/*","src/state/*","package-lock.json"]}` |
+| QG-03 interaction | `{"id":"save","type":"browser","target":"settings/save","url":"http://127.0.0.1:4173/settings","viewport":[1280,800],"ready":"form","steps":[{"action":"press","selector":"button[type=submit]","key":"Enter"},{"action":"expect_text","selector":"[role=status]","value":"Kaydedildi"}]}` |
+| QG-04 accessibility | `{"id":"names","type":"browser","target":"settings","url":"http://127.0.0.1:4173/settings","viewport":[320,720],"axe_rules":["button-name","color-contrast"],"named_controls":["#save"]}` |
+| QG-05 responsive layout | `{"id":"reflow","type":"browser","target":"settings","url":"http://127.0.0.1:4173/settings","viewport":[320,720],"locale":"tr-TR","theme":"dark","reflow":true}` |
+| QG-06 performance | `{"id":"entry-size","type":"budget","target":"production JS entry","files":["dist/app.js"],"max_bytes":180000}` |
+| QG-07 review | `{"id":"review","type":"review","target":"settings","file":".wdes/reviews/settings.json","files":["src/Settings.tsx","src/Settings.css"],"reviewer":"Design team"}` |
+
+**Commands.** Use trusted executable argument arrays. Successful exit is evidence for the named command. A nonzero exit, unavailable executable or timeout makes the check incomplete and prevents a green release decision. Inspect stdout and stderr to diagnose the cause. Form or other behavioral assertions in the browser adapter can identify a confirmed regression directly.
+
+**CSS and architecture.** The token adapter resolves PostCSS from the target project and parses explicit CSS files. Each configured property has an exact allow-list of values. Limit this policy to styles governed by that decision. CSS-in-JS, inline JSX and utility classes require an appropriate project check. The architecture adapter includes tracked changes from the selected base to the worktree, staged changes, deletions, and non-ignored untracked files. Use the merge base for a branch review. A change to a protected path is a policy finding. Use interaction tests to verify behavior.
+
+**Impeccable.** Set `WDES_IMPECCABLE_BIN` to an already provisioned official native engine 0.1.35 on Linux or macOS x64/arm64 or Windows x64. The adapter verifies its SHA-256 against the release asset digests before executing it. Pin the native engine independently of the Impeccable skill version. Example check:
+
+```json
+{"id":"style-scan","type":"impeccable","target":"settings component","files":["src/Settings.tsx","src/Settings.css"]}
+```
+
+The adapter accepts explicit CSS, HTML, TSX, JSX, Vue and Svelte sources. It runs the native detector with SARIF and a fixed configuration, preserves native rule, level and location in the raw SARIF and emits suspected visual findings for review. An aesthetic detector finding alone does not block. Recorded native exit 2 means findings, exit 1 indicates an operational failure. A malformed or partial result remains incomplete.
+
+**Browser.** Provide Python Playwright and a matching Chromium installation. Set `WDES_CHROMIUM` for an explicit browser binary. The reference CI uses Playwright 1.56.0 with the runner's Google Chrome and records the actual browser version in every check. Use a repository fixture file or an authorized loopback development server. For axe checks, provide the official axe-core 4.11.4 minified file through the project's `node_modules/axe-core/axe.min.js` or `WDES_AXE_JS`. The adapter checks the file digest and version. Axe results that require manual evaluation remain incomplete. Chromium accessibility tree checks and axe can report the same unnamed control when their selectors match.
+
+Browser steps support `click`, `press`, `fill`, `expect_text`, and `expect_visible`. Assert the user-visible result after each important transition. Use separate checks for each relevant locale, theme, viewport and loading/empty/error state. Browser actions can modify the fixture or local server under test. Audit a disposable environment where appropriate.
+
+**Visual baselines.** `"snapshot":{"capture":true}` captures a PNG and matching JSON metadata and reports the missing approved baseline. Review both and place an accepted pair in the project. On later runs use `"snapshot":{"baseline":"baselines/settings.png"}`. Matching dimensions, browser build, locale, theme and scope are required. Comparison uses Pillow and detects exact RGB pixel changes. Review animation, fonts, data, OS and device variability before adopting a snapshot or treating a change as a defect. The runner never updates the approved snapshot.
+
+**Performance.** A byte budget compares a named group of artifacts with the project's absolute byte limit. A browser check with `"dom_ready_budget_ms":500` measures the median DOMContentLoaded duration of five warm-cache page loads with no simulated throttling. Use the project's approved threshold. The timing artifact records the five measurements. Field Web Vitals require field data.
+
+**Human review.** The reviewer supplies a JSON file with `reviewer`, `target`, a nonempty revision label, `decision` of `accept` or `reject`, an `observation`, and `files` mapping each reviewed project-relative path to its SHA-256. The runner compares current file bytes, attributes the result to the named reviewer and retains a copy. Verify identity and approval through the team's existing review process.
+
+## Baselines and exceptions
+
+The evaluator checks the evidence manifest and artifact hashes before comparing runs. Use the same project, scope, configuration and applicable tool version. A changed configuration requires a fresh baseline. An incomplete comparison or changed tool version leaves origin unknown. Existing noncritical confirmed findings remain visible. A project can explicitly set `"allow_existing_noncritical":true`. Critical findings always require attention.
+
+To approve a project-specific deviation, add an `exceptions` entry with the exact finding `fingerprint`, `reason`, `owner`, approval `reference` and ISO `expires` date. Expired exceptions, critical issues and product/accessibility findings still block. Raw native records are retained when findings are grouped by rule, location and anchor. Ambiguous cross-tool matches remain separate.
+
+A run folder contains the declared policy, per-check records, captured command output, optional screenshots and native scanner data, a run manifest and the derived assessment. Missing, mismatched or damaged evidence makes re-assessment fail closed. A self-contained hash manifest detects inconsistencies; repository review and trusted CI establish who produced it.
+
+## Reading the result
+
+The decision covers the declared checks and deliberate exclusions. For a full release review, select checks for all relevant gates, compare the target workflows with the product acceptance criteria and evaluate manual criteria. An approved fixture budget or a single automated accessibility pass covers only that measurement. Attach the CI run or evidence directory and list remaining gaps.

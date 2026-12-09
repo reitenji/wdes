@@ -1,0 +1,33 @@
+# Verification fixtures
+
+The suite starts a loopback server and runs checks against a small Turkish settings form. All UI defects are synthetic. Its outputs exercise WDES policy decisions and adapter behavior for these inputs. They do not estimate accuracy across real products.
+
+| Case | Evidence / expected observation |
+|---|---|
+| F01 | Accessible native button and contrast on a responsive page. No blocking finding. |
+| F02 | Icon-only button exposes no name. axe reports `button-name`. |
+| F03 | Rendered low-contrast text. axe reports `color-contrast`. |
+| F04 | Fixed 600px main area overflows at a 320px viewport. |
+| F05 | Approved brand gradient and semantic text color produce no policy finding. |
+| F06 | Unapproved literal text color in a token-governed component is blocked. |
+| F07 | Enter submits the form but the visible confirmation is missing. |
+| F08 | Missing scanner target produces insufficient evidence. Unit tests also cover integrity mismatch, crash, timeout and malformed output. |
+| F09 | Chromium's accessibility tree and axe report the same control. Both native records survive grouping. |
+| F10 | Existing noncritical drift remains visible and can be accepted under the configured baseline policy. |
+| F11 | The long Turkish action label and three states are checked at 320px in light and dark themes. |
+| F12 | Incomplete legacy-style PASS data is rejected. |
+| IMPECCABLE | A pinned native engine scans a CSS decoration fixture. Native observations remain available for review. |
+| PERF | Five warm-cache browser navigations produce a median and supporting observations. |
+| VIS-SAME / VIS-DIFF | An exact reference matches; changed rendered text contrast produces a visual regression. |
+
+To reproduce locally, provide Playwright 1.56.0, Chromium, Pillow 11.3.0 and a project-resolvable PostCSS (8.5.6 in CI). Set `WDES_CHROMIUM`, `WDES_AXE_JS` (axe-core 4.11.4) and `WDES_IMPECCABLE_BIN` (native 0.1.35). Then run:
+
+```sh
+python3 benchmarks/run.py --out ../wdes-benchmark --port 4178
+```
+
+Each case writes a fresh policy, manifest, raw stdout/stderr and execution records where applicable. Browser checks preserve the native axe result or captured image. `results.json` contains fixture decisions and timings. `metrics.json` records precision and recall against the five seeded defects in F01–F07, including the two clean controls. CI saves the full suite as an artifact for 14 days. Comparison across products, assistive-technology usability, cross-browser coverage, field metrics and blinded human ratings are outside this fixture suite.
+
+## Measured reference run
+
+The [reference execution](https://github.com/reitenji/wdes/actions/runs/48269926525) found all five seeded defects across F01–F07 and reported zero extra findings. Both clean controls passed. The duplicate-control test preserved the Chromium and axe records in one finding. The screenshot comparator accepted the matching reference and flagged the modified specimen. This run also executed the pinned Impeccable engine, five-sample timing check and all six light/dark state combinations. Use the check on the release commit for the most recent execution.

@@ -91,9 +91,16 @@ def key_for(item):
 
 def exceptions(policy):
     result = {}
-    for item in policy.get('exceptions', []):
-        if not all(nonempty(item.get(k)) for k in ('fingerprint','reason','owner','reference','expires')):
-            raise ValueError('Exception needs exact fingerprint, approval reference, owner, reason and expiry')
+    entries = policy.get('exceptions', [])
+    if not isinstance(entries, list):
+        raise ValueError('Exceptions must be an array')
+    for item in entries:
+        if not all(nonempty(item.get(k)) for k in ('fingerprint', 'reason', 'owner', 'reference', 'expires')):
+            raise ValueError(
+                'Exception needs exact fingerprint, approval reference, owner, reason and expiry')
+        fp = item['fingerprint']
+        if len(fp) != 64 or any(c not in '0123456789abcdef' for c in fp):
+            raise ValueError('Exception needs a lowercase SHA-256 fingerprint')
         date.fromisoformat(item['expires'])
         if item['fingerprint'] in result:
             raise ValueError('Repeated exception fingerprint')
@@ -130,7 +137,9 @@ def assess(bundle, policy, baseline=None):
                 name, gate, check['target'], check['type']):
             raise ValueError(f'{name}: evidence does not match scope')
         state = record['state']
-        if state not in ('complete','incomplete') or not nonempty(record.get('tool')) or not nonempty(record.get('version')):
+        if state == 'incomplete' and not nonempty(record.get('detail')):
+            raise ValueError(f'{name}: incomplete result needs a reason')
+        if state not in ('complete', 'incomplete') or not nonempty(record.get('tool')) or not nonempty(record.get('version')):
             raise ValueError(f'{name}: invalid execution record')
         if 'commands' not in record or not isinstance(record.get('artifacts'), dict) or not isinstance(record.get('findings'), list):
             raise ValueError(f'{name}: missing evidence metadata')
@@ -141,13 +150,13 @@ def assess(bundle, policy, baseline=None):
                     raise ValueError(f'{name}: missing byte measurements')
             elif not record['artifacts']:
                 raise ValueError(f'{name}: missing underlying evidence')
-            if record['type'] not in ('review','budget') and not record['commands']:
+            if record['type'] not in ('review', 'budget') and not record['commands']:
                 raise ValueError(f'{name}: missing execution provenance')
         for rel, checksum in record['artifacts'].items():
             if digest(inside(bundle, rel).read_bytes()) != checksum:
                 raise ValueError(f'{name}: artifact changed: {rel}')
         if state == 'incomplete':
-            incomplete.append({'id':name, 'reason':record['detail']})
+            incomplete.append({'id': name, 'reason': record['detail']})
             gate_status[gate] = 'NOT RUN'
         elif gate_status[gate] == 'NOT APPLICABLE':
             gate_status[gate] = 'PASS'
@@ -157,14 +166,14 @@ def assess(bundle, policy, baseline=None):
                           location=item['location'], message=item['message'], severity=item['severity'],
                           confidence=item['confidence'], evidence=filename, gate=gate)
             group = groups.setdefault(fid, dict(fingerprint=fid, rule=item['rule'], location=item['location'],
-                                                 anchor=item['anchor'], severity=item['severity'], sources=[],
-                                                 blockers=[], signatures=[]))
+                                                anchor=item['anchor'], severity=item['severity'], sources=[],
+                                                blockers=[], signatures=[]))
             signature = canonical([name, record['tool'], record['version'], check, config])
             group['signatures'].append(signature)
             group['sources'].append(source)
             group['severity'] = min((group['severity'], item['severity']), key=SEVERITIES.index)
             if item['confidence'] == 'confirmed' and item['domain'] != 'advisory':
-                group['blockers'].append([gate,item['domain'],item['severity']])
+                group['blockers'].append([gate, item['domain'], item['severity']])
     for fid, group in groups.items():
         old = previous.get(fid)
         sigs = set(group['signatures'])
@@ -180,7 +189,7 @@ def assess(bundle, policy, baseline=None):
                                or not policy.get('allow_existing_noncritical', False)):
                 gate_status[gate] = 'FAIL'
                 violations.add(fid)
-    reasons = {g:p['not_applicable'] for g,p in policy['gates'].items() if 'not_applicable' in p}
+    reasons = {g: p['not_applicable'] for g, p in policy['gates'].items() if 'not_applicable' in p}
     decision = 'blocked' if violations else 'insufficient_evidence' if incomplete else 'eligible_for_scoped_review'
     return dict(schema=SCHEMA, project=policy['project'], scope=policy['scope'], decision=decision,
                 gates=gate_status, exclusions=reasons, incomplete=incomplete, findings=list(groups.values()))
