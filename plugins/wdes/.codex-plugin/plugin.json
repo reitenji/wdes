@@ -1,0 +1,12 @@
+{
+  "name": "wdes",
+  "version": "1.1.0",
+  "description": "Evidence-based UI/UX engineering: inspect, design, implement, critique, audit and verify web interfaces without architectural drift.",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "WDES",
+    "shortDescription": "Evidence-based web design engineering",
+    "longDescription": "Apply 96 traceable web design rules, preserve project conventions, design intentional interfaces, audit findings with evidence, and verify changes without claiming untested compliance.",
+    "category": "Developer Tools"
+  }
+}

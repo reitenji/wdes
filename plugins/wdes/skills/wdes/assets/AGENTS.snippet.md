@@ -1,0 +1,6 @@
+<!-- Optional: merge into the applicable AGENTS.md; do not replace existing instructions. -->
+## Web Design Engineering Standard (WDES)
+
+For frontend UI/UX, styling, design-system, component and visual-review tasks, use the installed WDES skill if available. Load its applicable rules and the project's approved design profile (use the existing documented path or `.wdes/PROJECT_PROFILE.md`). If the skill is unavailable, state the limitation; do not invent rule IDs. Inspect existing architecture, reusable components, tokens, comparable modules and scoped instructions before editing. Preserve folder structure, names, imports/exports, component contracts, data flows and business behavior for visual-only work. Do not introduce unrelated architecture, libraries or global styles.
+
+Reuse existing patterns; keep changes minimal and reviewable. Apply relevant mandatory requirements, justify recommendation deviations, and report conflicts and existing defects separately. Verify relevant behavior, states, responsive layouts, keyboard/accessibility and existing quality checks when possible. Report evidence and limitations; never mark unexecuted checks passed. Audit/critique requests are read-only unless implementation is authorized.

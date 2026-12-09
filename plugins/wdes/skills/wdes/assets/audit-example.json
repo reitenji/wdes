@@ -1,0 +1,23 @@
+{
+  "standard_version": "1.0.0",
+  "scope": "Illustrative example only: settings form",
+  "environment": "Example environment; replace with actual browser, viewport and dataset",
+  "baseline": "Unknown",
+  "findings": [
+    {
+      "id": "F-001",
+      "rule": "A11Y-005",
+      "severity": "medium",
+      "origin": "unknown",
+      "status": "suspected",
+      "evidence": "Example source inspection only; keyboard behavior has not been tested.",
+      "impact": "Keyboard users may not reach the relevant action.",
+      "recommendation": "Inspect native control semantics and focus handling.",
+      "verification": "Run a keyboard-only walkthrough of the form."
+    }
+  ],
+  "gates": [
+    {"id": "QG-04", "status": "NOT RUN", "evidence": "Illustrative example; no browser test performed."}
+  ],
+  "limitations": ["This example is not an actual audit or claim of conformance."]
+}

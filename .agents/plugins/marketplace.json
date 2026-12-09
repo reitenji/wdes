@@ -1,0 +1,12 @@
+{
+  "name": "wdes-marketplace",
+  "interface": {"displayName": "WDES"},
+  "plugins": [
+    {
+      "name": "wdes",
+      "source": {"source": "local", "path": "./plugins/wdes"},
+      "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
+      "category": "Developer Tools"
+    }
+  ]
+}
