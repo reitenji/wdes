@@ -1,0 +1,24 @@
+// Parse only project-selected CSS declarations. Report exact approved-token violations.
+const fs = require('node:fs');
+const path = require('node:path');
+const { createRequire } = require('node:module');
+const config = JSON.parse(fs.readFileSync(0, 'utf8'));
+const projectRequire = createRequire(path.join(process.cwd(), 'package.json'));
+const postcss = projectRequire('postcss');
+const version = projectRequire('postcss/package.json').version;
+const findings = [];
+for (const file of config.files) {
+  const root = postcss.parse(fs.readFileSync(file, 'utf8'), { from: file });
+  root.walkDecls(decl => {
+    const allowed = config.properties[decl.prop];
+    if (!Array.isArray(allowed) || allowed.includes(decl.value)) return;
+    const contexts = [];
+    for (let parent = decl.parent; parent && parent.type !== 'root'; parent = parent.parent) {
+      contexts.unshift(parent.selector || ('@' + parent.name + ' ' + parent.params));
+    }
+    const anchor = contexts.join(' > ') + ' / ' + decl.prop + ' = ' + decl.value;
+    findings.push({ file, line: decl.source.start.line, anchor,
+      message: decl.prop + ': ' + decl.value + ' (allowed: ' + allowed.join(', ') + ')' });
+  });
+}
+process.stdout.write(JSON.stringify({version, findings}));
