@@ -2,6 +2,8 @@
 
 Use Python 3.9+ and Git. The installed entry point is `scripts/wdes.py` relative to this skill. It writes a new evidence directory chosen by the caller. Keep that directory outside the application checkout. Compare the declared scope with the task before interpreting any result.
 
+For initial-viewport checks, coverage matrices and localized numbers, see [Experience checks](EXPERIENCE.md).
+
 ## First run
 
 1. Inspect `wdes.py inventory <project>` and the most relevant source files. The inventory lists candidate files, dependency names and package scripts. The reviewer decides which conventions apply.

@@ -86,7 +86,7 @@ def sarif(result):
                          message={'text': first['message']}, partialFingerprints={'wdes/v2': f['fingerprint']},
                          locations=[{'logicalLocations': [{'fullyQualifiedName': f['location']+' '+f['anchor']}]}],
                          properties={'origin': f['origin'], 'sources': f['sources']}))
-    return {'version': '2.1.0', 'runs': [{'tool': {'driver': {'name': 'WDES', 'version': '2.0.0'}},
+    return {'version': '2.1.0', 'runs': [{'tool': {'driver': {'name': 'WDES', 'version': '2.1.0'}},
             'invocations': [{'executionSuccessful': not result['incomplete']}], 'results': rows}]}
 
 
@@ -95,6 +95,10 @@ def main(argv=None):
     sub = parser.add_subparsers(dest='action', required=True)
     p = sub.add_parser('inventory')
     p.add_argument('project', type=Path)
+    p = sub.add_parser('number-cases', help='Suggest localized input cases for a numeric field')
+    p.add_argument('--locale', required=True, help='Product language tag, for example tr-TR')
+    p.add_argument('--selector', required=True, help='Input locator from the project')
+    p.add_argument('--kind', choices=('integer', 'decimal'), default='decimal')
     p = sub.add_parser('check-policy')
     p.add_argument('policy', type=Path)
     for action in ('audit', 'assess', 'sarif'):
@@ -109,6 +113,10 @@ def main(argv=None):
             p.add_argument('bundle', type=Path)
     args = parser.parse_args(argv)
     try:
+        if args.action == 'number-cases':
+            from number_cases import suggest_cases
+            print(json.dumps(suggest_cases(args.locale, args.selector, args.kind), indent=2, ensure_ascii=False))
+            return 0
         if args.action == 'inventory':
             print(json.dumps(inventory(args.project.resolve()), indent=2))
             return 0

@@ -2,19 +2,23 @@
 
 A project-aware Codex plugin for designing, changing and reviewing web interfaces. It combines a 96-rule catalog with executable checks for project conventions, interactions, accessibility, responsive layout and performance.
 
-**Plugin 2.0.0 · Standard 1.0.0 · Evidence format 2**
+**Plugin 2.1.0 · Standard 1.0.0 · Evidence format 2**
+
+## What’s new in 2.1
+
+Measure where a primary task appears before the page scrolls, compare its position with a previous build, and see which route and viewport combinations actually exercised a named workflow. Numeric-input scenarios use the browser’s locale data for grouping, native digits and decimal separators. Run each case with an explicit product expectation. [English guide and example policy](plugins/wdes/skills/wdes/references/workflows/EXPERIENCE.md)
 
 ## Kurulum
 
-GitHub hesabının bu özel depoya okuma erişimi olmalı. Codex CLI ile sabit sürümü kur:
+GitHub hesabının bu özel depoya okuma erişimi olmalı. Codex CLI ile 2.1 sürümünü kur:
 
 ```sh
-codex plugin marketplace add reitenji/wdes --ref v2.0.0
+codex plugin marketplace add reitenji/wdes --ref release/2.1
 codex plugin add wdes@wdes-marketplace
 codex plugin list --marketplace wdes-marketplace
 ```
 
-Yerel kopyayı denemek için ilk komutta `reitenji/wdes --ref v2.0.0` yerine depo klasörünün tam yolunu ver. Yeni bir Codex oturumunda **wdes** becerisini seç. Eklenti kurulumu tek başına projene bağımlılık veya Git hook'u eklemez.
+Yerel kopyayı denemek için ilk komutta `reitenji/wdes --ref release/2.1` yerine depo klasörünün tam yolunu ver. Yeni bir Codex oturumunda **wdes** becerisini seç. Eklenti kurulumu tek başına projene bağımlılık veya Git hook'u eklemez.
 
 ## İlk kullanım
 

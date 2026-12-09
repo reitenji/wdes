@@ -6,7 +6,7 @@ description: >-
 
 # WDES — Web Design Engineering Standard
 
-Plugin 2.0.0; core standard 1.0.0. Paths below are relative to this skill directory, not the target repository. Use the packaged references even when the target repository has no WDES files. Do not copy the entire rule catalog into a product repo by default.
+Plugin 2.1.0; core standard 1.0.0. Paths below are relative to this skill directory, not the target repository. Use the packaged references even when the target repository has no WDES files. Do not copy the entire rule catalog into a product repo by default.
 
 ## Start every task
 
@@ -35,6 +35,8 @@ Plugin 2.0.0; core standard 1.0.0. Paths below are relative to this skill direct
 2. Look for a project-approved `.wdes/policy.json`. Read the scope, files, routes, commands, and exclusions before running it. When no project policy exists, describe the smallest useful checks and use an ephemeral policy outside the product tree if the scope is clear. Keep product-owned policy decisions explicit.
 3. Run `python3 <skill-dir>/scripts/wdes.py audit --project <project> --policy <policy.json> --out <new-evidence-dir>`. Use an output directory outside the checkout. Add `--run-commands` only for reviewed project commands within the requested task. Use local test fixtures or an authorized test server for interactive checks.
 4. Report the decision, one row per applicable gate, the impact of each confirmed defect, and missing evidence. Include the evidence location. Use `--baseline <previous-bundle>` for like-for-like comparisons. Read `references/workflows/ENGINE.md` for policy examples, command status, adapters and evidence. Handle rule lookup and design critique directly; a full engine run is optional for these modes.
+
+For initial-viewport measurements, site-level workflow coverage and locale-specific numeric inputs, read [Experience checks](references/workflows/EXPERIENCE.md). Choose important elements and expected outcomes for the product. Include untested route/viewport pairs in your report.
 
 ## Reference routing
 

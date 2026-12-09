@@ -7,6 +7,9 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from evidence import digest, inside, issue, nonempty, write_json
 
+from first_screen import measure_first_screen
+from number_cases import fill_number
+
 AXE_VERSION = '4.11.4'
 AXE_SHA = 'fb83a4378d978ecb7d2dae48a3a3778a84c971ac692f3afd45d714fba89c0f0d'
 RULES = {'button-name': 'A11Y-002', 'link-name': 'A11Y-002', 'color-contrast': 'A11Y-003',
@@ -22,11 +25,13 @@ def browser_check(check, root, ctx):
         raise ValueError(f'Browser execution failed ({code}); see browser stderr')
     data = json.loads(out.read_bytes())
     ctx['gaps'].extend(data['gaps'])
+    if data.get('measurements'):
+        ctx['measurements'] = data['measurements']
     return 'Playwright Chromium' + (' / axe-core' if check.get('axe_rules') else ''), data['version'], data['findings']
 
 
 def measure(check, root, bundle):
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import Error as BrowserError, expect, sync_playwright
     source = check['url']
     parsed = urlsplit(source)
     if not parsed.scheme:
@@ -47,10 +52,10 @@ def measure(check, root, bundle):
     rules = check.get('axe_rules', [])
     if not isinstance(rules, list) or not all(nonempty(r) for r in rules):
         raise ValueError('Invalid axe rules')
-    if not any((rules, check.get('reflow'), check.get('steps'), check.get('snapshot'), check.get('named_controls'), check.get('dom_ready_budget_ms'))):
+    if not any((rules, check.get('reflow'), check.get('steps'), check.get('snapshot'), check.get('first_screen'), check.get('named_controls'), check.get('dom_ready_budget_ms'))):
         raise ValueError('Select browser assertions')
     steps = check.get('steps', [])
-    if steps and not any(step.get('action') in ('expect_text', 'expect_visible') for step in steps):
+    if steps and not any(step.get('action') in ('expect_text', 'expect_visible', 'expect_value') for step in steps):
         raise ValueError('Browser flows need an explicit outcome assertion')
     for option in ('reflow',):
         if option in check and type(check[option]) is not bool:
@@ -77,34 +82,56 @@ def measure(check, root, bundle):
         if check.get('ready'):
             page.locator(check['ready']).wait_for(state='visible')
         identity = check['target']
+        measurements = {'opened_path': urlsplit(page.url).path}
+        if 'route' in check and measurements['opened_path'] != check['route']:
+            gaps.append('Expected route did not open')
+        flow_failures = 0
+        if 'first_screen' in check:
+            page.evaluate('() => document.fonts.ready')
+            measurements['first_screen'] = measure_first_screen(page, check, found, gaps)
+        initial_gaps = len(gaps)
         for step in check.get('steps', []):
             element = page.locator(step['selector'])
             action = step['action']
-            if element.count() != 1:
-                gaps.append('Selector must identify one element: '+step['selector'])
+            if action in ('expect_text', 'expect_value', 'expect_visible'):
+                try:
+                    if action == 'expect_text':
+                        expect(element).to_have_text(step['value'], timeout=2500)
+                    elif action == 'expect_value':
+                        expect(element).to_have_value(step['value'], timeout=2500)
+                    else:
+                        expect(element).to_be_visible(timeout=2500)
+                except AssertionError as exc:
+                    if element.count() > 1:
+                        gaps.append('Ambiguous assertion selector: ' + step['selector'])
+                        break
+                    flow_failures += 1
+                    visible = action == 'expect_visible'
+                    found.append(issue('ENG-008' if visible else 'ENG-005', 'state-visibility' if visible else 'flow-assertion',
+                                       identity, str(exc).split('Call log:')[0].strip(), anchor=step['selector']))
+                continue
+            try:
+                # Rendering may complete after a ready marker or an earlier navigation action.
+                element.wait_for(state='attached')
+                if element.count() != 1:
+                    gaps.append('Selector must identify one element: '+step['selector'])
+                    break
+                if action == 'click':
+                    element.click()
+                elif action == 'press':
+                    element.press(step['key'])
+                elif action == 'fill':
+                    element.fill(step['value'])
+                elif action == 'fill_number':
+                    observation = fill_number(page, element, step, check.get('locale', 'en-US'))
+                    measurements.setdefault('number_inputs', []).append(observation)
+                else:
+                    raise ValueError('Unknown action: '+action)
+            except BrowserError as exc:
+                gaps.append(f"{action} on {step['selector']}: {str(exc).splitlines()[0]}")
                 break
-            if action == 'click':
-                element.click()
-            elif action == 'press':
-                element.press(step['key'])
-            elif action == 'fill':
-                element.fill(step['value'])
-            elif action == 'expect_text':
-                from playwright.sync_api import expect
-                try:
-                    expect(element).to_have_text(step['value'], timeout=2500)
-                except AssertionError:
-                    found.append(issue('ENG-005', 'flow-assertion', identity, 'Expected '+repr(step['value']) +
-                                       ', observed '+repr(element.text_content()), anchor=step['selector']))
-            elif action == 'expect_visible':
-                from playwright.sync_api import expect
-                try:
-                    expect(element).to_be_visible(timeout=2500)
-                except AssertionError:
-                    found.append(issue('ENG-008', 'state-visibility', identity,
-                                 'State is hidden', anchor=step['selector']))
-            else:
-                raise ValueError('Unknown action: '+action)
+        if 'flow' in check:
+            measurements['flow_state'] = 'failed' if flow_failures else 'incomplete' if len(gaps) > initial_gaps else 'passed'
         page.evaluate('() => document.fonts.ready')
         if check.get('reflow'):
             widths = page.evaluate(
@@ -183,7 +210,7 @@ def measure(check, root, bundle):
             else:
                 gaps.append('Screenshot captured; no approved screenshot baseline')
         browser.close()
-    return dict(version=version, findings=found, gaps=gaps)
+    return dict(version=version, findings=found, gaps=gaps, measurements=measurements)
 
 
 if __name__ == '__main__':

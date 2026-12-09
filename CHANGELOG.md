@@ -1,5 +1,11 @@
 # WDES plugin changelog
 
+## 2.1.0
+
+- Measure initial viewport targets before interaction, including clipping, sampled occlusion and comparable baseline movement in CSS pixels. Targets are advisory unless explicitly required.
+- Report route-by-viewport coverage with page readiness and independently asserted named flows.
+- Exercise locale-aware numeric forms with real browser formatting, paste and explicit input or result assertions.
+
 ## 2.0.0 · 2026-12-09
 
 - Add executable project policies, seven declared gate outcomes, integrity-checked evidence, conservative triage, baseline comparison and expiring scoped exceptions.

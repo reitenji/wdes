@@ -72,9 +72,14 @@ def policy_checks(policy):
                 raise ValueError(f'{gate}: invalid or repeated check ID {key!r}')
             if check.get('type') not in TYPES or not nonempty(check.get('target')):
                 raise ValueError(f'{key}: known type and explicit target required')
+            if check['type'] == 'browser' and 'first_screen' in check:
+                from first_screen import targets
+                targets(check['first_screen'])
             checks[key] = (gate, check)
     if not checks:
         raise ValueError('A scope with no checks cannot be assessed')
+    from site_coverage import validate_matrix
+    validate_matrix(policy, checks)
     return checks
 
 
@@ -125,6 +130,7 @@ def assess(bundle, policy, baseline=None):
         previous = {f['fingerprint']: f for f in old['findings']}
     groups, incomplete, violations = {}, [], set()
     gate_status = {g: 'NOT APPLICABLE' for g in GATES}
+    records, first_screen = [], []
     for row in rows:
         name = row['id']
         gate, check = checks[name]
@@ -155,6 +161,35 @@ def assess(bundle, policy, baseline=None):
         for rel, checksum in record['artifacts'].items():
             if digest(inside(bundle, rel).read_bytes()) != checksum:
                 raise ValueError(f'{name}: artifact changed: {rel}')
+        if state == 'complete' and check['type'] == 'browser':
+            data = record.get('measurements', {})
+            if 'first_screen' in check:
+                from first_screen import verify_targets
+                verify_targets(check['first_screen'], data.get('first_screen'))
+            if 'route' in check and data.get('opened_path') != check['route']:
+                raise ValueError(f'{name}: missing route readiness evidence')
+            if 'flow' in check and data.get('flow_state') not in ('passed', 'failed'):
+                raise ValueError(f'{name}: missing flow outcome')
+            numbers = [s for s in check.get('steps', []) if s.get('action') == 'fill_number']
+            if numbers:
+                observed = data.get('number_inputs', [])
+                if len(numbers) != len(observed) or any(
+                    n.get('variant') != o.get('variant') or n.get('method', 'fill') != o.get('method') or
+                    check.get('locale', 'en-US') != o.get('locale') or not nonempty(o.get('value'))
+                    for n, o in zip(numbers, observed)
+                ):
+                    raise ValueError(f'{name}: missing localized input evidence')
+        records.append(record)
+        if 'first_screen' in check:
+            old_record = read_json(baseline / filename) if baseline is not None else {}
+            comparable = (record['state'] == old_record.get('state') == 'complete' and record['version'] == old_record.get('version'))
+            prior = {t['id']: t for t in old_record.get('measurements', {}).get('first_screen', [])} if comparable else {}
+            for target in record.get('measurements', {}).get('first_screen', []):
+                previous_top = prior.get(target['id'], {}).get('top_px')
+                delta = target['top_px'] - previous_top if previous_top is not None and 'top_px' in target else None
+                first_screen.append(dict(check=name, route=check.get('route', record.get('measurements', {}).get('opened_path', check['target'])),
+                                         target=check['target'], viewport=check['viewport'],
+                                         delta_top_px=delta, **target))
         if state == 'incomplete':
             incomplete.append({'id': name, 'reason': record['detail']})
             gate_status[gate] = 'NOT RUN'
@@ -191,8 +226,14 @@ def assess(bundle, policy, baseline=None):
                 violations.add(fid)
     reasons = {g: p['not_applicable'] for g, p in policy['gates'].items() if 'not_applicable' in p}
     decision = 'blocked' if violations else 'insufficient_evidence' if incomplete else 'eligible_for_scoped_review'
-    return dict(schema=SCHEMA, project=policy['project'], scope=policy['scope'], decision=decision,
+    result = dict(schema=SCHEMA, project=policy['project'], scope=policy['scope'], decision=decision,
                 gates=gate_status, exclusions=reasons, incomplete=incomplete, findings=list(groups.values()))
+    if first_screen:
+        result['first_screen'] = first_screen
+    if 'coverage' in policy:
+        from site_coverage import matrix
+        result['coverage'] = matrix(policy['coverage'], checks, records)
+    return result
 
 
 def old_incomplete(baseline, group, bundle):

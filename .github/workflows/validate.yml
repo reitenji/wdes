@@ -42,6 +42,7 @@ jobs:
           export WDES_AXE_JS="$NODE_PATH/axe-core/axe.min.js"
           export WDES_CHROMIUM="$(command -v google-chrome)"
           export WDES_IMPECCABLE_BIN="$RUNNER_TEMP/impeccable"
+          python -m unittest discover -s tests -p test_experience_browser.py -v
           python benchmarks/run.py --out "$RUNNER_TEMP/wdes-results"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
