@@ -14,3 +14,9 @@ Use alongside the rule catalog; these checks are review prompts, not additional 
 | Runtime | Check whether animation, repeated content, hidden mounts or expensive effects harm responsiveness; profile before asserting a cause. | PERF-004, PERF-005, PERF-007 |
 
 Critique output: scope and evidence source, strengths to preserve, prioritized findings (ID, observed symptom, impact, specific change), and unverified items. Never infer actual spacing, contrast or performance values from an unseen page. Don't use an arbitrary numeric design score as a release gate. Prefer a cohesive design direction over mechanically applying fashionable components.
+
+## Turn an observation into a design decision
+
+For an existing product, inspect one screen that already solves a similar task. Record the exact component, layout and token to reuse. Identify one difference in the user's task or content that warrants a change. On a UI-only assignment, list the keyboard action, submit handler, routing transition or data contract that must survive the edit; verify the most important one on the running screen.
+
+For greenfield work, identify the primary user, their first meaningful action, the information needed before acting, and the cost of a mistake. Propose a hierarchy and one visual direction tied to those facts. Validate the densest state and the smallest supported viewport before expanding into additional components. For each qualitative criticism, cite a visible symptom, the task it affects and the smallest change that would improve it.

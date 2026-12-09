@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bildirim tercihleri</title>
+<style>
+:root {color-scheme:light dark; --ink:light-dark(#182128,#eff7fc); --paper:light-dark(#fff,#172530); --brand:#1f5146}
+* {box-sizing:border-box}
+body {color:var(--ink);background:var(--paper);font:18px system-ui;margin:1rem}
+main {max-width:40rem;margin:auto}
+button {font:inherit;color:white;background:var(--brand);padding:.6rem 1rem;border:0}
+.bad-text {color:#b7b7b7;background:white}
+.overflow {min-width:600px}
+</style>
+<main>
+<h1>Bildirim tercihleri</h1>
+<p id="intro">Haftalık özeti almak istediğiniz zamanı seçin.</p>
+<form><button id="save" type="submit">Tercihleri kaydet</button></form>
+<div id="status" role="status">Hazır</div>
+</main>
+<script>
+const params = new URLSearchParams(location.search);
+const id = params.get('fixture');
+const main = document.querySelector('main');
+const status = document.querySelector('#status');
+const button = document.querySelector('#save');
+if (id === 'F02') {
+  button.textContent = '';
+  button.innerHTML = '<svg aria-hidden="true" width="18" height="18"><circle cx="9" cy="9" r="6" fill="white"/></svg>';
+}
+if (id === 'F03') document.querySelector('#intro').classList.add('bad-text');
+if (id === 'F04') main.classList.add('overflow');
+if (id === 'F11') {
+  button.textContent = 'Kişiselleştirilmiş haftalık bildirim tercihlerimi kaydet';
+  document.documentElement.lang = 'tr';
+  const states = {empty:'Kayıt bulunamadı',loading:'Tercihler yükleniyor',error:'Tercihler yüklenemedi'};
+  status.textContent = states[params.get('state')] || 'Hazır';
+}
+document.querySelector('form').addEventListener('submit', event => {
+  event.preventDefault();
+  if (id !== 'F07') status.textContent = 'Kaydedildi';
+});
+</script>
+</html>

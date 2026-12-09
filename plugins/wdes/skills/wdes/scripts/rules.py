@@ -38,7 +38,7 @@ def catalog(directory=STANDARD):
     return rules
 
 
-def validate_report(report, rules):
+def validate_report_shape(report, rules):
     errors = []
     if not isinstance(report, dict):
         return ['report must be an object']
@@ -87,6 +87,10 @@ def validate_report(report, rules):
     return errors
 
 
+# Compatibility with the original Python entry point.
+validate_report = validate_report_shape
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='command', required=True)
@@ -99,14 +103,14 @@ def main(argv=None):
             p.add_argument('--level', choices=sorted(LEVELS))
         p.add_argument('--json', action='store_true')
     sub.add_parser('validate')
-    p = sub.add_parser('validate-report'); p.add_argument('file', type=Path)
+    p = sub.add_parser('validate-report-shape', aliases=['validate-report']); p.add_argument('file', type=Path)
     args = parser.parse_args(argv)
     try:
         rules = catalog()
         if args.command == 'validate':
             print(f'Valid catalog: {len(rules)} unique rules; core {VERSION}.')
             return 0
-        if args.command == 'validate-report':
+        if args.command in ('validate-report-shape','validate-report'):
             report = json.loads(args.file.read_text(encoding='utf-8'))
             errors = validate_report(report, rules)
             if errors:
