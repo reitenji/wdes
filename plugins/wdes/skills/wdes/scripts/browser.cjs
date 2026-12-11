@@ -117,6 +117,22 @@ async function inspectControls(page, selectors, data) {
   }
 }
 
+async function stableScreenshot(page) {
+  // Avoid stitching tiles when the document already fits in the viewport.
+  // A transient compositor artifact must not become an approved baseline.
+  let previous;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const fullPage = await page.evaluate(() => {
+      const root = document.scrollingElement || document.documentElement;
+      return root.scrollWidth > innerWidth || root.scrollHeight > innerHeight;
+    });
+    const png = await page.screenshot({ animations: 'disabled', fullPage, type: 'png' });
+    if (previous?.equals(png)) return png;
+    previous = png;
+  }
+  throw new Error('Could not capture two consecutive identical screenshots in four attempts');
+}
+
 async function measure(browser, { check, url, axe, screenshot }) {
   const [width, height] = check.viewport;
   const { locale = 'en-US', theme = 'light' } = check;
@@ -168,7 +184,7 @@ async function measure(browser, { check, url, axe, screenshot }) {
     }
   }
   if (screenshot) {
-    const png = await page.screenshot({ animations: 'disabled', fullPage: true, type: 'png' });
+    const png = await stableScreenshot(page);
     fs.writeFileSync(screenshot, png, { flag: 'wx' });
   }
   return data;
