@@ -2,8 +2,8 @@
 # Optional staged policy check. To reuse an existing hook, call this file from it.
 set -eu
 if ! git diff --cached --name-only --diff-filter=ACM | grep -Fxq '.wdes/policy.json'; then exit 0; fi
-: "${WDES_CLI:?Set WDES_CLI to the installed scripts/wdes.py}"
+WDES_CLI=${WDES_CLI:-wdes-native}
 tmp_policy=$(mktemp)
 trap 'rm -f "$tmp_policy"' EXIT
 git show :.wdes/policy.json > "$tmp_policy"
-python3 "$WDES_CLI" check-policy "$tmp_policy"
+"$WDES_CLI" check-policy "$tmp_policy"

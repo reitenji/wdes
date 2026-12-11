@@ -48,7 +48,7 @@ A cell can be unopened, opened only, verified for its declared workflows, partia
 Read the product’s active language from its rendered HTML language or its i18n configuration. Run the following command for suggestions, then supply a project-specific observable outcome for each chosen case. The command prints five proposed input steps. Running the cases in Chromium resolves the actual localized strings.
 
 ```sh
-python3 scripts/wdes.py number-cases --locale tr-TR --selector '#budget' --kind integer
+wdes-native number-cases --locale tr-TR --selector '#budget' --kind integer
 ```
 
 Declare a BCP 47 locale and a canonical decimal string, for example `"1000000"` or `"1.50"`. The browser’s Intl.NumberFormat supplies the digits, grouping pattern and separators. Decimal precision up to 20 places is retained. Use product-defined expectations for each case:
