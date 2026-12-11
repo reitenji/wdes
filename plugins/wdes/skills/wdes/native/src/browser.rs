@@ -12,7 +12,7 @@ use crate::util::{digest, inside, nonempty, read_json, write_json};
 const BRIDGE: &str = include_str!("../../scripts/browser.cjs");
 const AXE_SHA: &str = "fb83a4378d978ecb7d2dae48a3a3778a84c971ac692f3afd45d714fba89c0f0d";
 
-fn page_url(root: &Path, source: &str) -> Result<Url> {
+pub(crate) fn page_url(root: &Path, source: &str) -> Result<Url> {
     match Url::parse(source) {
         Ok(url)
             if matches!(url.scheme(), "http" | "https")

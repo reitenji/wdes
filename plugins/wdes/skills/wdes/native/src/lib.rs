@@ -3,6 +3,7 @@ mod browser;
 mod coverage;
 mod engines;
 pub mod evidence;
+pub mod live;
 mod policy;
 pub mod util;
 

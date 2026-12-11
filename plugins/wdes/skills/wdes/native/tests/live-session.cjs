@@ -1,0 +1,78 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { setTimeout: sleep } = require('node:timers/promises');
+const { pathToFileURL } = require('node:url');
+const { chromium } = require('playwright');
+const { inspect, parseVariants, sameTarget } = require('../../scripts/live.cjs');
+
+async function run() {
+  const file = process.argv[2];
+  const config = {
+    url: pathToFileURL(file).href, variants: file + '.json',
+    scan: fs.readFileSync('../scripts/live-scan.js', 'utf8'),
+    panel: fs.readFileSync('../scripts/live-panel.js', 'utf8'),
+  };
+  assert(!sameTarget(pathToFileURL(path.dirname(file)).href, new URL(config.url)));
+  assert(!sameTarget('https://example.org', new URL('http://localhost:5173')));
+  const propose = (selector, styles) => JSON.stringify({
+    selector, variants: [{ name: 'Reading', styles }, { name: 'Compact', styles: { 'font-size': '19px' } }],
+  });
+  assert.throws(() => parseVariants(propose('#title', { position: 'fixed' })));
+  assert.throws(() => parseVariants(propose('#title', { color: 'url(example)' })));
+  const browser = await chromium.launch({ executablePath: process.env.WDES_CHROMIUM });
+  try {
+    const page = await browser.newPage();
+    page.setDefaultTimeout(10000);
+    const events = [];
+    const session = inspect(page, config, message => events.push(message));
+    const test = async () => {
+      const next = async event => {
+        for (let i = 0; i < 100 && !events.length; i++) await sleep(100);
+        const received = events.shift();
+        assert.equal(received?.event, event, JSON.stringify(received));
+        return received;
+      };
+      assert.equal((await next('ready')).variants, config.variants);
+      assert.equal((await next('selected')).findings.length, 4);
+      const panel = page.locator('[data-wdes-live]');
+      const click = name => panel.getByRole('button', { name, exact: true }).click();
+      await click('Pick');
+      await page.locator('#small').click();
+      assert.equal((await next('selected')).selector, '#small');
+      assert.equal(await page.locator('#small').textContent(), '');
+      await page.locator('#small').evaluate(button => button.setAttribute('aria-label', 'Open'));
+      await panel.locator('[data-findings]').getByText('A11Y-002').waitFor({ state: 'detached' });
+      await click('Pick');
+      const title = page.locator('#title');
+      const before = await title.getAttribute('style');
+      await title.click();
+      assert.equal((await next('selected')).selector, '#title');
+      fs.writeFileSync(config.variants, propose('#small', { padding: '8px' }));
+      await next('rejected');
+      fs.writeFileSync(config.variants, propose('#title', { 'font-size': '32px', 'line-height': '1.4' }));
+      await next('previews');
+      await click('Reading');
+      assert.equal(await title.evaluate(el => getComputedStyle(el).fontSize), '32px');
+      await click('Original');
+      assert.equal(await title.getAttribute('style'), before);
+      await click('Compact');
+      await click('Choose');
+      assert.deepEqual(await next('choice'), { event: 'choice', selector: '#title', name: 'Compact' });
+      await page.keyboard.press('Escape');
+      assert.equal(await title.getAttribute('style'), before);
+      await click('Page');
+      assert.equal((await next('selected')).selector, null);
+      await page.reload();
+      assert.equal((await next('selected')).selector, null);
+      assert.equal(await panel.count(), 1);
+      await page.close();
+    };
+    await Promise.all([session, test()]);
+  } finally {
+    await browser.close();
+  }
+}
+run().catch(error => { console.error(error); process.exitCode = 1; });

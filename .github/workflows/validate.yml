@@ -97,7 +97,7 @@ jobs:
           fi
           test -x "$WDES_CHROMIUM"
           export WDES_IMPECCABLE_BIN="$RUNNER_TEMP/impeccable"
-          cargo test --release --locked --manifest-path "$MANIFEST" --test experience -- --ignored
+          cargo test --release --locked --manifest-path "$MANIFEST" --test experience --test live -- --ignored
           cargo run --release --locked --manifest-path "$MANIFEST" --example benchmark -- --out "$RUNNER_TEMP/wdes-results"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
