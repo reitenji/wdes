@@ -1,5 +1,12 @@
 # WDES plugin changelog
 
+## 3.0.0
+
+- Move the complete audit, evidence assessment, SARIF export, policy checks, numeric cases and narrative report validation to the Rust `wdes-native` executable. Replace the legacy scripts and their interpreter setup with a locked Cargo build.
+- Preserve schema 2 evidence, the original 96 rules, legacy report aliases and exit codes. Reserve `run`, `policy` and `assessment` for evidence files and reject case-insensitive check ID collisions.
+- Use Node.js Playwright for Chromium observations and the Rust PNG decoder for image comparisons. Browser and PostCSS dependencies are only needed for their respective checks.
+- Run the test suite, installed-marketplace smoke test and adapter benchmarks through Cargo.
+
 ## 2.2.0
 
 - Add seven Hacker Laws review prompts with concrete UI examples and verification steps tied to existing WDES rules.
