@@ -20,17 +20,23 @@ The suite starts a loopback server and runs checks against a small Turkish setti
 | PERF | Five warm-cache browser navigations produce a median and supporting observations. |
 | VIS-SAME / VIS-DIFF | An exact reference matches; changed rendered text contrast produces a visual regression. |
 
-To reproduce locally, provide Playwright 1.56.0, Chromium, Pillow 11.3.0 and a project-resolvable PostCSS (8.5.6 in CI). Set `WDES_CHROMIUM`, `WDES_AXE_JS` (axe-core 4.11.4) and `WDES_IMPECCABLE_BIN` (native 0.1.35). Then run:
+Use stable Rust, Node.js, Chromium and the pinned npm packages below. Install them in a temporary directory so the browser fixtures and the temporary screenshot project can resolve the same dependencies. Set `WDES_CHROMIUM`, `WDES_AXE_JS` (axe-core 4.11.4) and `WDES_IMPECCABLE_BIN` (native 0.1.35). Then run:
 
 ```sh
-python3 benchmarks/run.py --out ../wdes-benchmark --port 4178
+deps=$(mktemp -d)
+npm install --prefix "$deps" --ignore-scripts --no-audit --no-fund playwright@1.56.0 postcss@8.5.6 axe-core@4.11.4
+export NODE_PATH="$deps/node_modules"
+export WDES_AXE_JS="$NODE_PATH/axe-core/axe.min.js"
+manifest=plugins/wdes/skills/wdes/native/Cargo.toml
+cargo test --locked --manifest-path "$manifest" --test experience -- --ignored
+cargo run --release --locked --manifest-path "$manifest" --example benchmark -- --out ../wdes-benchmark --port 4178
 ```
 
 Each case writes a fresh policy, manifest, raw stdout/stderr and execution records where applicable. Browser checks preserve the native axe result or captured image. `results.json` contains fixture decisions and timings. `metrics.json` records precision and recall against the five seeded defects in F01–F07, including the two clean controls. CI saves the full suite as an artifact for 14 days. Comparison across products, assistive-technology usability, cross-browser coverage, field metrics and blinded human ratings are outside this fixture suite.
 
 ## Measured reference run
 
-### Native CLI
+### Native CLI · 2.2.0 reference measurements
 
 On one Windows x64 machine, the following wall-clock medians include process startup and output capture. Inventory also includes Git and manifest reads. Each executable had two warm-ups followed by 15 measured invocations, alternating execution order. The Python 3.12.14 and optimized Rust outputs matched as parsed JSON for each invocation.
 
