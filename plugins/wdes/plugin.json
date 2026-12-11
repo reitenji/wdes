@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "wdes",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Evidence-based UI/UX engineering: inspect, design, implement, critique, audit and verify web interfaces without architectural drift.",
   "keywords": [
     "design-engineering",
