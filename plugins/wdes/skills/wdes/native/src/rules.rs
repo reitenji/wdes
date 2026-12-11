@@ -1,9 +1,13 @@
 use std::collections::HashSet;
 use std::io::{self, Write};
+use std::path::PathBuf;
 
 use clap::{Args, Subcommand};
 use serde::Serialize;
 use unicode_casefold::UnicodeCaseFold;
+use wdes_native::{util::read_json, STANDARD};
+
+mod report;
 
 macro_rules! standard {
     ($name:literal) => {
@@ -111,6 +115,9 @@ pub enum Action {
     },
     /// Validate the rule tables and their unique IDs.
     Validate,
+    /// Check the structure and rule IDs of a legacy narrative report.
+    #[command(visible_alias = "validate-report")]
+    ValidateReportShape { file: PathBuf },
 }
 
 #[derive(Args)]
@@ -185,11 +192,26 @@ fn print_matches(matches: &[&Rule], json: bool) -> io::Result<()> {
     Ok(())
 }
 
-pub fn run(action: Action) -> Result<i32, String> {
+pub fn run(action: Action) -> Result<u8, String> {
     let rules = catalog(SOURCES)?;
     let (matches, json) = match action {
         Action::Validate => {
-            println!("Valid catalog: {} unique rules; core 1.0.0.", rules.len());
+            println!(
+                "Valid catalog: {} unique rules; core {STANDARD}.",
+                rules.len()
+            );
+            return Ok(0);
+        }
+        Action::ValidateReportShape { file } => {
+            let document = read_json(&file).map_err(|e| format!("{e:#}"))?;
+            let errors = report::validate(&document, &rules);
+            if !errors.is_empty() {
+                eprintln!("{}", errors.join("\n"));
+                return Ok(1);
+            }
+            println!(
+                "Report structure and rule IDs valid. Evidence and conformance are NOT validated."
+            );
             return Ok(0);
         }
         Action::Show { query, json } => {

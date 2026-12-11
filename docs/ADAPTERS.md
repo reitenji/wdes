@@ -1,10 +1,10 @@
-# Engine selection for WDES 2.0
+# Engine selection for WDES 3.0
 
 | Tool | Integration decision | Evidence and limits |
 |---|---|---|
 | Impeccable | Opt-in pinned native static detector. Its raw SARIF and native findings are retained. | Native 0.1.35 was exercised on a CSS specimen in GitHub Actions. Aesthetic findings require project review. The ADR's skill/package version and the engine binary version are independent. [Upstream release](https://github.com/pbakaus/impeccable/releases/tag/engine-v0.1.35) |
 | axe-core | Optional rendered accessibility checks. | Version 4.11.4 is loaded into Chromium only after matching the upstream minified file hash. Tested button names and contrast. [Source and license](https://github.com/dequelabs/axe-core) |
-| Playwright | Browser transitions, assertions, screenshots and layout measurements. | Benchmark uses the Python 1.56.0 package and installed Chrome. Browser build is recorded in evidence. [Project](https://github.com/microsoft/playwright-python) |
+| Playwright | Browser transitions, assertions, screenshots and layout measurements. | The benchmark uses Node.js Playwright 1.56.0 and installed Chrome. Rust evaluates the observations and compares PNG pixels. Browser build is recorded in evidence. [Project](https://github.com/microsoft/playwright) |
 | PostCSS | Optional project-native parser for explicit CSS policy. | Uses declaration AST and rule context; reports the installed version. Benchmarked with 8.5.6. [Project](https://github.com/postcss/postcss) |
 | UI Craft | Candidate for richer token and design-system analysis. | Source review in ADR-001. No direct benchmark comparison with the selected parser. [Project](https://github.com/educlopez/ui-craft) |
 | XIAS | Reference for project-specific browser and state gates. | Source review in ADR-001. The default suite is product-scoped. [Project](https://github.com/plugin87/ux-ui-agent-skills) |

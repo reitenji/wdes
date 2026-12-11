@@ -1,71 +1,10 @@
-use serde::de::{self, Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
-use std::fmt;
-use std::fs;
 use std::io::{self, Write};
 use std::path::Path;
 use std::process::Command;
-
-// evidence.read_json rejects repeated keys anywhere in a manifest. Deserializing
-// directly to serde_json::Value would silently keep the last value instead.
-struct UniqueJson(Value);
-
-impl<'de> Deserialize<'de> for UniqueJson {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        deserializer.deserialize_any(JsonVisitor).map(UniqueJson)
-    }
-}
-
-struct JsonVisitor;
-
-impl<'de> Visitor<'de> for JsonVisitor {
-    type Value = Value;
-
-    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("JSON with unique object keys")
-    }
-
-    fn visit_unit<E>(self) -> Result<Value, E> {
-        Ok(Value::Null)
-    }
-    fn visit_bool<E>(self, value: bool) -> Result<Value, E> {
-        Ok(value.into())
-    }
-    fn visit_i64<E>(self, value: i64) -> Result<Value, E> {
-        Ok(value.into())
-    }
-    fn visit_u64<E>(self, value: u64) -> Result<Value, E> {
-        Ok(value.into())
-    }
-    fn visit_f64<E>(self, value: f64) -> Result<Value, E> {
-        Ok(value.into())
-    }
-    fn visit_str<E>(self, value: &str) -> Result<Value, E> {
-        Ok(value.into())
-    }
-    fn visit_string<E>(self, value: String) -> Result<Value, E> {
-        Ok(value.into())
-    }
-    fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Value, A::Error> {
-        let mut values = Vec::new();
-        while let Some(UniqueJson(value)) = seq.next_element()? {
-            values.push(value);
-        }
-        Ok(Value::Array(values))
-    }
-    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Value, A::Error> {
-        let mut values = Map::new();
-        while let Some(key) = map.next_key::<String>()? {
-            if values.contains_key(&key) {
-                return Err(de::Error::custom(format!("Duplicate JSON key: {key}")));
-            }
-            values.insert(key, map.next_value::<UniqueJson>()?.0);
-        }
-        Ok(Value::Object(values))
-    }
-}
+use wdes_native::util::{inside, read_json};
 
 #[derive(Serialize)]
 struct Package {
@@ -92,16 +31,9 @@ fn names(manifest: &Map<String, Value>, field: &str) -> Result<Vec<String>, Stri
 }
 
 fn read_package(root: &Path, relative: &str) -> Result<Package, String> {
-    let path = root
-        .join(relative)
-        .canonicalize()
-        .map_err(|e| format!("{relative}: {e}"))?;
-    if !path.starts_with(root) {
-        return Err(format!("Path outside root: {relative}"));
-    }
-    let bytes = fs::read(path).map_err(|e| format!("{relative}: {e}"))?;
-    let UniqueJson(value) =
-        serde_json::from_slice(&bytes).map_err(|e| format!("{relative}: {e}"))?;
+    let value = inside(root, relative)
+        .and_then(|p| read_json(&p))
+        .map_err(|e| format!("{e:#}"))?;
     let manifest = value
         .as_object()
         .ok_or_else(|| format!("{relative}: expected a JSON object"))?;

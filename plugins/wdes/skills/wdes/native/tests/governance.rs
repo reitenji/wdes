@@ -1,0 +1,347 @@
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use anyhow::Result;
+use serde_json::{json, Value};
+use tempfile::TempDir;
+use wdes_native::audit::{audit, sarif};
+use wdes_native::evidence::{assess, policy_checks};
+use wdes_native::util::{canonical, digest, read_json, write_json};
+
+const CLI: &str = env!("CARGO_BIN_EXE_wdes-native");
+
+struct Fixture {
+    dir: TempDir,
+    project: PathBuf,
+    policy: Value,
+}
+
+impl Fixture {
+    fn new() -> Result<Self> {
+        let dir = tempfile::tempdir()?;
+        let project = dir.path().join("project");
+        fs::create_dir(&project)?;
+        fs::write(project.join("app.css"), ".ok {}\n")?;
+        let mut policy = json!({"project":"demo","scope":"settings","gates":{}});
+        for i in 1..=7 {
+            policy["gates"][format!("QG-{i:02}")] = json!({"not_applicable":"Outside sample"});
+        }
+        policy["gates"]["QG-06"] = json!({"checks":[{
+            "id":"size","type":"budget","target":"app stylesheet","files":["app.css"],"max_bytes":8
+        }]});
+        Ok(Self {
+            dir,
+            project,
+            policy,
+        })
+    }
+
+    fn check(&mut self) -> &mut Value {
+        &mut self.policy["gates"]["QG-06"]["checks"][0]
+    }
+
+    fn run(&self, name: &str, baseline: Option<&Path>, commands: bool) -> Result<(Value, PathBuf)> {
+        let out = self.dir.path().join(name);
+        let result = audit(&self.project, &self.policy, &out, baseline, commands)?;
+        Ok((result, out))
+    }
+}
+
+#[test]
+fn budget_origin_and_reassessment_use_the_verified_baseline() -> Result<()> {
+    let mut f = Fixture::new()?;
+    f.policy["allow_existing_noncritical"] = json!(true);
+    let (clean, base) = f.run("clean", None, false)?;
+    assert_eq!(clean["decision"], "eligible_for_scoped_review");
+    fs::write(f.project.join("app.css"), "more than eight bytes")?;
+    let (bad, current) = f.run("changed", Some(&base), false)?;
+    assert_eq!(bad["decision"], "blocked");
+    assert_eq!(bad["findings"][0]["origin"], "new");
+    assert_eq!(bad["gates"]["QG-06"], "FAIL");
+    assert_eq!(
+        assess(&current, &f.policy, None)?["findings"][0]["origin"],
+        "unknown"
+    );
+    let (same, _) = f.run("same", Some(&current), false)?;
+    assert_eq!(same["findings"][0]["origin"], "existing");
+    assert_eq!(same["decision"], "eligible_for_scoped_review");
+    fs::write(base.join("size.json"), "{}")?;
+    assert!(assess(&current, &f.policy, Some(&base)).is_err());
+    f.check()["target"] = json!("different");
+    assert!(f.run("mismatch", Some(&current), false).is_err());
+    assert!(!f.dir.path().join("mismatch").exists());
+    Ok(())
+}
+
+#[test]
+fn rejects_missing_records_changed_policies_and_overwrites() -> Result<()> {
+    let mut f = Fixture::new()?;
+    let (_, bundle) = f.run("run", None, false)?;
+    assert!(f.run("run", None, false).is_err());
+    let mut manifest = read_json(&bundle.join("run.json"))?;
+    manifest["records"] = json!([]);
+    fs::write(bundle.join("run.json"), serde_json::to_vec(&manifest)?)?;
+    assert!(assess(&bundle, &f.policy, None).is_err());
+    let (_, clean) = f.run("clean", None, false)?;
+    f.policy["scope"] = json!("other");
+    assert!(assess(&clean, &f.policy, None).is_err());
+    f.policy["scope"] = json!("settings");
+    fs::write(clean.join("size.json"), "{}")?;
+    assert!(assess(&clean, &f.policy, None).is_err());
+    for invalid in [
+        json!({}),
+        json!({"gates":[{"id":"QG-01","status":"PASS","evidence":"looks good"}]}),
+    ] {
+        fs::write(bundle.join("run.json"), serde_json::to_vec(&invalid)?)?;
+        assert!(assess(&bundle, &f.policy, None).is_err());
+    }
+    let check = f.check().clone();
+    f.policy["gates"]["QG-06"]["checks"] = json!([check, check]);
+    assert!(policy_checks(&f.policy).is_err());
+    Ok(())
+}
+
+#[test]
+fn commands_require_authorization_and_retain_their_artifacts() -> Result<()> {
+    let mut f = Fixture::new()?;
+    f.check()["type"] = json!("command");
+    f.check()["argv"] = json!(["git", "--version"]);
+    let (denied, out) = f.run("denied", None, false)?;
+    assert_eq!(denied["decision"], "insufficient_evidence");
+    assert_eq!(denied["gates"]["QG-06"], "NOT RUN");
+    assert!(!out.join("size-command.out").exists());
+    let (success, out) = f.run("allowed", None, true)?;
+    assert_eq!(success["decision"], "eligible_for_scoped_review");
+    let record = read_json(&out.join("size.json"))?;
+    assert_eq!(record["commands"][0]["stdout"], "size-command.out");
+    assert_eq!(record["commands"][0]["stderr"], "size-command.err");
+    assert_eq!(record["commands"][0]["exit"], 0);
+    assert!(fs::read_to_string(out.join("size-command.out"))?.contains("git version"));
+    fs::write(out.join("size-command.out"), "tampered")?;
+    assert!(assess(&out, &f.policy, None).is_err());
+    for (name, argv) in [
+        ("missing", json!(["definitely-nonexistent-wdes"])),
+        ("failed", json!(["git", "--unknown-wdes-option"])),
+        ("invalid", json!("git --version")),
+    ] {
+        f.check()["argv"] = argv;
+        let (result, _) = f.run(name, None, true)?;
+        assert_eq!(result["decision"], "insufficient_evidence");
+    }
+    Ok(())
+}
+
+#[test]
+fn timeout_preserves_diagnostic_record() -> Result<()> {
+    let mut f = Fixture::new()?;
+    f.check()["type"] = json!("command");
+    f.check()["timeout"] = json!(1);
+    #[cfg(unix)]
+    let argv = json!(["sleep", "4"]);
+    #[cfg(windows)]
+    let argv = json!([
+        "powershell.exe",
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        "Start-Sleep -Seconds 4"
+    ]);
+    f.check()["argv"] = argv;
+    let (result, out) = f.run("timeout", None, true)?;
+    assert_eq!(result["decision"], "insufficient_evidence");
+    assert_eq!(
+        read_json(&out.join("size.json"))?["commands"][0]["timeout"],
+        true
+    );
+    Ok(())
+}
+
+#[test]
+fn sarif_reports_a_blocker_alongside_incomplete_checks() -> Result<()> {
+    let mut f = Fixture::new()?;
+    f.check()["max_bytes"] = json!(1);
+    f.policy["gates"]["QG-03"] = json!({"checks":[{
+        "id":"func","type":"command","target":"suite","argv":["missing"]
+    }]});
+    let (result, _) = f.run("mixed", None, false)?;
+    assert_eq!(result["decision"], "blocked");
+    assert_eq!(result["incomplete"][0]["id"], "func");
+    let report = sarif(&result);
+    let run = &report["runs"][0];
+    assert_eq!(run["invocations"][0]["executionSuccessful"], false);
+    assert_eq!(run["results"][0]["ruleId"], "PERF-002");
+    assert_eq!(
+        run["results"][0]["partialFingerprints"]["wdes/v2"],
+        result["findings"][0]["fingerprint"]
+    );
+    Ok(())
+}
+
+#[test]
+fn only_current_waivers_for_an_exact_fingerprint_apply() -> Result<()> {
+    let mut f = Fixture::new()?;
+    f.check()["max_bytes"] = json!(1);
+    let fingerprint = canonical(&json!(["PERF-002", "app stylesheet", ""]));
+    f.policy["exceptions"] = json!([{
+        "fingerprint":fingerprint,"reason":"brand asset","owner":"Design","reference":"ADR-1","expires":"2099-01-01"
+    }]);
+    let (allowed, _) = f.run("allowed", None, false)?;
+    assert_eq!(allowed["decision"], "eligible_for_scoped_review");
+    assert_eq!(allowed["findings"][0]["fingerprint"], fingerprint);
+    f.policy["exceptions"][0]["expires"] = json!("2000-01-01");
+    assert_eq!(f.run("expired", None, false)?.0["decision"], "blocked");
+    f.policy["exceptions"][0]["expires"] = json!("2099-01-01");
+    f.check()["target"] = json!("different");
+    assert_eq!(f.run("other", None, false)?.0["decision"], "blocked");
+    Ok(())
+}
+
+#[test]
+fn critical_issues_are_never_waived_or_grandfathered() -> Result<()> {
+    let mut f = Fixture::new()?;
+    f.check()["max_bytes"] = json!(1);
+    f.policy["allow_existing_noncritical"] = json!(true);
+    f.policy["exceptions"] = json!([{
+        "fingerprint":canonical(&json!(["PERF-002","app stylesheet",""])),
+        "reason":"approved","owner":"team","reference":"ADR-2","expires":"2099-01-01"
+    }]);
+    // Simulate a critical project finding, retaining a consistent manifest and real measurements.
+    let (_, bundle) = f.run("critical", None, false)?;
+    let mut record = read_json(&bundle.join("size.json"))?;
+    record["findings"][0]["severity"] = json!("critical");
+    let bytes = serde_json::to_vec(&record)?;
+    fs::write(bundle.join("size.json"), &bytes)?;
+    let mut manifest = read_json(&bundle.join("run.json"))?;
+    manifest["records"][0]["sha256"] = json!(digest(&bytes));
+    fs::write(bundle.join("run.json"), serde_json::to_vec(&manifest)?)?;
+    let result = assess(&bundle, &f.policy, Some(&bundle))?;
+    assert_eq!(result["findings"][0]["origin"], "existing");
+    assert_eq!(result["decision"], "blocked");
+    Ok(())
+}
+
+#[test]
+fn reviewed_files_and_their_attribution_are_checked() -> Result<()> {
+    let mut f = Fixture::new()?;
+    f.check()["type"] = json!("review");
+    f.check()["reviewer"] = json!("Team");
+    f.check()["file"] = json!("review.json");
+    let review = json!({
+        "target":"app stylesheet","reviewer":"Team","revision":"abc","decision":"accept",
+        "observation":"Checked the three named states on narrow layout.",
+        "files":{"app.css":digest(&fs::read(f.project.join("app.css"))?)}
+    });
+    write_json(&f.project.join("review.json"), &review)?;
+    let (accepted, bundle) = f.run("accepted", None, false)?;
+    assert_eq!(accepted["decision"], "eligible_for_scoped_review");
+    assert_eq!(
+        read_json(&bundle.join("size.json"))?["tool"],
+        "human review / Team"
+    );
+    assert_eq!(read_json(&bundle.join("size-review.json"))?, review);
+    fs::write(f.project.join("app.css"), "changed")?;
+    assert_eq!(
+        f.run("stale", None, false)?.0["decision"],
+        "insufficient_evidence"
+    );
+    Ok(())
+}
+
+#[test]
+fn architecture_includes_staged_and_untracked_files() -> Result<()> {
+    let mut f = Fixture::new()?;
+    for args in [
+        vec!["init", "-q"],
+        vec!["add", "app.css"],
+        vec![
+            "-c",
+            "user.name=Fixture",
+            "-c",
+            "user.email=fixture@localhost",
+            "commit",
+            "-qm",
+            "base",
+        ],
+    ] {
+        assert!(Command::new("git")
+            .args(args)
+            .current_dir(&f.project)
+            .output()?
+            .status
+            .success());
+    }
+    f.check()["type"] = json!("architecture");
+    f.check()["base"] = json!("HEAD");
+    f.check()["protected"] = json!(["app.css", "routes/*"]);
+    assert_eq!(
+        f.run("initial", None, false)?.0["decision"],
+        "eligible_for_scoped_review"
+    );
+    fs::write(f.project.join("app.css"), "edit")?;
+    assert!(Command::new("git")
+        .args(["add", "app.css"])
+        .current_dir(&f.project)
+        .output()?
+        .status
+        .success());
+    fs::create_dir_all(f.project.join("routes/nested"))?;
+    fs::write(f.project.join("routes/nested/new.js"), "")?;
+    fs::write(f.project.join("unrelated.js"), "")?;
+    let (result, _) = f.run("diff", None, false)?;
+    assert_eq!(result["decision"], "blocked");
+    let changed: Vec<_> = result["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| &v["location"])
+        .collect();
+    assert_eq!(changed, ["app.css", "routes/nested/new.js"]);
+    Ok(())
+}
+
+#[test]
+fn scope_escape_and_unverified_scanners_cannot_pass() -> Result<()> {
+    let mut f = Fixture::new()?;
+    let outside = f.dir.path().join("outside");
+    fs::write(&outside, "x")?;
+    for (name, files) in [
+        ("escape", json!(["../outside"])),
+        ("absolute", json!([outside])),
+        ("absent", json!(["absent.js"])),
+        ("repeat", json!(["app.css", "app.css"])),
+    ] {
+        f.check()["files"] = files;
+        assert_eq!(
+            f.run(name, None, false)?.0["decision"],
+            "insufficient_evidence"
+        );
+    }
+    f.check()["type"] = json!("impeccable");
+    f.check()["files"] = json!(["app.css", "styles.bin"]);
+    fs::write(f.project.join("styles.bin"), "")?;
+    assert_eq!(
+        f.run("unsupported", None, false)?.0["decision"],
+        "insufficient_evidence"
+    );
+    f.check()["files"] = json!(["app.css"]);
+    let policy = f.dir.path().join("policy.json");
+    write_json(&policy, &f.policy)?;
+    let result = Command::new(CLI)
+        .env("WDES_IMPECCABLE_BIN", &outside)
+        .args(["audit", "--project"])
+        .arg(&f.project)
+        .arg("--policy")
+        .arg(&policy)
+        .arg("--out")
+        .arg(f.dir.path().join("unverified"))
+        .output()?;
+    assert_eq!(result.status.code(), Some(2));
+    let report: Value = serde_json::from_slice(&result.stdout)?;
+    assert_eq!(report["decision"], "insufficient_evidence");
+    assert!(report["incomplete"][0]["reason"]
+        .as_str()
+        .unwrap()
+        .contains("checksum mismatch"));
+    Ok(())
+}
