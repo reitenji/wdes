@@ -2,13 +2,13 @@
 
 A project-aware Codex plugin for designing, changing and reviewing web interfaces. It combines a 96-rule catalog with executable checks for project conventions, interactions, accessibility, responsive layout and performance.
 
-**Plugin 2.2.0 · Standard 1.0.0 · Evidence format 2**
+**Plugin 3.0.0 · Standard 1.0.0 · Evidence format 2**
 
-## 2.2 ile gelenler
+## 3.0 ile gelenler
+
+Kural sorguları, proje envanteri, denetim, kanıt doğrulama ve SARIF çıktısı tek bir Rust uygulamasında çalışıyor. 2.x sürümünde oluşturduğun kanıt paketlerini aynı politika dosyasıyla yeniden değerlendirebilirsin.
 
 İnceleme rehberi, yedi tasarım ve mühendislik ilkesini WDES kurallarıyla eşleştiriyor. Örneğin sıkışık bir tabloda yanlış düğmeye basma riskini Fitts Yasası ile inceleyebilir, etkileşim alanlarını ölçerek bulguyu doğrulayabilirsin. [İlkeler ve doğrulama örnekleri](plugins/wdes/skills/wdes/references/workflows/REVIEW_PRINCIPLES.md)
-
-Rust komut satırı aracı kural kataloğunu sorgular ve bir Git projesinin envanterini çıkarır. Tam denetim, kanıt değerlendirmesi ve tarayıcı kontrolleri Python ile çalışır.
 
 ## Kurulum
 
@@ -22,17 +22,18 @@ codex plugin list --marketplace wdes-marketplace
 
 Yerel kopyayı denemek için ilk komutta `reitenji/wdes --ref main` yerine depo klasörünün tam yolunu ver. Yeni bir Codex oturumunda **wdes** becerisini seç.
 
-### Rust aracını kullanmak
+### Komut satırı aracını kurmak
 
-Rust ve Cargo yüklüyken WDES deposunun kökünde aşağıdaki komutları çalıştır. Son komuttaki `.` yerine incelemek istediğin Git deposunun yolunu verebilirsin.
+Güncel kararlı Rust araç zinciri ve Git ile WDES deposunun kökünde aşağıdaki komutları çalıştır. Codex eklentisi yönergeleri sağlar. Çalıştırılabilir denetimler için `wdes-native` komutunun PATH üzerinde bulunması gerekir.
 
 ```sh
 cargo install --locked --path plugins/wdes/skills/wdes/native
+wdes-native --version
 wdes-native rules search contrast --category A11Y --json
 wdes-native inventory .
 ```
 
-Katalog derleme sırasında pakete eklenir. WDES'i güncellediğinde yeni kuralları almak için kurulum komutunu yeniden çalıştır. Python giriş noktaları da kullanılabilir.
+Katalog ve tarayıcı bağlantı kodu derleme sırasında uygulamaya eklenir. Sürüm güncellendiğinde kurulum komutunu yeniden çalıştır. Tarayıcı kontrolleri Node.js, Playwright ve Chromium kullanır. CSS token kontrolleri Node.js ve PostCSS kullanır. Erişilebilirlik ve görsel karşılaştırma ayarları [denetim kılavuzunda](plugins/wdes/skills/wdes/references/workflows/ENGINE.md) yer alır.
 
 ## İlk kullanım
 
@@ -51,12 +52,13 @@ Kaydetme işlemini klavyeyle doğrula. Bulguları ve çalışmayan kontrolleri g
 
 ## İlk denetimi çalıştır
 
-Depo kökünde Python 3.9+ ve Git ile çalışır. Aşağıdaki örnek, örnek ayarlar sayfasının kaynak dosyası boyutunu ölçer. Diğer altı kontrolün kapsam dışı gerekçeleri sonuçta görünür.
+Bu örnek ayarlar sayfasının kaynak dosyası boyutunu ölçer. Diğer altı kontrolün kapsam dışı gerekçeleri sonuçta görünür.
 
 ```sh
-WDES=plugins/wdes/skills/wdes/scripts/wdes.py
-python3 "$WDES" audit --project . --policy examples/minimal-policy.json --out ../wdes-first-run
-python3 "$WDES" assess ../wdes-first-run --policy examples/minimal-policy.json
+wdes-native check-policy examples/minimal-policy.json
+wdes-native audit --project . --policy examples/minimal-policy.json --out ../wdes-first-run
+wdes-native assess ../wdes-first-run --policy examples/minimal-policy.json
+wdes-native sarif ../wdes-first-run --policy examples/minimal-policy.json
 ```
 
 Her çalıştırmada yeni bir çıktı klasörü kullan. Projeye özel politikayı `.wdes/policy.json` altında tutabilirsin. Tarayıcı, proje komutu, tasarım token’ı, görsel regresyon ve sürüm karşılaştırması örnekleri [denetim kılavuzunda](plugins/wdes/skills/wdes/references/workflows/ENGINE.md).
@@ -72,9 +74,9 @@ Her çalıştırmada yeni bir çıktı klasörü kullan. Projeye özel politikay
 Özellik dalları için PR hedefi `develop`, sürüm PR’ları için hedef `main` dalıdır. [Katkı ve dal kuralları](CONTRIBUTING.md)
 
 ```sh
-python3 -m unittest discover -s tests -v
-python3 tools/smoke_plugin.py
-python3 plugins/wdes/skills/wdes/scripts/rules.py validate
+cargo test --locked --manifest-path plugins/wdes/skills/wdes/native/Cargo.toml
+cargo run --release --locked --manifest-path plugins/wdes/skills/wdes/native/Cargo.toml --example smoke_plugin
+wdes-native rules validate
 ```
 
 Smoke testi geçici bir Codex ortamı oluşturur, marketplace’i ekler, eklentiyi kurar ve kurulu kopyadan örnek denetimi çalıştırır. GitHub Actions gerçek Chrome, axe-core ve SHA-256 ile sabitlenmiş Impeccable motorunda benchmark çalıştırır. Ham sonuçlar, ekran görüntüleri ve ölçümler Actions çıktısında yer alır. Ayrıntılar [benchmark kılavuzunda](benchmarks/README.md).
@@ -83,6 +85,6 @@ Mevcut bir hook zincirine isteğe bağlı olarak [staged politika denetimini](ex
 
 ## Sürüm ve kapsam
 
-Katalog kimlikleri ve v1 rapor biçimi korunur. Eski `rules.py validate-report` komutu raporun yapısını doğrular. Yayın kararı için `wdes.py assess` kanıt paketini yeniden değerlendirir. Görsel eleştiri, tasarım kararı, manuel erişilebilirlik incelemesi ve saha performansı ayrıca değerlendirilir.
+Katalog kimlikleri ve v1 rapor biçimi korunur. `wdes-native rules validate-report` komutu raporun yapısını doğrular. Yayın kararı için `wdes-native assess` kanıt paketini yeniden değerlendirir. Görsel eleştiri, tasarım kararı, manuel erişilebilirlik incelemesi ve saha performansı ayrıca değerlendirilir.
 
 [Değişiklikler](CHANGELOG.md) · [Mimari karar](docs/ADR-001.md) · [Araç seçimi](docs/ADAPTERS.md)
