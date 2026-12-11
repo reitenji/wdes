@@ -1,5 +1,11 @@
 # WDES plugin changelog
 
+## 2.2.0
+
+- Add seven usability and engineering review prompts with concrete UI examples and verification steps tied to existing WDES rules.
+- Add the Rust `wdes-native` CLI for catalog lookup and Git project inventory. CI compares its output and exit codes with the Python entry points.
+- Route topic pull requests through `develop` and release pull requests from `develop` into `main`.
+
 ## 2.1.0
 
 - Measure initial viewport targets before interaction, including clipping, sampled occlusion and comparable baseline movement in CSS pixels. Targets are advisory unless explicitly required.

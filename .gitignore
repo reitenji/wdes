@@ -3,3 +3,4 @@ __pycache__/
 .DS_Store
 .env
 .venv/
+/plugins/wdes/skills/wdes/native/target/
