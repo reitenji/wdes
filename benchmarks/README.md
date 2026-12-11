@@ -30,4 +30,17 @@ Each case writes a fresh policy, manifest, raw stdout/stderr and execution recor
 
 ## Measured reference run
 
+### Native CLI
+
+On one Windows x64 machine, the following wall-clock medians include process startup and output capture. Inventory also includes Git and manifest reads. Each executable had two warm-ups followed by 15 measured invocations, alternating execution order. The Python 3.12.14 and optimized Rust outputs matched as parsed JSON for each invocation.
+
+| Operation | Fixture | Python | Rust |
+|---|---|---:|---:|
+| `inventory` | 2,424 tracked paths including 24 package manifests | 247.89 ms | 97.49 ms |
+| `rules search contrast --category A11Y --json` | Shipped 96-rule catalog | 107.30 ms | 28.67 ms |
+
+These measurements cover two CLI commands. Full browser audit timing depends on the browser, page, and configured checks.
+
+### Browser and audit fixtures
+
 The [reference execution](https://github.com/reitenji/wdes/actions/runs/48269926525) found all five seeded defects across F01–F07 and reported zero extra findings. Both clean controls passed. The duplicate-control test preserved the Chromium and axe records in one finding. The screenshot comparator accepted the matching reference and flagged the modified specimen. This run also executed the pinned Impeccable engine, five-sample timing check and all six light/dark state combinations. Use the check on the release commit for the most recent execution.
