@@ -108,6 +108,12 @@ fn main() -> Result<()> {
         .join("bin")
         .join(format!("wdes-native{}", std::env::consts::EXE_SUFFIX));
     output(Command::new(&binary).args(["rules", "validate"]))?;
+    output(Command::new(&binary).args(["guide", "typeset"]))?;
+    output(Command::new(&binary).args(["live", "--help"]))?;
+    ensure!(
+        skill.join("references/workflows/LIVE.md").is_file(),
+        "Missing live workflow"
+    );
     output(
         Command::new(&binary)
             .args(["rules", "validate-report-shape"])

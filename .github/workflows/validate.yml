@@ -1,26 +1,62 @@
 name: Validate WDES
 on:
   push:
+    branches: [develop, main]
   pull_request:
     types: [opened, reopened, synchronize, edited, ready_for_review]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  validate:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
+  native:
+    name: ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Linux x64
+            runner: ubuntu-24.04
+            arch: x86_64
+            rust_host: x86_64-unknown-linux-gnu
+            detector: linux-x64
+            checksum: a11f6e63263cb2f8e7500aea6c1f9a46194a7ed305c2c22054f166c019fb8334
+          - platform: macOS 26 Intel
+            runner: macos-26-intel
+            arch: x86_64
+            rust_host: x86_64-apple-darwin
+            detector: darwin-x64
+            checksum: 3bce91eaf57f9a1a6395e745236fe5a3238ba6c122098e5a66bcf2cfd511f7e2
+          - platform: macOS 26 Apple Silicon
+            runner: macos-26
+            arch: arm64
+            rust_host: aarch64-apple-darwin
+            detector: darwin-arm64
+            checksum: 04bf9aec5d6718aac12c67576d693fee6c7e1b72c6fa98248ab27a69c18d1f34
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
     env:
       MANIFEST: plugins/wdes/skills/wdes/native/Cargo.toml
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Keep build outputs outside the marketplace package
-        run: echo "CARGO_TARGET_DIR=$RUNNER_TEMP/wdes-native" >> "$GITHUB_ENV"
+      - name: Verify native runner and Rust host
+        run: |
+          uname -sm
+          rustc -vV
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          rustc -vV | grep -Fx "host: ${{ matrix.rust_host }}"
+          echo "CARGO_TARGET_DIR=$RUNNER_TEMP/wdes-native" >> "$GITHUB_ENV"
       - name: Build and test the native CLI
         run: |
           cargo fmt --manifest-path "$MANIFEST" -- --check
           cargo clippy --release --locked --manifest-path "$MANIFEST" --all-targets -- -D warnings
           cargo test --release --locked --manifest-path "$MANIFEST"
+      - name: Verify the native macOS executable
+        if: runner.os == 'macOS'
+        run: |
+          cli="$CARGO_TARGET_DIR/release/wdes-native"
+          file "$cli"
+          test "$(lipo -archs "$cli")" = "${{ matrix.arch }}"
+          "$cli" --version
       - name: Verify the core with only Git on PATH
         run: |
           mkdir "$RUNNER_TEMP/git-only"
@@ -42,22 +78,38 @@ jobs:
         run: |
           cargo run --release --locked --manifest-path "$MANIFEST" --example smoke_plugin -- --codex "$RUNNER_TEMP/wdes-codex/node_modules/.bin/codex" --source reitenji/wdes --ref "$WDES_TEST_REF"
       - name: Prepare benchmark-only dependencies
+        env:
+          DETECTOR: ${{ matrix.detector }}
+          CHECKSUM: ${{ matrix.checksum }}
         run: |
           npm install --prefix "$RUNNER_TEMP/wdes-tools" --ignore-scripts --no-audit --no-fund playwright@1.56.0 postcss@8.5.6 axe-core@4.11.4
-          curl --fail --silent --show-error --location --retry 2 -o "$RUNNER_TEMP/impeccable" https://github.com/pbakaus/impeccable/releases/download/engine-v0.1.35/impeccable-linux-x64
-          echo "a11f6e63263cb2f8e7500aea6c1f9a46194a7ed305c2c22054f166c019fb8334  $RUNNER_TEMP/impeccable" | sha256sum -c
+          curl --fail --silent --show-error --location --retry 2 -o "$RUNNER_TEMP/impeccable" "https://github.com/pbakaus/impeccable/releases/download/engine-v0.1.35/impeccable-$DETECTOR"
+          printf '%s  %s\n' "$CHECKSUM" "$RUNNER_TEMP/impeccable" | shasum -a 256 -c -
           chmod +x "$RUNNER_TEMP/impeccable"
       - name: Exercise browser, detector and governance fixtures
         run: |
           export NODE_PATH="$RUNNER_TEMP/wdes-tools/node_modules"
           export WDES_AXE_JS="$NODE_PATH/axe-core/axe.min.js"
-          export WDES_CHROMIUM="$(command -v google-chrome)"
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            export WDES_CHROMIUM="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+          else
+            export WDES_CHROMIUM="$(command -v google-chrome)"
+          fi
+          test -x "$WDES_CHROMIUM"
           export WDES_IMPECCABLE_BIN="$RUNNER_TEMP/impeccable"
-          cargo test --release --locked --manifest-path "$MANIFEST" --test experience -- --ignored
+          cargo test --release --locked --manifest-path "$MANIFEST" --test experience --test live -- --ignored
           cargo run --release --locked --manifest-path "$MANIFEST" --example benchmark -- --out "$RUNNER_TEMP/wdes-results"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: wdes-benchmark-evidence
+          name: wdes-benchmark-evidence-${{ matrix.detector }}
           path: ${{ runner.temp }}/wdes-results/
           retention-days: 14
+  validate:
+    needs: native
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require every native test job to succeed
+        run: test "${{ needs.native.result }}" = "success"

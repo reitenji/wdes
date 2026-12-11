@@ -1,0 +1,489 @@
+({ scan, emit, selector, options, focus = 'typeset' }) => {
+  const host = document.createElement('div');
+  host.setAttribute('data-wdes-live', '');
+  const shadow = host.attachShadow({ mode: 'open' });
+  // The template is static. Inspected content never becomes HTML.
+  shadow.innerHTML = `
+    <style>
+      :host {
+        all: initial !important; position: fixed !important; inset: 0 !important;
+        display: block !important; pointer-events: none !important; z-index: 2147483647 !important;
+        color-scheme: dark !important; contain: strict !important;
+      }
+      * { box-sizing:border-box }
+      [hidden] { display:none !important }
+      .outline { position:fixed; pointer-events:none; border:2px solid #516bff; border-radius:3px;
+        box-shadow:0 0 0 1px #fff9; background:#526dff08 }
+      section {
+        --ink:#f7f7fa; --quiet:#b3b5c0; --blue:#b0c5ff; --line:#ffffff1c;
+        pointer-events:auto; position:absolute; right:16px; bottom:16px;
+        width:min(354px, 100% - 32px); max-height:calc(100% - 32px); overflow:auto;
+        overscroll-behavior:contain; scrollbar-width:thin; background:#191a1f;
+        border:1px solid #ffffff24; border-radius:19px; color:var(--ink);
+        box-shadow:0 18px 46px -10px #15162260,0 4px 14px #161a2421,0 0 0 1px #08090d55;
+        font:13px/1.42 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+        text-align:left; letter-spacing:0;
+      }
+      section.top { top:16px; bottom:auto }
+      button { appearance:none; display:inline-flex; align-items:center; justify-content:center;
+        border:1px solid transparent; padding:0 8px; border-radius:8px; min-height:32px;
+        background:transparent; color:inherit; font:inherit; font-weight:550; cursor:pointer; gap:6px }
+      button:hover { background:#ffffff12 }
+      button:focus-visible { outline:2px solid #bed0ff; outline-offset:2px }
+      button:disabled { opacity:.5; cursor:default }
+      svg { display:block; width:16px; height:16px; fill:none; stroke:currentColor; stroke-linecap:round;
+        stroke-linejoin:round; stroke-width:1.7; flex-shrink:0 }
+      header,.scope,.action,.tabs,.summary { display:flex; align-items:center; gap:7px }
+      header { padding:10px 10px 10px 15px; font-weight:730; letter-spacing:-.025em; font-size:14px }
+      header .mark { width:23px; height:21px; color:var(--blue); stroke-width:3.1 }
+      header span { display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:500;
+        letter-spacing:0; color:#c4c6ce; margin-right:auto; padding-right:6px }
+      header span:before { content:""; border-radius:50%; background:#70deb0; width:6px; height:6px }
+      header button { width:31px; height:32px; color:#cbd0db; padding:0; flex-shrink:0 }
+      #pick { color:var(--blue); background:#93acff1a }
+      #pick:hover,#pick[aria-pressed=true] { color:#121934; background:var(--blue) }
+      #toggle { font-size:18px; line-height:1; font-weight:400 }
+      .compact { width:max-content; max-width:calc(100% - 32px) }
+      .compact header button:not(#toggle),.picking #body > :not([role=status]) { display:none }
+      .scope { border-top:1px solid var(--line); padding:13px 16px 12px; font-weight:600 }
+      [data-selection] { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+      small { font:12px/1.35 ui-monospace,Consolas,monospace; color:var(--quiet); white-space:nowrap; margin-left:auto }
+      .preview { padding:0 14px 13px }
+      .tabs { background:#0f1014; border-radius:10px; padding:3px; gap:2px }
+      .tabs button { flex:1; border-radius:7px; color:var(--quiet); font-size:12px; min-height:30px; padding:0 4px }
+      .tabs [aria-pressed=true] { background:#34363f; color:white; box-shadow:0 1px 4px #0005 }
+      .variants { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin:11px 0 12px }
+      .variants.two { grid-template-columns:repeat(2,minmax(0,1fr)) }
+      .variants button { display:flex; flex-direction:column; justify-content:flex-start; gap:3px;
+        background:#25262e; font-size:12px; padding:6px 4px 9px; border-radius:11px;
+        border:1px solid #ffffff14; overflow-wrap:anywhere; line-height:1.25 }
+      .variants button:hover { border-color:#9eaccc }
+      .variants [aria-pressed=true] { border-color:var(--blue); color:#dfe7ff; background:#2c3450 }
+      .sample { height:45px; display:flex; align-items:center; justify-content:center; font-size:27px }
+      .sample i { display:block; width:31px; height:31px; border-radius:50%; border:1px solid #ffffff4f }
+      .sample i+i { margin-left:-12px }
+      .sample em { background:currentColor; border-radius:2px; width:10px; opacity:.85 }
+      .action button { flex:1; min-height:36px; border-radius:9px }
+      #original { border-color:#ffffff2b; color:#dcdee8 }
+      #choose { background:var(--blue); color:#141a2b; font-weight:650 }
+      #choose:enabled:hover { background:#c2d2ff }
+      .issues { padding:0 15px; border-top:1px solid var(--line) }
+      .summary { padding:11px 0; font-size:12px; color:var(--quiet) }
+      #count { font-weight:500; display:flex; align-items:center; gap:7px }
+      #count:before { content:""; width:7px; height:7px; border-radius:50%; background:#70deb0 }
+      #count.flag:before { background:#f5ba6c }
+      #metrics { color:#cacdd9; font-variant-numeric:tabular-nums; margin-left:auto }
+      [data-findings] { max-height:min(26vh,224px); overflow:auto; scrollbar-width:thin }
+      [data-findings] button { display:block; width:100%; text-align:left; font-weight:400;
+        border-radius:0; border-top:1px solid var(--line); padding:10px 2px }
+      [data-findings] button:focus-visible { outline-offset:-2px }
+      code { display:block; color:#f0bd79; margin-bottom:3px }
+      [role=status]:not(:empty) { display:block; padding:0 15px 13px; color:var(--quiet) }
+      #start { background:var(--blue); color:#161926; margin:0 14px 14px; width:calc(100% - 28px); min-height:38px }
+      @media (max-width:360px) {
+        header { gap:3px; padding-left:10px }
+        section { right:6px; bottom:6px; width:calc(100% - 12px) }
+        .preview { padding:0 10px 10px }
+        .tabs button { font-size:11px; padding:0 2px }
+        #metrics { font-size:11px }
+      }
+      @media (prefers-reduced-motion:no-preference) {
+        button { transition:background-color .14s,border-color .14s }
+      }
+    </style>
+    <div class="outline" hidden></div>
+    <section aria-label="WDES Live">
+      <header>
+        <svg class="mark" viewBox="0 0 26 22" aria-hidden="true"><path d="M2 4l5 14L13 4l5 14 6-14"/></svg>
+        WDES <span>Live</span>
+        <button id="pick" title="Pick an element" aria-label="Pick" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M8 3H4a1 1 0 0 0-1 1v4m10-5h3a1 1 0 0 1 1 1v4M3 12v4a1 1 0 0 0 1 1h4M9 9l9 3.5-4 1.5-1.5 4Z"/></svg></button>
+        <button id="page" title="Inspect the whole page" aria-label="Page"><svg viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M2 7h16M6 7v10"/></svg></button>
+        <button id="rescan" title="Rescan" aria-label="Rescan"><svg viewBox="0 0 20 20"><path d="M17 8a7 7 0 1 0-1 6m1-11v5h-5"/></svg></button>
+        <button id="toggle" aria-label="Collapse" aria-expanded="true">−</button>
+      </header>
+      <div id="body">
+        <div class="scope"><span data-selection></span><small data-size></small></div>
+        <button id="start">Pick an element to compare styles</button>
+        <div class="preview" hidden>
+          <div class="tabs" role="group" aria-label="Preview focus">
+            <button data-focus="typeset">Type</button>
+            <button data-focus="layout">Layout</button>
+            <button data-focus="colorize">Color</button>
+            <button data-focus="custom" hidden>Custom</button>
+          </div>
+          <div class="variants"></div>
+          <div class="action">
+            <button id="original"><svg viewBox="0 0 20 20"><path d="M6 3L2 7l4 4M2 7h9a5 5 0 0 1 0 10H8"/></svg>Original</button>
+            <button id="choose" disabled><svg viewBox="0 0 20 20"><path d="M3 10l4 4L17 4"/></svg>Choose</button>
+          </div>
+        </div>
+        <div class="issues"><div class="summary"><strong id="count"></strong><span id="metrics"></span></div><div data-findings></div></div>
+        <div role="status"></div>
+      </div>
+    </section>`;
+  const get = query => shadow.querySelector(query);
+  const panel = get('section');
+  const outline = get('.outline');
+  const toggle = get('#toggle');
+  const pick = get('#pick');
+  const status = get('[role=status]');
+  const variants = get('.variants');
+  const choose = get('#choose');
+  const list = get('[data-findings]');
+  const selection = get('[data-selection]');
+  const original = get('#original');
+  const tabs = get('.tabs');
+  const custom = get('[data-focus="custom"]');
+  const start = get('#start');
+  let supplied = null;
+  let mode = focus;
+  let initialSize = 0;
+  const roles = {
+    h1: 'Heading 1', h2: 'Heading 2', h3: 'Heading 3', h4: 'Heading 4',
+    p: 'Paragraph', button: 'Button', a: 'Link', img: 'Image', input: 'Input',
+    nav: 'Navigation', div: 'Container', header: 'Header', span: 'Text', main: 'Main content',
+  };
+  document.documentElement.append(host);
+
+  let selected = null;
+  let selectedKey = null;
+  let hovered = null;
+  let picking = false;
+  let proposal = null;
+  let preview = null;
+  let lastFindings = '';
+  let timer;
+  let frame;
+
+  function unique(query) {
+    if (!query) return null;
+    try {
+      const nodes = document.querySelectorAll(query);
+      return nodes.length === 1 && nodes[0] !== host ? nodes[0] : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function report(event) {
+    Promise.resolve(emit(event)).catch(() => {
+      status.textContent = 'Could not reach the WDES session.';
+    });
+  }
+
+  function highlight() {
+    const node = picking ? hovered : selected;
+    outline.hidden = !node?.isConnected || panel.classList.contains('compact');
+    if (outline.hidden) return;
+    const { left, top, width, height } = node.getBoundingClientRect();
+    Object.assign(outline.style, {
+      left: left + 'px', top: top + 'px', width: width + 'px', height: height + 'px',
+    });
+  }
+
+  function setPicking(active) {
+    picking = active;
+    hovered = null;
+    panel.classList.toggle('picking', active);
+    pick.setAttribute('aria-pressed', String(active));
+    status.textContent = active ? 'Select an element on the page. Esc cancels.' : '';
+    highlight();
+  }
+
+  function restore() {
+    if (!preview) return;
+    const { node, before, after, properties } = preview;
+    preview = null;
+    if (node.getAttribute('style') === after) {
+      if (before === null) node.removeAttribute('style');
+      else node.setAttribute('style', before);
+    } else {
+      // Preserve concurrent application edits. Revert only declarations we still own.
+      const old = document.createElement('div').style;
+      const applied = document.createElement('div').style;
+      old.cssText = before || '';
+      applied.cssText = after || '';
+      for (const prop of properties) {
+        if (node.style.getPropertyValue(prop) === applied.getPropertyValue(prop) &&
+            node.style.getPropertyPriority(prop) === applied.getPropertyPriority(prop)) {
+          node.style.setProperty(prop, old.getPropertyValue(prop), old.getPropertyPriority(prop));
+        }
+      }
+    }
+    choose.disabled = true;
+    for (const button of variants.children) button.setAttribute('aria-pressed', 'false');
+  }
+
+  function clearVariants() {
+    restore();
+    proposal = null;
+    supplied = null;
+    custom.hidden = true;
+    variants.replaceChildren();
+    get('.preview').hidden = true;
+  }
+
+  function isCurrent() {
+    return selected?.isConnected && proposal && unique(selectedKey) === selected &&
+      unique(proposal.selector) === selected;
+  }
+
+  function showVariant(variant, button) {
+    restore();
+    if (!isCurrent()) return refresh();
+    status.textContent = '';
+    if (variant) {
+      const before = selected.getAttribute('style');
+      for (const [property, value] of Object.entries(variant.styles)) {
+        selected.style.setProperty(property, value, 'important');
+      }
+      preview = {
+        node: selected, name: variant.name, properties: Object.keys(variant.styles),
+        before, after: selected.getAttribute('style'),
+      };
+      for (const option of variants.children) option.setAttribute('aria-pressed', String(button === option));
+      choose.disabled = false;
+    }
+    refresh();
+  }
+
+  function thumbnail(variant) {
+    const sample = document.createElement('span');
+    sample.className = 'sample';
+    sample.setAttribute('aria-hidden', 'true');
+    const s = variant.styles;
+    const computed = getComputedStyle(selected);
+    if (s.color || s['background-color']) {
+      for (const color of [s['background-color'] || computed.backgroundColor, s.color || computed.color]) {
+        const swatch = document.createElement('i');
+        swatch.style.backgroundColor = color;
+        sample.append(swatch);
+      }
+    } else if (mode === 'layout' || s.gap || s.padding) {
+      const spacing = parseFloat(s.gap || s['padding-inline'] || s.padding || s.margin) || 8;
+      sample.style.gap = Math.min(12, 1 + spacing / 3) + 'px';
+      for (const height of [19, 27, 22]) {
+        const column = document.createElement('em');
+        column.style.height = height + 'px';
+        sample.append(column);
+      }
+    } else {
+      sample.textContent = 'Aa';
+      sample.style.fontFamily = computed.fontFamily;
+      sample.style.fontWeight = s['font-weight'] || computed.fontWeight;
+      sample.style.fontStyle = s['font-style'] || computed.fontStyle;
+      const size = parseFloat(s['font-size']) || initialSize;
+      sample.style.fontSize = Math.min(34, Math.max(21, 27 * size / initialSize)) + 'px';
+      sample.style.letterSpacing = (parseFloat(s['letter-spacing'] || computed.letterSpacing) || 0) *
+        (s['letter-spacing']?.endsWith('em') ? 27 : 27 / initialSize) + 'px';
+    }
+    return sample;
+  }
+
+  function present(nextMode) {
+    if (!selected?.isConnected || !selected.style || unique(selectedKey) !== selected) return false;
+    restore();
+    const next = nextMode === 'custom' ? supplied : options(selected, nextMode, selectedKey);
+    if (!next?.variants?.length) return false;
+    mode = nextMode;
+    if (mode !== 'custom') focus = mode;
+    proposal = next;
+    variants.replaceChildren();
+    variants.classList.toggle('two', proposal.variants.length !== 3);
+    for (const tab of tabs.children) tab.setAttribute('aria-pressed', String(tab.dataset.focus === mode));
+    for (const variant of proposal.variants) {
+      const button = document.createElement('button');
+      button.append(thumbnail(variant), document.createTextNode(variant.name));
+      button.setAttribute('aria-pressed', 'false');
+      button.title = Object.entries(variant.styles).map(([key, value]) => key + ' ' + value).join(' · ');
+      button.onclick = () => showVariant(variant, button);
+      variants.append(button);
+    }
+    get('.preview').hidden = false;
+    choose.disabled = true;
+    status.textContent = '';
+    refresh();
+    return true;
+  }
+
+  function update(next) {
+    if (!next?.variants?.length || !selected || unique(next.selector) !== selected ||
+        unique(selectedKey) !== selected) return false;
+    supplied = next;
+    custom.hidden = false;
+    return present('custom');
+  }
+
+  for (const tab of tabs.children) tab.onclick = () => present(tab.dataset.focus);
+  original.onclick = () => showVariant(null);
+  start.onclick = () => setPicking(true);
+  variants.onkeydown = event => {
+    if (!['ArrowRight', 'ArrowLeft'].includes(event.key)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const all = [...variants.children];
+    const index = all.indexOf(event.target) + (event.key === 'ArrowRight' ? 1 : -1);
+    const button = all[(index + all.length) % all.length];
+    button.focus();
+    button.click();
+  };
+
+  function renderFindings(items) {
+    const signature = JSON.stringify(items);
+    if (signature === lastFindings) return;
+    lastFindings = signature;
+    get('#count').textContent = items.length ? 'Review · ' + items.length : 'No issues flagged';
+    get('#count').classList.toggle('flag', items.length > 0);
+    list.replaceChildren();
+    for (const item of items) {
+      const button = document.createElement('button');
+      const rule = document.createElement('code');
+      rule.textContent = item.rule;
+      button.append(rule, document.createTextNode(item.message));
+      button.title = item.selector;
+      button.onclick = () => {
+        const target = unique(item.selector);
+        if (!target) return refresh();
+        target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        select(target);
+        pick.focus({ preventScroll: true });
+      };
+      list.append(button);
+    }
+  }
+
+  const resize = new ResizeObserver(schedule);
+  function refresh() {
+    clearTimeout(timer);
+    timer = undefined;
+    if (!host.isConnected) document.documentElement.append(host);
+    if (selected && !selected.isConnected) {
+      clearVariants();
+      selected = unique(selectedKey);
+      selectedKey = null;
+      resize.disconnect();
+      if (selected) resize.observe(selected);
+      status.textContent = 'Page content changed. Pick again for new previews.';
+    }
+    if (proposal && !isCurrent()) clearVariants();
+    let result;
+    try {
+      result = scan(selected);
+    } catch (error) {
+      clearVariants();
+      resize.disconnect();
+      selected = null;
+      result = scan(null);
+      status.textContent = error.message;
+    }
+    selection.textContent = selected ? roles[selected.localName] || selected.localName : 'Page';
+    selection.title = result.selector || '';
+    start.hidden = !!selected;
+    const styles = result.styles || {};
+    get('#metrics').textContent = selected && styles['font-size'] ?
+      styles['font-size'] + ' · ' + (styles['font-weight'] || 'normal') : '';
+    get('[data-size]').textContent = result.width + ' × ' + result.height + ' px';
+    renderFindings(result.findings);
+    highlight();
+    return result;
+  }
+
+  function schedule() {
+    if (timer === undefined) timer = setTimeout(refresh, 150);
+  }
+
+  function select(node) {
+    setPicking(false);
+    clearVariants();
+    resize.disconnect();
+    selected = node;
+    if (selected) resize.observe(selected);
+    const result = refresh();
+    selectedKey = result.selector;
+    if (selected && selectedKey) {
+      initialSize = parseFloat(result.styles?.['font-size']) || 16;
+      present(focus);
+    }
+    panel.classList.remove('top');
+    if (selected) {
+      const target = selected.getBoundingClientRect();
+      const dock = panel.getBoundingClientRect();
+      if (target.right > dock.left && target.bottom > dock.top && target.top > dock.height + 12) {
+        panel.classList.add('top');
+      }
+    }
+    report({ event: 'selected', ...result });
+  }
+
+  choose.onclick = () => {
+    if (!isCurrent() || !preview) return refresh();
+    choose.disabled = true;
+    const choice = { event: 'choice', selector: proposal.selector, name: preview.name };
+    if (mode !== 'custom') {
+      choice.focus = mode;
+      choice.styles = proposal.variants.find(item => item.name === preview.name).styles;
+    }
+    report(choice);
+    status.textContent = 'Choice sent to the session. Source files unchanged.';
+  };
+  pick.onclick = () => setPicking(!picking);
+  get('#page').onclick = () => select(null);
+  get('#rescan').onclick = () => {
+    refresh();
+    if (!picking) status.textContent = 'Live checks refreshed.';
+  };
+  toggle.onclick = () => {
+    const compact = panel.classList.toggle('compact');
+    get('#body').hidden = compact;
+    toggle.textContent = compact ? '+' : '−';
+    toggle.setAttribute('aria-label', compact ? 'Expand' : 'Collapse');
+    toggle.setAttribute('aria-expanded', String(!compact));
+    setPicking(false);
+    restore();
+    refresh();
+  };
+
+  for (const name of ['click', 'pointerdown', 'mousedown', 'pointerup', 'mouseup']) {
+    shadow.addEventListener(name, event => event.stopPropagation());
+    window.addEventListener(name, event => {
+      if (!picking || event.composedPath().includes(host)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const node = event.target;
+      if (!(node instanceof Element)) return;
+      if (name === 'click') select(node);
+      // Disabled controls receive pointer events but may never dispatch a click.
+      if (name === 'pointerup' && event.button === 0 && node.closest(':disabled')) {
+        setTimeout(() => { if (picking && node.isConnected) select(node); }, 0);
+      }
+    }, true);
+  }
+  window.addEventListener('pointermove', event => {
+    if (!picking) return;
+    hovered = event.composedPath().includes(host) ? null : event.target;
+    highlight();
+  }, true);
+  window.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || (!picking && !preview)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (picking) setPicking(false);
+    else {
+      restore();
+      status.textContent = '';
+      refresh();
+    }
+  }, true);
+  window.addEventListener('scroll', () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(highlight);
+  }, true);
+  window.addEventListener('resize', schedule);
+  new MutationObserver(records => {
+    if (records.some(record => record.target !== host)) schedule();
+  }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+
+  select(unique(selector));
+  if (selector && !selected) status.textContent = 'Select a unique element to inspect.';
+  return { update, refresh };
+}

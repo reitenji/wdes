@@ -1,5 +1,11 @@
 # WDES workflow modes
 
+Combine a mode with a focus from the [command table](../../SKILL.md#choose-a-command). The mode controls whether changes are allowed. For example, a typography critique uses the typesetting guide in read-only mode.
+
+## live — inspect and compare
+
+Use the [live session instructions](LIVE.md) for local pages. Isolate previews to the selected element. Agent-generated options, interactive choices and quick observations are independent of the evidence bundle. Only a requested implementation should change project files.
+
 ## init — project discovery
 
 Default read-only. Locate the project's scoped instructions, design decisions, frontend stack, entry points, routes, styling and token sources, component APIs, comparable modules, supported environments and existing tests. Inspect representative rendered flows if available without changing state. Return a source-backed inventory and a proposed `PROJECT_PROFILE.md` using the packaged template. Label values observed, proposed or unknown. If persistence is requested, prefer an existing profile location; otherwise propose/use `.wdes/PROJECT_PROFILE.md`. Merge, never overwrite decisions. This is not permission to migrate the codebase or copy the full rulebook. See `BOOTSTRAP.md` for a longer discovery checklist.
