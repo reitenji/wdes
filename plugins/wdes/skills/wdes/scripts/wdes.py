@@ -86,7 +86,7 @@ def sarif(result):
                          message={'text': first['message']}, partialFingerprints={'wdes/v2': f['fingerprint']},
                          locations=[{'logicalLocations': [{'fullyQualifiedName': f['location']+' '+f['anchor']}]}],
                          properties={'origin': f['origin'], 'sources': f['sources']}))
-    return {'version': '2.1.0', 'runs': [{'tool': {'driver': {'name': 'WDES', 'version': '2.1.0'}},
+    return {'version': '2.1.0', 'runs': [{'tool': {'driver': {'name': 'WDES', 'version': '2.2.0'}},
             'invocations': [{'executionSuccessful': not result['incomplete']}], 'results': rows}]}
 
 
