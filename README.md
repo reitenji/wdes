@@ -2,23 +2,37 @@
 
 A project-aware Codex plugin for designing, changing and reviewing web interfaces. It combines a 96-rule catalog with executable checks for project conventions, interactions, accessibility, responsive layout and performance.
 
-**Plugin 2.1.0 · Standard 1.0.0 · Evidence format 2**
+**Plugin 2.2.0 · Standard 1.0.0 · Evidence format 2**
 
-## What’s new in 2.1
+## 2.2 ile gelenler
 
-Measure where a primary task appears before the page scrolls, compare its position with a previous build, and see which route and viewport combinations actually exercised a named workflow. Numeric-input scenarios use the browser’s locale data for grouping, native digits and decimal separators. Run each case with an explicit product expectation. [English guide and example policy](plugins/wdes/skills/wdes/references/workflows/EXPERIENCE.md)
+Hacker Laws rehberi, yedi ilkeyi mevcut WDES kurallarıyla eşleştiriyor. Örneğin sıkışık bir tabloda yanlış düğmeye basma riskini Fitts Yasası ile inceleyebilir, etkileşim alanlarını ölçerek bulguyu doğrulayabilirsin. [İlkeler ve doğrulama örnekleri](plugins/wdes/skills/wdes/references/workflows/HACKER_LAWS.md)
+
+Rust komut satırı aracı kural kataloğunu sorgular ve bir Git projesinin envanterini çıkarır. Tam denetim, kanıt değerlendirmesi ve tarayıcı kontrolleri Python ile çalışır.
 
 ## Kurulum
 
-GitHub hesabının bu özel depoya okuma erişimi olmalı. Codex CLI ile 2.1 sürümünü kur:
+Codex CLI ile `main` dalındaki sürümü kurmak için aşağıdaki komutları kullan.
 
 ```sh
-codex plugin marketplace add reitenji/wdes --ref release/2.1
+codex plugin marketplace add reitenji/wdes --ref main
 codex plugin add wdes@wdes-marketplace
 codex plugin list --marketplace wdes-marketplace
 ```
 
-Yerel kopyayı denemek için ilk komutta `reitenji/wdes --ref release/2.1` yerine depo klasörünün tam yolunu ver. Yeni bir Codex oturumunda **wdes** becerisini seç. Eklenti kurulumu tek başına projene bağımlılık veya Git hook'u eklemez.
+Yerel kopyayı denemek için ilk komutta `reitenji/wdes --ref main` yerine depo klasörünün tam yolunu ver. Yeni bir Codex oturumunda **wdes** becerisini seç.
+
+### Rust aracını kullanmak
+
+Rust ve Cargo yüklüyken WDES deposunun kökünde aşağıdaki komutları çalıştır. Son komuttaki `.` yerine incelemek istediğin Git deposunun yolunu verebilirsin.
+
+```sh
+cargo install --locked --path plugins/wdes/skills/wdes/native
+wdes-native rules search contrast --category A11Y --json
+wdes-native inventory .
+```
+
+Katalog derleme sırasında pakete eklenir. WDES'i güncellediğinde yeni kuralları almak için kurulum komutunu yeniden çalıştır. Python giriş noktaları da kullanılabilir.
 
 ## İlk kullanım
 
@@ -54,6 +68,8 @@ Her çalıştırmada yeni bir çıktı klasörü kullan. Projeye özel politikay
 | `insufficient_evidence` · 2 | Gerekli kontrol çalışamadı, kanıt eksik veya doğrulama başarısız. |
 
 ## Geliştirme ve doğrulama
+
+Özellik dalları için PR hedefi `develop`, sürüm PR’ları için hedef `main` dalıdır. [Katkı ve dal kuralları](CONTRIBUTING.md)
 
 ```sh
 python3 -m unittest discover -s tests -v

@@ -11,4 +11,4 @@
 | Broom | Candidate for project-specific drift detection. | Source review in ADR-001. Additional detection coverage has not been measured. [Project](https://github.com/boburxd/broom-design) |
 | UI UX Pro Max | Optional design research for greenfield projects. | No runtime dependency or enforced visual preset. [Project](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) |
 
-WDES ships original adapter code. Third-party engine binaries, browser bundles and third-party skill text are provisioned separately. Impeccable and Playwright are distributed upstream under Apache-2.0, axe-core under MPL-2.0, and PostCSS under MIT. WDES has no selected public redistribution license. Maintain the project as private until the owner chooses its public licensing terms.
+WDES ships original adapter code. Third-party engine binaries, browser bundles and third-party skill text are provisioned separately. Impeccable and Playwright are distributed upstream under Apache-2.0, axe-core under MPL-2.0, and PostCSS under MIT. WDES has no selected public redistribution license.
