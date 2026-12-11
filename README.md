@@ -4,11 +4,11 @@
 
 Bir öğe seç, aynı sayfa üzerinde tasarım seçeneklerini karşılaştır ve seçtiğin değişikliği projenin mevcut bileşenleriyle uygula. WDES, görsel tasarım kararlarını 96 kurallık bir katalog ve tekrarlanabilir tarayıcı testleriyle bir araya getirir.
 
-[Kurulum](#kurulum) · [Canlı deneme](#canlı-deneme) · [15 tasarım komutu](#tasarım-komutları) · [Denetim](#denetim) · [Değişiklikler](CHANGELOG.md)
+[Kurulum](#kurulum) · [Canlı deneme](#canlı-deneme) · [Karşılaştırma](#karşılaştırma) · [15 tasarım komutu](#tasarım-komutları) · [Denetim](#denetim) · [Değişiklikler](CHANGELOG.md)
 
 ![WDES Live ile Dizgi dergisinin başlığı için Compact, Editorial ve Display seçeneklerinin karşılaştırılması](docs/wdes-live.png)
 
-*WDES 3.1 · Türkçe dergi örneği · Editorial seçeneğinin gerçek tarayıcı görüntüsü*
+*WDES 3.2 · Türkçe dergi örneği · Editorial seçeneğinin gerçek tarayıcı görüntüsü*
 
 ## Kurulum
 
@@ -69,7 +69,21 @@ wdes-native live --url http://localhost:5173 --focus typeset --selector h1
 wdes-native live --project . --url index.html --once
 ```
 
-Canlı panel olası erişilebilir ad, hedef boyutu, alternatif metin ve yatay taşma sorunlarını gösterir. `--once` tek bir JSON gözlemi döndürür. Kapsamlı inceleme için [denetim](#denetim) çalıştır.
+Canlı panel olası erişilebilir ad, hedef boyutu, alternatif metin ve yatay taşma sorunlarını gösterir. 12 pikselin altındaki metinleri ve tek sözcükle biten kısa son satırları ayrıca incelemeni önerir. `--once` çıktısında bu öneriler `advice` alanındadır. Kapsamlı inceleme için [denetim](#denetim) çalıştır.
+
+## Karşılaştırma
+
+Codex’te `$wdes compare once.html sonra.html` yaz. Aynı sayfanın iki sürümüne yan yana bakabilir veya sürgüyü hareket ettirerek aralarındaki farkları görebilirsin. Ekran boyutunu değiştirdiğinde iki taraf da aynı ölçüye geçer.
+
+Terminalde ilk paragrafın kaç satır tuttuğunu ve nerede başladığını karşılaştırmak için her sayfada tek bir öğe seçen bir CSS seçici kullan.
+
+```sh
+wdes-native compare --page once.html --page sonra.html --label Önce --label Sonra --selector "article p:first-of-type" --viewports 390x844,940x920,941x920,1280x780 --out inceleme.html
+```
+
+Dizgi örneğinde ekran 940 pikselden 941 piksele çıkınca ilk paragrafın genişliği 400 pikselden 274 piksele düşüyordu. Yatay taşma olmadığı için bunu yalnızca taşma kontrolüyle yakalamak mümkün değildi. Yeni düzen bu iki genişlikte 408 ve 409 piksel ölçüldü.
+
+[Karşılaştırma kılavuzu](plugins/wdes/skills/wdes/references/workflows/COMPARE.md) 2–4 yerel sayfa ve en fazla 8 ekran boyutu destekleyen komutu açıklar. Çevrimdışı HTML raporu tüm sayfanın görüntüsünü içerir. Paylaşmadan önce kişisel verileri kontrol et. Her çalıştırmada yeni bir dosya adı kullan.
 
 ## Tasarım komutları
 

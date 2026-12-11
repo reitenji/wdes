@@ -110,6 +110,11 @@ fn main() -> Result<()> {
     output(Command::new(&binary).args(["rules", "validate"]))?;
     output(Command::new(&binary).args(["guide", "typeset"]))?;
     output(Command::new(&binary).args(["live", "--help"]))?;
+    output(Command::new(&binary).args(["compare", "--help"]))?;
+    ensure!(
+        skill.join("references/workflows/COMPARE.md").is_file(),
+        "Missing comparison workflow"
+    );
     ensure!(
         skill.join("references/workflows/LIVE.md").is_file(),
         "Missing live workflow"

@@ -110,6 +110,30 @@ fn headless_page_and_component_checks() {
 
 #[test]
 #[ignore = "requires Chromium and Playwright"]
+fn typography_prompts_are_separate_and_do_not_quote_the_page() {
+    let dir = tempfile::tempdir().unwrap();
+    let html = r#"<!doctype html><html lang="en"><title>Review</title>
+      <style>p{font:18px/28px monospace;width:24ch;margin:0}#initial::first-letter{float:left;font-size:60px}</style>
+      <p id="short">aaaaaaaaa bbbbbbbbb ccccccccc ddddddddd eeeeeeeee fffffffff ggggggggg hhhhhhhhh secretword</p>
+      <span id="fine" style="font-size:11px">Private copy</span>
+      <div hidden style="font-size:10px">Ignore this</div>
+      <p id="manual">aaaaaaaaa bbbbbbbbb ccccccccc ddddddddd eeeeeeeee fffffffff ggggggggg hhhhhhhhh<br>secretword</p>
+      <p id="initial">Drop cap<br>second row<br>third row</p></html>"#;
+    fs::write(dir.path().join("type.html"), html).unwrap();
+    let sample = live(dir.path(), "type.html", None, true);
+    let notes = sample["advice"].as_array().unwrap();
+    assert_eq!(notes.len(), 2, "{notes:?}");
+    assert!(notes.iter().all(|note| note["rule"] == "UI-006"));
+    assert_eq!(notes[0]["selector"], "#short");
+    assert_eq!(notes[1]["selector"], "#fine");
+    assert!(sample["findings"].as_array().unwrap().is_empty());
+    assert!(!sample.to_string().contains("secretword"));
+    let initial = live(dir.path(), "type.html", Some("#initial"), true);
+    assert_eq!(initial["lines"], 3);
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
 fn interactive_preview_session() {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("sample.html");
