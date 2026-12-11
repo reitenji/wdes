@@ -1,3 +1,4 @@
+mod guide;
 mod inventory;
 mod rules;
 
@@ -36,6 +37,28 @@ enum NumberKind {
 
 #[derive(Subcommand)]
 enum Command {
+    /// List focused design workflows or read one offline.
+    Guide { focus: Option<String> },
+    /// Inspect a local page and compare reversible style previews in Chromium.
+    Live {
+        #[arg(long, default_value = ".")]
+        project: PathBuf,
+        /// Project-relative HTML file or loopback development URL.
+        #[arg(long, required_unless_present = "demo", conflicts_with = "demo")]
+        url: Option<String>,
+        /// Open the embedded design specimen with its headline selected.
+        #[arg(long)]
+        demo: bool,
+        /// Start with typography, spacing or color previews.
+        #[arg(long, default_value = "typeset", value_parser = ["typeset", "layout", "colorize"])]
+        focus: String,
+        /// Select one unique element initially instead of the entire page.
+        #[arg(long)]
+        selector: Option<String>,
+        /// Print one headless JSON observation and exit.
+        #[arg(long)]
+        once: bool,
+    },
     /// Inspect package manifests and locate candidate files in a Git checkout.
     Inventory { project: PathBuf },
     /// Look up rules or validate a narrative report.
@@ -105,6 +128,21 @@ fn number_cases(locale: &str, selector: &str, kind: NumberKind) -> Result<Value>
 fn run(command: Command) -> Result<u8> {
     let export = matches!(command, Command::Sarif { .. });
     let result = match command {
+        Command::Guide { focus } => {
+            guide::show(focus.as_deref())?;
+            return Ok(0);
+        }
+        Command::Live {
+            project,
+            url,
+            demo: _,
+            focus,
+            selector,
+            once,
+        } => {
+            wdes_native::live::run(&project, url.as_deref(), selector.as_deref(), &focus, once)?;
+            return Ok(0);
+        }
         Command::Inventory { project } => {
             inventory::run(&project).map_err(anyhow::Error::msg)?;
             return Ok(0);

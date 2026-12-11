@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sesin biçimi — Dizgi</title>
+  <style>
+    :root {
+      --ink: #191916;
+      --paper: #f7f5ee;
+      --accent: #ef4325;
+      --serif: "Times New Roman", "Liberation Serif", serif;
+      color: var(--ink);
+      background: var(--paper);
+      font: 16px/1.45 Arial, Helvetica, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0 auto;
+      width: min(89%, 1380px);
+      padding-bottom: 12vh;
+    }
+    p, figure, h1 { margin: 0; }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+      padding: 22px 0 20px;
+      border-bottom: 2px solid;
+    }
+    .wordmark {
+      display: flex;
+      align-items: flex-start;
+      font: 700 56px/.9 var(--serif);
+      letter-spacing: -.066em;
+    }
+    .wordmark svg { width: .42em; margin: .02em 0 0 .08em; }
+    .subtitle { font-size: 14px; letter-spacing: -.01em; }
+    .issue, .section, figcaption, .credit {
+      font: 12px/1.35 "Courier New", monospace;
+      letter-spacing: .04em;
+    }
+    .issue { margin-left: auto; }
+    .cover {
+      position: relative;
+      display: grid;
+      grid-template-columns: 44% 56%;
+      align-items: start;
+      padding: clamp(40px, 4.8vw, 76px) 0 clamp(42px, 4.6vw, 72px);
+    }
+    .intro { position: relative; z-index: 1; }
+    .section {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      letter-spacing: .12em;
+    }
+    .section::before { content: ""; width: 28px; height: 3px; background: var(--accent); }
+    h1 {
+      margin: .16em 0 .09em -.045em;
+      padding-bottom: .15em;
+      font-family: var(--serif);
+      font-size: clamp(112px, 13.1vw, 202px);
+      font-weight: 400;
+      line-height: .83;
+      letter-spacing: -.061em;
+    }
+    h1 em { display: block; font-weight: inherit; }
+    h1 em::after { content: "."; color: var(--accent); }
+    .deck {
+      font: 400 clamp(19px, 1.83vw, 29px)/1.3 Arial, Helvetica, sans-serif;
+      letter-spacing: -.03em;
+      max-width: 19em;
+      text-wrap: pretty;
+    }
+    .credit { margin-top: 1.7rem; }
+    .credit span { color: #605e58; }
+    figure { margin: -3% -4% 0 -4%; }
+    figure svg { width: 100%; display: block; overflow: visible; }
+    figcaption { margin: 1.7em 0 0 6%; color: #585750; }
+    .story {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(28px, 4vw, 64px);
+      width: 70%;
+      border-top: 1px solid;
+      padding-top: 1.6em;
+      font: 400 clamp(19px, 1.65vw, 24px)/1.48 var(--serif);
+    }
+    .story p + p { margin-top: 1em; }
+    .story > div:first-child p:first-child::first-letter {
+      float: left;
+      font-size: 4.4em;
+      line-height: .78;
+      padding: .065em .09em 0 0;
+    }
+    @media (max-width: 940px) {
+      .cover { grid-template-columns: 46% 54%; }
+      h1 { font-size: 13.5vw; }
+      .deck { max-width: 16em; }
+      figure { margin-top: 5%; }
+      .story { width: 100%; }
+    }
+    @media (max-width: 680px) {
+      body { width: 88%; }
+      header { padding: 18px 0; gap: .75rem; }
+      .wordmark { font-size: 44px; }
+      .subtitle { display: none; }
+      .issue { font-size: 11px; }
+      .cover { display: block; padding: 32px 0; }
+      h1 { font-size: clamp(94px, 25vw, 148px); margin: .24em 0 .13em -.04em; }
+      .deck { max-width: 24em; font-size: 20px; }
+      .credit { margin-top: 20px; }
+      figure { margin: 28px 0 0; }
+      figcaption { margin-left: 0; }
+      .story { display: block; padding-top: 1.2em; }
+      .story div + div { margin-top: 1em; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wordmark">Dizgi<svg viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M16 0v32M0 16h32M4.7 4.7l22.6 22.6M4.7 27.3L27.3 4.7" stroke="var(--accent)" stroke-width="5"/>
+    </svg></div>
+    <div class="subtitle">Grafik tasarım ve görsel kültür dergisi</div>
+    <div class="issue">Sayı 07 &nbsp; / &nbsp; Kış 2026</div>
+  </header>
+  <main>
+    <article>
+      <div class="cover">
+        <div class="intro">
+          <p class="section">GÖRSEL DENEME</p>
+          <h1 id="headline">Sesin <em>biçimi</em></h1>
+          <p class="deck">Bir çizgi ne kadar yüksek sesle konuşabilir? Ritim, tekrar ve boşlukla müziğin kâğıt üzerindeki izini sürüyoruz.</p>
+          <p class="credit"><span>Yazı ve çizim</span> &nbsp; Deniz Acar</p>
+        </div>
+        <figure>
+          <svg viewBox="0 0 640 460" role="img" aria-labelledby="drawing-title">
+            <title id="drawing-title">Kırmızı bir dairenin önünde kıvrılarak sıklaşıp seyrekleşen siyah çizgiler</title>
+            <circle cx="371" cy="220" r="206" fill="var(--accent)"/>
+            <g id="harmonics" fill="none" stroke="var(--ink)" stroke-width="2.3"></g>
+          </svg>
+          <figcaption>Faz çalışması, 92 elips.</figcaption>
+        </figure>
+      </div>
+      <div class="story">
+        <div>
+          <p>Plak dönmeye başlamadan hemen önce, iğnenin yüzeye değdiği o kısa anı düşünün. Henüz bir nota duymadınız. Yine de gözünüz, ışığı ince şeritler hâlinde kıran olukları takip ediyor. Müziğin daha başlamadan görülebildiği bir an bu.</p>
+          <p>Bu sayfadaki çizim de böyle bir merakla başladı. Aynı elipsi tekrar tekrar çizdim. Her seferinde merkezini biraz kaydırdım, eksenini birkaç derece çevirdim. Çizgiler bir noktada öyle sıklaştı ki kâğıt neredeyse siyaha döndü.</p>
+        </div>
+        <div>
+          <p>Çizgilerin birbirinden uzaklaştığı yerlerde göz de yavaşlıyor. Bir ölçünün sonunda nefes almak için bırakılan kısa bir aralık gibi, beyaz yüzey bir sonraki hareketi bekletiyor.</p>
+          <p>Harfleri dizerken de aynı küçük kararları veriyoruz. Bir sözcüğü satırın sonunda tutmak ya da aşağıya almak, okurun nerede duracağını değiştiriyor. Şimdi başlığa bir kez daha bakın. İki sözcüğün arasındaki sessizlik ne kadar sürüyor?</p>
+        </div>
+      </div>
+    </article>
+  </main>
+  <script>
+    const drawing = document.getElementById('harmonics');
+    for (let i = 0; i < 92; i++) {
+      const t = i / 91;
+      const x = 87 + 458 * t;
+      const y = 232 + 72 * Math.sin(2 * Math.PI * t);
+      const radius = 105 + 80 * Math.sin(Math.PI * t);
+      const ring = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+      ring.setAttribute('rx', 42 + 28 * Math.sin(Math.PI * t));
+      ring.setAttribute('ry', radius);
+      ring.setAttribute('transform', 'translate(' + x + ' ' + y + ') rotate(' + (42 - 88 * t) + ')');
+      drawing.append(ring);
+    }
+  </script>
+</body>
+</html>

@@ -1,5 +1,12 @@
 # WDES plugin changelog
 
+## 3.1.0
+
+- Route fifteen focused design commands through the WDES skill, including `typeset`, `layout`, `colorize` and `clarify`. Read the packaged guides offline with `wdes-native guide`.
+- Try the embedded magazine with `wdes-native live --demo`. Compare local type, layout and color suggestions, or use `$wdes generate` to request custom options in Codex.
+- Add `wdes-native live` for local Chromium inspection, reversible element-level CSS comparisons, selection events and headless observations. Keep quick checks separate from audit evidence.
+- Run the protected validation suite on native macOS 26 Intel and Apple Silicon in addition to Linux x64. Exercise the live browser interaction on all three platforms.
+
 ## 3.0.0
 
 - Move the complete audit, evidence assessment, SARIF export, policy checks, numeric cases and narrative report validation to the Rust `wdes-native` executable. Replace the legacy scripts and their interpreter setup with a locked Cargo build.
