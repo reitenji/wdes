@@ -1,9 +1,16 @@
 # Palette roles, contrast and states
 
-Collect the target's semantic role, surrounding surface, supported themes and interactive states. Trace its computed foreground and background back to the theme map.
+Sample the rendered foreground, surface and border of the target and its nearest competing action. Trace opacity, overlays and inherited styles to semantic roles in every supported theme. Record which colors signal brand, action, selection and operational status. TOK-002, UI-013.
 
-1. Choose the existing role for the intended meaning. Check related controls before reusing a status color for emphasis. Keep changes local unless the task covers the shared palette and its consumers. TOK-002, TOK-003.
-2. For a live comparison, use `$wdes live colorize` to try two approved foregrounds on one element over the same surface. Restore its original CSS afterward. Previewing a choice leaves product files untouched.
-3. Pair errors, selection and status with a visible cue such as a label, checkmark or outline. Inspect the cue with color removed. UI-008, A11Y-004.
+## Give each color a job
 
-Measure rendered contrast over actual backgrounds, including opacity and overlays. Check text, control boundaries and focus indicators against applicable thresholds in each theme. Report the weakest measured pair, its state and its ratio. A11Y-003, UI-013.
+- **A flat surface.** Place the approved accent where it helps someone act. For a route planner, highlight the selected route and match its legend marker. Give alternate routes quieter strokes and direct labels. Keep warning colors available for disruptions.
+- **Conflicting states.** If validation and selection both use red, restore the product's selection role. Include a checkmark or explicit selected label and name the error in text. Verify that meaning survives grayscale. UI-008, A11Y-004.
+- **Changing backgrounds.** On a photograph, sample beneath the lightest and darkest parts of the actual text at each crop. If the crop can vary arbitrarily, give copy a predictable backing surface. Avoid compensating with text shadows alone.
+- **System impact.** Use an existing component variant first. Trace consumers before altering shared theme values. TOK-003, ENG-014.
+
+With `$wdes live colorize`, compare two foregrounds on one element against the same surface. Restore **Original** when finished. A preview leaves source unchanged.
+
+## Measure the weak pair
+
+Inspect default, hover, selected, focus and error combinations. Apply WCAG thresholds and exceptions for normal text (4.5:1), large text (3:1) and relevant non-text cues (3:1). Report the lowest measured ratio for each relevant category with its theme and state. Flag unmeasured backgrounds. A11Y-003.

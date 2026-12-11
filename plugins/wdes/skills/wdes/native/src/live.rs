@@ -9,10 +9,28 @@ use serde_json::json;
 const BRIDGE: &str = include_str!("../../scripts/live.cjs");
 const SCAN: &str = include_str!("../../scripts/live-scan.js");
 const PANEL: &str = include_str!("../../scripts/live-panel.js");
+const OPTIONS: &str = include_str!("../../scripts/live-options.js");
+const DEMO: &str = include_str!("../../assets/live.html");
 
-pub fn run(root: &Path, source: &str, selector: Option<&str>, once: bool) -> Result<()> {
+pub fn run(
+    root: &Path,
+    source: Option<&str>,
+    selector: Option<&str>,
+    focus: &str,
+    once: bool,
+) -> Result<()> {
     ensure!(root.is_dir(), "Supply a project directory");
-    let url = crate::browser::page_url(root, source)?;
+    let session = tempfile::Builder::new().prefix("wdes-live-").tempdir()?;
+    let (url, selector) = match source {
+        Some(source) => (crate::browser::page_url(root, source)?, selector),
+        None => {
+            std::fs::write(session.path().join("live.html"), DEMO)?;
+            (
+                crate::browser::page_url(session.path(), "live.html")?,
+                selector.or(Some("#headline")),
+            )
+        }
+    };
     ensure!(
         url.username().is_empty() && url.password().is_none(),
         "Use a local URL without credentials"
@@ -21,11 +39,10 @@ pub fn run(root: &Path, source: &str, selector: Option<&str>, once: bool) -> Res
         ensure!(!selector.trim().is_empty(), "Supply a CSS selector");
     }
     let node = which::which("node").context("WDES live requires Node.js and Playwright")?;
-    let session = tempfile::Builder::new().prefix("wdes-live-").tempdir()?;
     let settings = json!({
         "url":url.as_str(), "selector":selector, "once":once,
         "variants":session.path().join("variants.json"),
-        "scan":SCAN, "panel":PANEL,
+        "scan":SCAN, "panel":PANEL, "options":OPTIONS, "focus":focus,
     });
     // Keep user input and embedded JavaScript out of the shell and OS argument limits.
     let mut input = tempfile::tempfile()?;

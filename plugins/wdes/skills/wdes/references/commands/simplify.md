@@ -1,9 +1,14 @@
 # Remove friction and unnecessary complexity
 
-Name the frequent task, a less common task and the information required to make each decision. Record their starting steps and visible choices.
+Walk the common path and one important exception. Record decisions, repeated entries, required information and where people can recover. If the steps are necessary and the screen only looks busy, use `quieter` to adjust emphasis while keeping those steps. UX-018.
 
-1. For each repeated label, container or action, identify what it communicates. Remove redundant layers only when spacing and typography preserve the grouping and affordance. UI-009, UI-010.
-2. Keep the common action prominent. Move infrequent options into an existing disclosure when users can still find them, and expose active settings in the collapsed view. UI-007, UX-010, UX-011.
-3. Preserve error recovery, irreversible-action safeguards, permission boundaries and meaningful control names. Check dependencies before removing any shared control. UX-007, A11Y-002, ENG-014.
+## Test each proposed removal
 
-Walk both paths with keyboard and pointer. Compare step count, discoverability and the resulting data with the baseline. Explain which decision became easier and where the less common action now lives. UX-018.
+- **Duplicate work.** Trace two similar actions to their handlers and permissions. Combine only equivalent outcomes. Keep useful shortcuts where they save a long return trip. ENG-005.
+- **Premature choice.** Move infrequent controls into an existing disclosure when the default is safe and visible. In an export form, show “CSV · all 126 matching rows” beside format options. Never hide the fact that an export includes more than the selected rows. UX-011, UX-014.
+- **Redundant structure.** Remove a wrapper or helper sentence temporarily. Can someone still associate the field, instruction and error? Prefer one clear group to several nested surfaces. UI-009, UI-010.
+- **Consequential steps.** Preserve permission checks, cost disclosures, the scope of destructive actions and the ability to cancel. Treat changes to confirmation behavior as changes to the workflow. UX-007, UX-017.
+
+## Compare the paths
+
+Use a keyboard to complete the frequent task, change the uncommon option and return. Check that active settings remain discoverable after collapse and back navigation. Compare the same submitted data, number of decisions and recovery path. Explain what was removed and how to reach the exception. UX-010, A11Y-005.

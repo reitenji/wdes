@@ -40,6 +40,35 @@ fn live(root: &Path, url: &str, selector: Option<&str>, ok: bool) -> Value {
 }
 
 #[test]
+fn live_requires_one_page_and_a_known_focus() {
+    for args in [
+        &["live"][..],
+        &["live", "--demo", "--url", "index.html"],
+        &["live", "--demo", "--focus", "unknown"],
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_wdes-native"))
+            .args(args)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2));
+    }
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
+fn packaged_demo_starts_with_a_real_heading() {
+    let output = Command::new(env!("CARGO_BIN_EXE_wdes-native"))
+        .args(["live", "--demo", "--once", "--focus", "layout"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let selected: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(selected["selector"], "#headline");
+    assert!(selected["width"].as_u64().unwrap() > 0);
+    assert!(selected["styles"]["font-size"].is_string());
+}
+
+#[test]
 fn reject_non_local_targets_before_browser_start() {
     let dir = tempfile::tempdir().unwrap();
     let project = dir.path().join("project");

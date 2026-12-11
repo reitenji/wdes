@@ -1,9 +1,14 @@
 # Responsive layouts, touch and zoom
 
-Start with a complete task, the supported viewport and input matrix, and a difficult content case such as a long localized address.
+Trace one complete task on the widest and narrowest supported surfaces. Resize continuously with a long translation and populated data. Record the first broken element, its available container width, viewport height and input mode. RWD-001, RWD-002.
 
-1. Resize continuously until the first control wraps, clips or becomes unreachable. Record the container width, height and input mode. Use that constraint to select an existing responsive pattern. RWD-001, RWD-002.
-2. Let content wrap or stack while preserving reading order. Give genuinely two-dimensional data a usable local scroll region. Keep required actions discoverable by touch and keyboard. RWD-003, RWD-005, RWD-006.
-3. Exercise dialogs and sticky actions at a short height with the on-screen keyboard open. Check that focus stays visible and dismissal remains reachable. RWD-009, A11Y-006.
+## Choose what changes at the constraint
 
-Repeat the original task on both sides of each changed breakpoint and at 320 CSS px equivalent where applicable. Measure pointer targets, record exceptions and list untested combinations. A11Y-007, A11Y-009.
+1. **A component breaks inside a narrow panel.** Let the component respond to available space. Check intrinsic widths, minimum tracks and unbroken strings. Wrap actions or stack label and value before introducing another page breakpoint. RWD-004, RWD-007.
+2. **The task changes shape.** A desktop filter rail can become a labeled disclosure with active filter count and clear action. Preserve selections and show the effect on results. A comparison table may need local horizontal scrolling with reachable headers. Check that unrelated content still reflows. UX-010, RWD-003.
+3. **The input changes.** Expose hover-only actions through a visible trigger. Offer a single-pointer alternative for necessary drag operations. Measure the actionable hit area, including the dismiss button. Apply the 24 × 24 CSS px minimum or document the applicable exception. RWD-005, A11Y-007, A11Y-015.
+4. **Height runs out.** Open the virtual keyboard with the last field focused. Let the dialog body scroll and keep submit and dismissal reachable in landscape. RWD-009, A11Y-006.
+
+## Finish the same task
+
+Cross the changed breakpoint in both directions mid-entry. Verify retained data, reading order, visible focus, 200% text resizing and applicable reflow at 320 CSS px equivalent. Record widths and actual devices tested separately from emulation. A11Y-009, RWD-006.

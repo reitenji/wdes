@@ -1,22 +1,18 @@
-# WDES · Web Design Engineering Standard
+# WDES
 
-A project-aware Codex plugin for designing, changing and reviewing web interfaces. It combines a 96-rule catalog with executable checks for project conventions, interactions, accessibility, responsive layout and performance.
+**Web Design Engineering Standard** · Codex için tasarım ve arayüz denetimi
 
-**Plugin 3.1.0 · Standard 1.0.0 · Evidence format 2**
+Bir öğe seç, aynı sayfa üzerinde tasarım seçeneklerini karşılaştır ve seçtiğin değişikliği projenin mevcut bileşenleriyle uygula. WDES, görsel tasarım kararlarını 96 kurallık bir katalog ve tekrarlanabilir tarayıcı testleriyle bir araya getirir.
 
-## 3.1 ile gelenler
+[Kurulum](#kurulum) · [Canlı deneme](#canlı-deneme) · [15 tasarım komutu](#tasarım-komutları) · [Denetim](#denetim) · [Değişiklikler](CHANGELOG.md)
 
-Tek bir `$wdes` becerisiyle işe göre komut seçebilirsin. Örneğin `$wdes typeset` başlık ve gövde yazılarının okunabilirliğine, `$wdes clarify` ise metnin anlamına odaklanır. `$wdes live typeset` ile bir öğeyi tarayıcıda seçip tipografi seçeneklerini karşılaştırabilirsin. [Canlı kullanım](#canlı-kontrol)
+![WDES Live ile Dizgi dergisinin başlığı için Compact, Editorial ve Display seçeneklerinin karşılaştırılması](docs/wdes-live.png)
 
-## 3.0 ile gelenler
-
-Kural sorguları, proje envanteri, denetim, kanıt doğrulama ve SARIF çıktısı tek bir Rust uygulamasında çalışıyor. 2.x sürümünde oluşturduğun kanıt paketlerini aynı politika dosyasıyla yeniden değerlendirebilirsin.
-
-İnceleme rehberi, yedi tasarım ve mühendislik ilkesini WDES kurallarıyla eşleştiriyor. Örneğin sıkışık bir tabloda yanlış düğmeye basma riskini Fitts Yasası ile inceleyebilir, etkileşim alanlarını ölçerek bulguyu doğrulayabilirsin. [İlkeler ve doğrulama örnekleri](plugins/wdes/skills/wdes/references/workflows/REVIEW_PRINCIPLES.md)
+*WDES 3.1 · Türkçe dergi örneği · Editorial seçeneğinin gerçek tarayıcı görüntüsü*
 
 ## Kurulum
 
-Codex CLI ile `main` dalındaki sürümü kurmak için aşağıdaki komutları kullan.
+Codex CLI ile eklentiyi kur, ardından yeni bir Codex oturumunda `$wdes` yaz. Tasarım rehberlerini doğrudan kullanabilirsin.
 
 ```sh
 codex plugin marketplace add reitenji/wdes --ref main
@@ -24,28 +20,89 @@ codex plugin add wdes@wdes-marketplace
 codex plugin list --marketplace wdes-marketplace
 ```
 
-Yerel kopyayı denemek için ilk komutta `reitenji/wdes --ref main` yerine depo klasörünün tam yolunu ver. Yeni bir Codex oturumunda **wdes** becerisini seç.
-
-### Komut satırı aracını kurmak
-
-Güncel kararlı Rust araç zinciri ve Git ile WDES deposunun kökünde aşağıdaki komutları çalıştır. Codex eklentisi yönergeleri sağlar. Çalıştırılabilir denetimler için `wdes-native` komutunun PATH üzerinde bulunması gerekir.
+Canlı önizleme ve otomatik denetimler için Git ve güncel Rust araç zinciriyle komut satırı aracını kur.
 
 ```sh
-cargo install --locked --path plugins/wdes/skills/wdes/native
+cargo install --locked --git https://github.com/reitenji/wdes --branch main wdes-native
 wdes-native --version
-wdes-native guide typeset
-wdes-native rules search contrast --category A11Y --json
-wdes-native inventory .
 ```
 
-Katalog ve tarayıcı bağlantı kodu derleme sırasında uygulamaya eklenir. Sürüm güncellendiğinde kurulum komutunu yeniden çalıştır. Tarayıcı kontrolleri Node.js, Playwright ve Chromium kullanır. CSS token kontrolleri Node.js ve PostCSS kullanır. Erişilebilirlik ve görsel karşılaştırma ayarları [denetim kılavuzunda](plugins/wdes/skills/wdes/references/workflows/ENGINE.md) yer alır.
+<details>
+<summary>Yerel kopyadan kurulum ve tarayıcı gereksinimleri</summary>
 
-## İlk kullanım
+Depo kökünde `cargo install --locked --path plugins/wdes/skills/wdes/native` çalıştır. Yerel eklentiyi denemek için marketplace komutunda `reitenji/wdes --ref main` yerine depo klasörünün tam yolunu ver. Katalog, rehberler, demo ve tarayıcı bağlantısı derleme sırasında uygulamaya eklenir. Yeni sürüme geçerken CLI’ı da güncelle.
+
+Canlı mod Node.js, Playwright ve Chromium kullanır. Projende Playwright zaten kuruluysa onu kullan. Yoksa ayrı bir deneme klasöründe aşağıdaki komutları çalıştır.
+
+```sh
+npm install --no-save --package-lock=false playwright@1.56.0
+npx playwright install chromium
+wdes-native live --demo
+```
+
+Başka bir klasördeki Playwright kurulumunu kullanmak için `NODE_PATH` değişkenine o kurulumun `node_modules` yolunu ver. Yerel Chrome veya Edge için `WDES_CHROMIUM` değişkenine uygulamanın çalıştırılabilir dosya yolunu ver. CSS token denetimi ayrıca PostCSS kullanır. Ayrıntılar [denetim kılavuzunda](plugins/wdes/skills/wdes/references/workflows/ENGINE.md).
+
+</details>
+
+## Canlı deneme
+
+Codex’te **`$wdes live demo`** yaz veya terminalde `wdes-native live --demo` çalıştır. Dergi sayfası başlık seçili olarak açılır.
+
+1. **Type**, **Layout** veya **Color** sekmesini aç. Her biri seçilen öğenin stiline göre üç seçenek sunar.
+2. Bir seçeneğe tıkla. Sağ ve sol oklarla diğerlerini karşılaştır. **Original** veya Esc ilk stile döner.
+3. **Choose** tercihini oturuma iletir. Projede kalıcı değişiklik istiyorsan Codex’e seçimi hangi bileşene uygulayacağını söyle.
+
+Kendi sayfanda **Pick** ile bir öğe seçebilir veya Codex’ten belirli bir öğeye özel seçenekler isteyebilirsin.
+
+```text
+$wdes live layout http://localhost:5173
+Kartların arasındaki boşlukları karşılaştıralım.
+
+$wdes generate http://localhost:5173
+Makale başlığı için mevcut yazı ailesiyle iki farklı düzen hazırla.
+```
+
+Codex’in hazırladığı seçenekler **Custom** sekmesinde görünür. Tek başına çalışan CLI, sayfa üzerinde yerel öneriler üretir ve oturumun [JSON dosyası](plugins/wdes/skills/wdes/references/workflows/LIVE.md) üzerinden özel seçenekler alır.
+
+```sh
+wdes-native live --url http://localhost:5173 --focus typeset --selector h1
+wdes-native live --project . --url index.html --once
+```
+
+Canlı panel olası erişilebilir ad, hedef boyutu, alternatif metin ve yatay taşma sorunlarını gösterir. `--once` tek bir JSON gözlemi döndürür. Kapsamlı inceleme için [denetim](#denetim) çalıştır.
+
+## Tasarım komutları
+
+`$wdes` menüyü açar. Komutu doğrudan yazabilir veya yapmak istediğin değişikliği tarif edebilirsin. Örneğin “Başlığı daha rahat okunur yap” isteğini `typeset`, “Başlık ne yaptığımızı daha iyi anlatsın” isteğini `clarify` karşılar.
+
+| Komut | Örnek istek |
+|---|---|
+| [`$wdes typeset`](plugins/wdes/skills/wdes/references/commands/typeset.md) | Makale başlıklarının ağırlığını ve satır aralığını düzenle. |
+| [`$wdes layout`](plugins/wdes/skills/wdes/references/commands/layout.md) | Ayarlar formundaki hizaları ve grup boşluklarını düzelt. |
+| [`$wdes colorize`](plugins/wdes/skills/wdes/references/commands/colorize.md) | Seçili sekmeyi mevcut paletle belirginleştir. |
+| [`$wdes clarify`](plugins/wdes/skills/wdes/references/commands/clarify.md) | Ödeme hatasında kullanıcının ne yapacağını açıkla. |
+| [`$wdes adapt`](plugins/wdes/skills/wdes/references/commands/adapt.md) | Filtreleri dar ekran ve dokunmatik kullanım için uyarla. |
+| [`$wdes animate`](plugins/wdes/skills/wdes/references/commands/animate.md) | Menünün açılışına azaltılmış hareket tercihini gözeten bir geçiş ekle. |
+| [`$wdes harden`](plugins/wdes/skills/wdes/references/commands/harden.md) | Listeyi boş veri, hata ve uzun çevirilerle sınayıp düzelt. |
+| [`$wdes optimize`](plugins/wdes/skills/wdes/references/commands/optimize.md) | Arama alanındaki yazma gecikmesini ölç ve azalt. |
+| [`$wdes polish`](plugins/wdes/skills/wdes/references/commands/polish.md) | Yayından önce buton durumlarını ve görsel tutarlılığı iyileştir. |
+| [`$wdes simplify`](plugins/wdes/skills/wdes/references/commands/simplify.md) | Kayıt akışını gerekli seçenekleri koruyarak sadeleştir. |
+| [`$wdes bolder`](plugins/wdes/skills/wdes/references/commands/bolder.md) | Ana sayfada ürünün ayırt edici özelliğini öne çıkar. |
+| [`$wdes quieter`](plugins/wdes/skills/wdes/references/commands/quieter.md) | Birbiriyle yarışan vurgu renklerini azalt. |
+| [`$wdes onboard`](plugins/wdes/skills/wdes/references/commands/onboard.md) | Boş çalışma alanından ilk belgeye geçişi tasarla. |
+| [`$wdes extract`](plugins/wdes/skills/wdes/references/commands/extract.md) | Tekrarlayan alanları ortak bir bileşene taşı. |
+| [`$wdes delight`](plugins/wdes/skills/wdes/references/commands/delight.md) | İlk yayının tamamlandığını küçük bir ayrıntıyla hissettir. |
+
+Terminalde `wdes-native guide` komutları listeler. `wdes-native guide typeset` ilgili rehberi çevrimdışı açar.
+
+## Denetim
 
 ```text
 $wdes audit — Ayarlar ekranını 320 pikselde ve masaüstünde denetle.
 Kaydetme işlemini klavyeyle doğrula. Bulguları ve çalışmayan kontrolleri göster.
 ```
+
+Bir iş akışını belirli bir tasarım komutuyla birleştirebilirsin. Örneğin `$wdes critique layout` yerleşimi inceler, `$wdes fix layout` istenen kapsamda değişiklik yapar.
 
 | İstek | WDES’in yaptığı iş |
 |---|---|
@@ -55,47 +112,13 @@ Kaydetme işlemini klavyeyle doğrula. Bulguları ve çalışmayan kontrolleri g
 | `audit` / `verify` | Seçilen sayfa veya değişiklik için kontrolleri çalıştırır, kanıtları ve eksikleri gösterir. |
 | `fix` / `rule` | Onaylanan bulguları düzeltir veya katalogdan ilgili kuralı açıklar. |
 | `live` | Yerel sayfayı tarayıcıda denetler, seçilen öğede geçici stil seçeneklerini gösterir. |
+| `generate` | Adını verdiğin öğe için projeye özel alternatifleri tarayıcıda karşılaştırır. |
 
-## İşe göre komutlar
+[İnceleme örnekleri](plugins/wdes/skills/wdes/references/workflows/REVIEW_PRINCIPLES.md) yedi ilkeyi somut kullanıcı görevleriyle eşleştirir. Örneğin sıkışık bir tabloda yanlış düğmeye basma riskini Fitts Yasası ile inceleyip tıklanabilir alanları ölçebilirsin.
 
-Codex’te yalnızca `$wdes` yazarak menüyü açabilirsin. Terminalde `wdes-native guide` listeyi, `wdes-native guide typeset` ilgili çalışma rehberini gösterir. Komutları doğal dille de kullanabilirsin.
+### Örnek politika
 
-| Komut | Örnek istek |
-|---|---|
-| `$wdes typeset` | Makale başlıklarının ağırlığını ve satır aralığını düzenle. |
-| `$wdes layout` | Ayarlar formundaki hizaları ve grup boşluklarını düzelt. |
-| `$wdes colorize` | Seçili sekmeyi mevcut paletle belirginleştir. |
-| `$wdes clarify` | Ödeme hatasında kullanıcının ne yapacağını açıkla. |
-| `$wdes adapt` | Filtreleri dar ekran ve dokunmatik kullanım için uyarla. |
-| `$wdes animate` | Menünün açılışına azaltılmış hareket tercihini gözeten bir geçiş ekle. |
-| `$wdes harden` | Listeyi boş veri, hata ve uzun çevirilerle sınayıp düzelt. |
-| `$wdes optimize` | Arama alanındaki yazma gecikmesini ölç ve azalt. |
-| `$wdes polish` | Yayından önce buton durumlarını ve görsel tutarlılığı iyileştir. |
-| `$wdes simplify` | Kayıt akışını gerekli seçenekleri koruyarak sadeleştir. |
-
-## Canlı kontrol
-
-Yerel geliştirme sunucun açıkken Codex’e örneğin şu isteği gönder.
-
-```text
-$wdes live typeset http://localhost:5173
-Seçeceğim başlık için iki farklı satır aralığını karşılaştır.
-```
-
-**Pick** ile öğeyi seç. Codex’in hazırladığı seçenekleri sırayla dene. **Original** veya Esc ile ilk haline dön. **Choose** seçimini Codex’e bildirir. Değişikliğin kaynak dosyaya uygulanmasını istiyorsan isteğine bunu da ekle.
-
-Canlı mod Node.js, proje klasöründen erişilebilen Playwright ve Chromium kullanır. Mevcut Chrome veya Edge uygulamanın tam yolunu `WDES_CHROMIUM` ile verebilirsin. Playwright’ı proje dışında kullanıyorsan `NODE_PATH` o kurulumun `node_modules` klasörünü göstermeli. Depodaki örnek dosyayı tek başına denemek için aşağıdaki komutları kullan.
-
-```sh
-wdes-native live --project . --url benchmarks/fixture/settings.html
-wdes-native live --project . --url benchmarks/fixture/settings.html --selector h1 --once
-```
-
-İlk komut paneli açar. Terminalden tek başına çalıştırıldığında tasarım seçenekleri oturumun geçici JSON dosyasından gelir. İkinci komut tarayıcı penceresi açmadan ölçümleri döndürür. Canlı kontrol erişilebilir ad, hedef boyutu, görselin alternatif metni ve yatay sayfa taşmasıyla ilgili olası sorunları gösterir. Politika tabanlı denetim ayrıca çalıştırılır. [Oturum ve seçenek dosyası](plugins/wdes/skills/wdes/references/workflows/LIVE.md)
-
-## İlk denetimi çalıştır
-
-Bu örnek ayarlar sayfasının kaynak dosyası boyutunu ölçer. Diğer altı kontrolün kapsam dışı gerekçeleri sonuçta görünür.
+Depo kökünde çalıştırılan bu örnek ayarlar sayfasının kaynak dosyası boyutunu ölçer. Diğer altı kontrolün kapsam dışı gerekçeleri sonuçta görünür.
 
 ```sh
 wdes-native check-policy examples/minimal-policy.json
@@ -130,6 +153,6 @@ Mevcut bir hook zincirine isteğe bağlı olarak [staged politika denetimini](ex
 
 ## Sürüm ve kapsam
 
-Katalog kimlikleri ve v1 rapor biçimi korunur. `wdes-native rules validate-report` komutu raporun yapısını doğrular. Yayın kararı için `wdes-native assess` kanıt paketini yeniden değerlendirir. Görsel eleştiri, tasarım kararı, manuel erişilebilirlik incelemesi ve saha performansı ayrıca değerlendirilir.
+WDES 3.1.0, standart 1.0.0 ve kanıt biçimi 2 kullanır. Katalog kimlikleri ve v1 rapor biçimi korunur. `wdes-native rules validate-report` komutu raporun yapısını doğrular. Yayın kararı için `wdes-native assess` kanıt paketini yeniden değerlendirir. Görsel eleştiri, tasarım kararı, manuel erişilebilirlik incelemesi ve saha performansı ayrıca değerlendirilir.
 
 [Değişiklikler](CHANGELOG.md) · [Mimari karar](docs/ADR-001.md) · [Araç seçimi](docs/ADAPTERS.md)

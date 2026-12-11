@@ -44,8 +44,14 @@ enum Command {
         #[arg(long, default_value = ".")]
         project: PathBuf,
         /// Project-relative HTML file or loopback development URL.
+        #[arg(long, required_unless_present = "demo", conflicts_with = "demo")]
+        url: Option<String>,
+        /// Open the embedded design specimen with its headline selected.
         #[arg(long)]
-        url: String,
+        demo: bool,
+        /// Start with typography, spacing or color previews.
+        #[arg(long, default_value = "typeset", value_parser = ["typeset", "layout", "colorize"])]
+        focus: String,
         /// Select one unique element initially instead of the entire page.
         #[arg(long)]
         selector: Option<String>,
@@ -129,10 +135,12 @@ fn run(command: Command) -> Result<u8> {
         Command::Live {
             project,
             url,
+            demo: _,
+            focus,
             selector,
             once,
         } => {
-            wdes_native::live::run(&project, &url, selector.as_deref(), once)?;
+            wdes_native::live::run(&project, url.as_deref(), selector.as_deref(), &focus, once)?;
             return Ok(0);
         }
         Command::Inventory { project } => {

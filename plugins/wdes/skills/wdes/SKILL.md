@@ -1,7 +1,7 @@
 ---
 name: wdes
 description: >-
-  Web Design Engineering Standard for frontend and web UI/UX tasks. Use when asked to design, build, redesign, critique, audit, fix or verify web interfaces. Handles WDES init, plan, build, critique, audit, fix, verify, rule lookup and live browser previews. Route focused requests for typography (typeset), spacing (layout), color (colorize), UI copy (clarify), responsiveness (adapt), motion (animate), edge cases (harden), performance (optimize), polish or simplification (simplify) to the matching guide.
+  Web Design Engineering Standard for web UI and UX. Use for design, redesign, critique, audit, fixes, verification, command help and live browser previews. Handles WDES init, plan, build, critique, audit, fix, verify, rule, live and generate. Focus on typography (typeset), layout, colorize, clarify, adapt, animate, harden, optimize, polish, simplify, bolder, quieter, onboard, extract or delight. Route natural language requests in the user's language.
 ---
 
 # WDES — Web Design Engineering Standard
@@ -10,7 +10,9 @@ Plugin 3.1.0 uses core standard 1.0.0. Paths below are relative to this skill di
 
 ## Choose a command
 
-For bare `$wdes` or a request for help, show the mode and focus menus in the user's language with a relevant example. Wait for a task before running tools or editing. For a clear request, start directly with its target, mode and focus.
+For bare `$wdes` or `$wdes help`, group the menu by task in the user's language. Lead with one or two relevant next steps based on known context. Include `$wdes live demo` for an interactive introduction. Wait for a task before running tools or editing. For a clear request, start directly with its target, mode and focus.
+
+For a new UI, a redesign or a visual improvement, read [Design judgment](references/workflows/CRAFT.md) before editing. Identify the user's task and the defining visual decision. Check the rendered result, refine it and report what was actually verified. Preserve deliberate product choices. A scoped request to fix a label or a keyboard trap should stay small.
 
 Read only the linked guides that match the user's intent. A command can stand alone, qualify a mode, or be inferred from a plain-language request. For example, “make the article easier to read” routes to `typeset`, while “make the error message easier to understand” routes to `clarify`. Keep the user's requested scope and language.
 
@@ -26,6 +28,11 @@ Read only the linked guides that match the user's intent. A command can stand al
 | [`optimize`](references/commands/optimize.md) | Rendering and interaction performance |
 | [`polish`](references/commands/polish.md) | A final visual and interaction review |
 | [`simplify`](references/commands/simplify.md) | Remove friction and unnecessary complexity |
+| [`bolder`](references/commands/bolder.md) | Give a generic design a distinct identity |
+| [`quieter`](references/commands/quieter.md) | Reduce competing accents and restore focus |
+| [`onboard`](references/commands/onboard.md) | Guide a first-time user to a meaningful outcome |
+| [`extract`](references/commands/extract.md) | Turn recurring patterns into components and tokens |
+| [`delight`](references/commands/delight.md) | Add character to a meaningful interaction |
 
 Examples include `$wdes typeset ArticleHeader`, `$wdes critique layout checkout` and `$wdes live typeset http://localhost:5173`. A focused implementation request authorizes edits in that scope. A review, comparison or preview leaves source files unchanged unless the user also requests implementation. In live mode follow [the browser session workflow](references/workflows/LIVE.md) and use the focus guide when proposing alternatives. For a menu in the terminal run `wdes-native guide`. The CLI displays guidance, while the agent performs the design work.
 
@@ -46,6 +53,7 @@ Examples include `$wdes typeset ArticleHeader`, `$wdes critique layout checkout`
 | `build` | Implement authorized UI with existing conventions and quality gates. |
 | `critique` | Evaluate rendered visual/interaction design, including generic or repetitive AI-generated patterns; no edits by default. |
 | `live` | Inspect a local page, select an element and compare temporary style alternatives in the browser. |
+| `generate` | Start [Live](references/workflows/LIVE.md) with the named element preselected. Create two or three project-specific options for direct comparison. |
 | `audit` | Evidence-backed WDES rule findings and gate statuses; no edits by default. |
 | `fix` | Correct authorized findings in priority order with minimal changes. |
 | `verify` | Review diff, test affected states and report gate outcomes and limitations. |

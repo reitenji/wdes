@@ -14,6 +14,7 @@ async function run() {
     url: pathToFileURL(file).href, variants: file + '.json',
     scan: fs.readFileSync('../scripts/live-scan.js', 'utf8'),
     panel: fs.readFileSync('../scripts/live-panel.js', 'utf8'),
+    options: fs.readFileSync('../scripts/live-options.js', 'utf8'),
   };
   assert(!sameTarget(pathToFileURL(path.dirname(file)).href, new URL(config.url)));
   assert(!sameTarget('https://example.org', new URL('http://localhost:5173')));
@@ -50,10 +51,28 @@ async function run() {
       const before = await title.getAttribute('style');
       await title.click();
       assert.equal((await next('selected')).selector, '#title');
+      const alternatives = panel.locator('.variants button');
+      for (const tab of ['Type', 'Layout', 'Color']) {
+        await click(tab);
+        assert.equal(await alternatives.count(), 3);
+        await alternatives.first().click();
+        assert.notEqual(await title.getAttribute('style'), before);
+        await page.keyboard.press('ArrowRight');
+        assert.equal(await alternatives.nth(1).getAttribute('aria-pressed'), 'true');
+        await click('Choose');
+        const chosen = await next('choice');
+        assert.equal(chosen.selector, '#title');
+        assert(Object.keys(chosen.styles).length > 0);
+        assert.equal(chosen.focus, { Type: 'typeset', Layout: 'layout', Color: 'colorize' }[tab]);
+        await click('Original');
+        assert.equal(await title.getAttribute('style'), before);
+      }
       fs.writeFileSync(config.variants, propose('#small', { padding: '8px' }));
       await next('rejected');
       fs.writeFileSync(config.variants, propose('#title', { 'font-size': '32px', 'line-height': '1.4' }));
       await next('previews');
+      await click('Layout');
+      await click('Custom');
       await click('Reading');
       assert.equal(await title.evaluate(el => getComputedStyle(el).fontSize), '32px');
       await click('Original');

@@ -1,9 +1,16 @@
 # Typography, reading order and line wrapping
 
-Start with the target text, its role, the surrounding content and a representative long translation. Inspect the loaded font, fallback, available weights and the project's type variants.
+Read the actual headline, longest translated action and a dense paragraph or table row at normal zoom. Identify what a reader must recognize first and which items they compare. Inspect the rendered font, loaded weights, fallback metrics and existing type roles. UI-004, UI-006.
 
-1. Trace the intended reading order. Mark where a label looks like a heading, a heading competes with the primary action or a number loses its unit.
-2. Compare computed size, weight, line height and line length with a similar component. Reuse the nearest role and adjust one variable at a time. Preserve heading semantics and the approved font family. UI-006, UI-004, A11Y-001.
-3. For a live comparison, use `$wdes live typeset` on one element. Compare two line heights with the same text and width. Restore the original CSS after preview. Apply a source change only when requested.
+## Choose the smallest effective change
 
-Verify at the narrowest supported width, with 200% text resizing and user spacing overrides. Check descenders, wrapped buttons and long values for clipping. Record the chosen variant and the worst wrap you tested. A11Y-009, A11Y-010, UI-014.
+- **Hierarchy.** If a section title looks like another field label, try the existing subheading role and give it space above. Keep the semantic heading level appropriate to the document. A11Y-001.
+- **Reading.** If readers lose their place across a wide article, constrain the prose column before increasing weight. Let diagrams break out. Compare line height on a paragraph with real punctuation and accents. Avoid manual line breaks that only work in one language.
+- **Scanning.** In a ledger, align amounts to the end and compare tabular figures if the font supports them. Keep signs and units readable. Preserve locale formatting and let descriptions wrap independently. UX-013.
+- **Controls.** If a two-line button clips, inspect fixed height and padding before shrinking its text. Check neighboring buttons with the same variant.
+
+Use `$wdes live typeset` to compare two widths or two line heights on one element. Restore **Original** after preview. Leave product files unchanged during comparison.
+
+## Verify in place
+
+Compare fallback and loaded text, 200% text resizing and WCAG text spacing overrides. Check for clipped accents, hidden actions and broken associations across wraps. Show the hardest line before and after and identify the role you changed. A11Y-009, A11Y-010, UI-014.

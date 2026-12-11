@@ -1,9 +1,14 @@
 # Motion, feedback and reduced motion
 
-Describe the trigger, initial and final states, and the change a user needs to follow. Inspect the existing motion tokens and reduced-motion behavior.
+Name the event and what users might lose track of, such as the destination of a moved row or the source of an opening panel. Capture the start and end states. If the change is already clear, keep it immediate and inspect the feedback with `clarify`. UI-012.
 
-1. Tie the transition to an observable state change, such as a panel expanding. Preserve the component's event handling and show pending or failed operations accurately. UI-012, UX-004.
-2. Reuse established durations and easing. Prefer opacity or transforms when geometry can stay fixed. Keep focus and task completion independent of animation callbacks. A11Y-005, PERF-007.
-3. Provide an immediate or low-motion path that communicates the same outcome. Check flashing limits and applicable pause controls for automatic movement. A11Y-016, A11Y-017.
+## Choreograph one transition
 
-Test rapid reversal, repeated activation, keyboard dismissal and navigation during the transition. Compare normal and reduced-motion settings. Record the final state and focus location, and inspect a frame trace for any visible stutter.
+- **Expansion.** Keep the trigger anchored, reflect the expanded state and reveal the related region. For a details panel, rotate its disclosure mark as the panel opens. Avoid animating every child separately. A11Y-002.
+- **Interruption.** Reversing the trigger halfway should move from the current position toward the new destination. Cancel stale callbacks. Keep hidden controls out of the tab order and restore focus logically when closing a dialog. A11Y-014.
+- **Waiting.** Show pending state on activation. Confirm success only on the corresponding result. A decorative sequence must never determine when a form submits or when a user can continue. UX-004.
+- **Rendering.** Reuse existing motion tokens. Prefer transforms or opacity for visual movement when surrounding layout can stay fixed. Trace layout and paint during the heaviest transition. PERF-007.
+
+## Exercise the alternative path
+
+Compare normal playback with reduced motion enabled. Remove spatial travel where possible and keep a persistent end-state cue. Check automatic movement for appropriate pause controls and flashing limits. Reverse twice, dismiss with the keyboard and navigate away mid-transition. Check final state, active element and unexpected page movement. A11Y-005, A11Y-016, A11Y-017.

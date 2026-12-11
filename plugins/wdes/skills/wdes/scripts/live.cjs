@@ -55,17 +55,18 @@ function revision(path) {
 
 // The two function expressions come from the binary. Pass all runtime data separately.
 async function attach(page, config, selector) {
-  const tools = await page.evaluateHandle('({scan: ' + config.scan + '\n, mount: ' + config.panel + '\n})');
+  const tools = await page.evaluateHandle('({scan: ' + config.scan +
+    '\n, mount: ' + config.panel + '\n, options: ' + config.options + '\n})');
   try {
-    return await tools.evaluateHandle(({ scan, mount }, { selector, once }) => {
+    return await tools.evaluateHandle(({ scan, mount, options }, { selector, once, focus }) => {
       if (selector && document.querySelectorAll(selector).length !== 1) {
         throw Error('The CSS selector must match exactly one element.');
       }
       if (once) return scan(selector ? document.querySelector(selector) : null);
       const events = [];
-      const panel = mount({ scan, selector, emit: event => events.push(event) });
+      const panel = mount({ scan, selector, options, focus, emit: event => events.push(event) });
       return { events, panel };
-    }, { selector, once: config.once });
+    }, { selector, once: config.once, focus: config.focus });
   } finally {
     await tools.dispose();
   }

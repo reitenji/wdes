@@ -1,9 +1,14 @@
 # Rendering and interaction performance
 
-Define a user action, its observable completion point, the representative dataset and any approved budget. Record the starting build, device, viewport, cache state and throttling.
+Define a start event and the first useful visible result. For a filter change, measure until the expected rows paint and can be used. Record build, device, viewport, network, CPU settings, cache state, dataset, run count and any project budget. PERF-002, PERF-009.
 
-1. Repeat the task and capture a trace. Find where the elapsed time goes across request, script, layout and paint. Identify the largest cost the requested change can affect. PERF-004, PERF-009.
-2. Match the intervention to the trace. Right-size oversized images, reserve missing dimensions or defer expensive inactive content when state retention allows. Avoid unrelated framework changes. PERF-003, PERF-005, PERF-006, ENG-003.
-3. Repeat the same runs on the changed build. Compare the median and spread against the baseline and approved budget. Keep lab and field observations distinct. PERF-002, PERF-009.
+## Follow a representative trace
 
-Verify the same output, keyboard path and retained state after navigation. Report timings with units and run count. If a comparable baseline is unavailable, identify the missing measurement and leave the speedup unquantified.
+- **Waiting for content.** Inspect the request waterfall and the actual largest painted element. For an oversized lead image, compare intrinsic and displayed dimensions, select an appropriate source and reserve its aspect ratio. Deferring the lead image can delay the first useful view. PERF-003, PERF-006.
+- **Waiting after input.** Correlate long tasks with event handlers, repeated filtering and rendering. If each keystroke rebuilds every row, isolate the measured work. Check whether a shorter render path suffices before virtualizing a keyboard-navigable list. PERF-004.
+- **Invisible work.** Count requests and mounts in inactive panels. Defer an expensive chart only after checking prefetch needs, first-open cost and retained state on return. PERF-005.
+- **Unstable controls.** Record layout shifts while fonts, images and messages load. Reserve the specific space responsible for movement. Check the pointer can still land on the intended action. PERF-006.
+
+## Re-run the original task
+
+Use the same environment and separate cold from warm runs. Compare median, spread and budget with units. Verify output, keyboard path, scroll position and retained edits. Report lab observations separately from field data. Without a comparable baseline, leave speedup unquantified. Keep unrelated architecture changes outside scope. ENG-003, PERF-009.
