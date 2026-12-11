@@ -1,3 +1,4 @@
+mod compare;
 mod guide;
 mod inventory;
 mod rules;
@@ -37,6 +38,8 @@ enum NumberKind {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Compare local designs at fixed viewport sizes in one offline HTML report.
+    Compare(compare::Args),
     /// List focused design workflows or read one offline.
     Guide { focus: Option<String> },
     /// Inspect a local page and compare reversible style previews in Chromium.
@@ -128,6 +131,10 @@ fn number_cases(locale: &str, selector: &str, kind: NumberKind) -> Result<Value>
 fn run(command: Command) -> Result<u8> {
     let export = matches!(command, Command::Sarif { .. });
     let result = match command {
+        Command::Compare(args) => {
+            compare::run(args)?;
+            return Ok(0);
+        }
         Command::Guide { focus } => {
             guide::show(focus.as_deref())?;
             return Ok(0);

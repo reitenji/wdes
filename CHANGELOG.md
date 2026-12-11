@@ -1,5 +1,11 @@
 # WDES plugin changelog
 
+## 3.2.0
+
+- Compare two to four local designs with `$wdes compare` or `wdes-native compare`. Inspect matched screenshots side by side or with a slider in a standalone HTML report. Review measured positions, approximate line counts and abrupt width changes in the report and JSON.
+- Show small text and short one-word paragraph endings as review suggestions in Live. These suggestions leave the audit policy unchanged.
+- Refine the magazine demo and the typography and polish guides. Check reading order, first-screen content and neighboring viewport widths when judging a design.
+
 ## 3.1.0
 
 - Route fifteen focused design commands through the WDES skill, including `typeset`, `layout`, `colorize` and `clarify`. Read the packaged guides offline with `wdes-native guide`.

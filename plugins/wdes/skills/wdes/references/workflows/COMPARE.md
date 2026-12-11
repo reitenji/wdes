@@ -1,0 +1,32 @@
+# Compare rendered pages
+
+Use `$wdes compare` for a read-only review of local alternatives or to verify a change. Name the decision first. For a magazine, ask whether the cover still feels distinctive and how far the reader must scroll to reach the opening paragraph. Keep the article, artwork, theme, zoom and page state the same across versions.
+
+## Capture matched views
+
+Choose a narrow and a wide viewport. Add a pair one CSS pixel apart at the same height across each relevant layout change. Check both the old and new breakpoints if they moved. Target the same content in every version.
+
+```sh
+wdes-native compare --project . --page before.html --page after.html --label Before --label After --selector '.story > div:first-child > p:first-child' --viewports 390x844,940x920,941x920,1280x780 --out ../review.html
+```
+
+- Supply 2–4 trusted local pages as static files or loopback URLs. Omit labels or give one per page in the same order. Each capture opens in a fresh browser context. Page scripts can still contact backends. Use test data.
+- Capture in Chromium with reduced motion. Finite animations finish before measurement. The report captures the viewport width down the full page. Check horizontal overflow separately in the reported metrics. For asynchronous content, make sure the same data is present in every image.
+- The selector is optional. If supplied, it must match exactly one element on each page. Use a paragraph for line measurements and a heading for title wraps.
+- Supply 1–8 unique viewports. Both dimensions must be 240–2560 CSS pixels.
+- Choose a new output file. The standalone HTML report embeds full-page screenshots, including potentially sensitive content below the fold. Keep it local and review it before sharing.
+
+Read the JSON on standard output alongside the report. Check dimensions, measured line positions, computed styles, overflow and findings. Treat separate typography advice as a prompt to inspect the rendered text. A warning alone gives no reason to remove a deliberate style.
+
+## Interpret the change
+
+At equal heights, RWD-002 warns when the measured width falls by at least 20% as the viewport widens by one pixel. In one magazine article, neither version overflowed horizontally. The opening paragraph still revealed a problem.
+
+| Viewport | Original paragraph width | Revised paragraph width |
+|---|---:|---:|
+| 940 × 920 | 399.5 px | 408.1 px |
+| 941 × 920 | 274.3 px | 408.6 px |
+
+The original lost 31% of its measure while keeping two columns. Trace the parent width and read the new wraps. A deliberate shift from one column to two can also trigger this warning. In the revised article, 827 × 920 and 828 × 920 yielded 608 px and 359.5 px. Inspect the first and last lines of each column, reading order and hierarchy before accepting that transition. Record the reason and both measurements.
+
+Report which version serves the task, the tradeoff, any untested states and the local evidence path. Compare the first screen at normal scale as well as the full page. Warning counts cannot establish visual quality or certify a release. Verify behavior and accessibility separately.

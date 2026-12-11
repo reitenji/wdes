@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>WDES</title>
+  <style>
+    :root { color-scheme:dark; --ink:#f3f5f9; --dim:#bcc1cc; --accent:#bdccff; --edge:#34363f; font:14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color:var(--ink); background:#15161b }
+    * { box-sizing:border-box }
+    [hidden] { display:none!important }
+    body,h1 { margin:0 }
+    body { max-width:2050px; margin:auto; padding:0 clamp(12px,2.5vw,44px) 32px }
+    header, .bar, .brand, .switch, .metrics, .choices { display:flex; align-items:center }
+    header { padding:18px 0; justify-content:space-between; flex-wrap:wrap; gap:14px; border-bottom:1px solid var(--edge) }
+    .brand { gap:9px; font-size:17px; font-weight:700; letter-spacing:-.03em }
+    svg { width:26px; color:var(--accent) }
+    h1 { font-size:15px; font-weight:500; color:var(--dim); border-left:1px solid #555966; padding-left:14px; margin-left:5px; letter-spacing:0 }
+    .bar { gap:16px; flex-wrap:wrap }
+    label { display:inline-flex; align-items:center; gap:9px; color:var(--dim) }
+    button,select { font:inherit; color:inherit; cursor:pointer; min-height:38px; border-radius:8px; border:1px solid var(--edge); background:#202229; padding:5px 10px; max-width:100% }
+    button:hover,select:hover { border-color:var(--accent) }
+    button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline:3px solid var(--accent); outline-offset:2px }
+    .switch { background:#0c0d11; border-radius:9px; padding:3px; gap:3px }
+    .switch button { background:transparent; color:var(--dim); min-height:32px; border:0; font-weight:550 }
+    .switch [aria-pressed=true] { color:var(--ink); background:#383b45 }
+    .choices { gap:10px; margin:20px auto 6px }
+    .choices select { font-weight:600; padding-left:14px; flex:1; min-width:0; min-height:44px; font-size:16px }
+    #swap { color:var(--accent); background:transparent; font-size:19px }
+    .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(8px,1.5vw,26px) }
+    .metrics { flex-wrap:wrap; padding:7px 0 12px; gap:4px 14px; line-height:1.6; color:var(--dim); font-size:13px }
+    .metrics b { font-variant-numeric:tabular-nums; font-weight:550; color:var(--ink); margin-left:4px }
+    .images { align-items:start; position:relative; margin:auto; overflow:hidden }
+    img { width:100%; display:block; border-radius:5px }
+    .images.wipe { grid-template-columns:1fr; gap:0; cursor:ew-resize; touch-action:pan-y; user-select:none }
+    .wipe img { grid-area:1/1 }
+    .wipe img:first-child { clip-path:inset(0 calc(100% - var(--cut)) 0 0) }
+    .wipe img+img { clip-path:inset(0 0 0 var(--cut)) }
+    .wipe:after { content:""; position:absolute; left:var(--cut); top:0; bottom:0; width:2px; transform:translateX(-1px); background:#4d72e5; box-shadow:0 0 0 1px #fffa }
+    #position { display:flex; justify-content:center; align-items:center; padding:3px 0 14px }
+    input { accent-color:var(--accent); width:min(30rem,75vw); cursor:ew-resize }
+    #measure { color:var(--dim); font-size:12px; overflow-wrap:anywhere; margin-top:8px }
+    details { border-top:1px solid var(--edge); padding:13px 0 5px; margin-top:18px }
+    summary { color:var(--accent); font-weight:600; cursor:pointer }
+    li { margin-bottom:7px; overflow-wrap:anywhere }
+    footer { margin-top:18px; font-size:13px; color:var(--dim) }
+    @media(max-width:760px) {
+      .bar { gap:9px; justify-content:space-between; width:100% }
+      .metrics { font-size:12px; gap:3px 8px }
+      .choices { gap:4px; margin-top:12px }
+      .choices select { font-size:13px; padding-left:6px }
+      .switch button { padding:4px 8px; font-size:13px }
+      header { padding:12px 0 }
+      #swap { padding:4px 8px }
+      .bar label span { display:none }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><svg aria-hidden="true" viewBox="0 0 26 22"><path d="M2 4l5 14L13 4l5 14 6-14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>WDES<h1></h1></div>
+    <div class="bar">
+      <label><span id="size"></span><select id="viewport"></select></label>
+      <div class="switch"><button id="pair"></button><button id="slide"></button></div>
+    </div>
+  </header>
+  <main>
+    <div class="choices"><select id="left"></select><button id="swap">⇄</button><select id="right"></select></div>
+    <div id="measure"></div>
+    <div class="grid" aria-live="polite"><div class="metrics"></div><div class="metrics"></div></div>
+    <div id="position" hidden><input type="range" min="0" max="100" value="50"></div>
+    <div class="images grid" style="--cut:50%"><img alt="" draggable="false"><img alt="" draggable="false"></div>
+    <details><summary></summary><ul></ul></details>
+  </main>
+  <footer></footer>
+  <script type="application/json" id="data"><!--WDES_DATA--></script>
+  <script>
+    const {pages, selector, viewports, images, language} = JSON.parse(document.querySelector('#data').textContent);
+    const tr = (en, turkish) => language === 'tr' ? turkish : en;
+    document.documentElement.lang = language;
+    const get = query => document.querySelector(query);
+    const left = get('#left'), right = get('#right'), viewport = get('#viewport'), frame = get('.images');
+    const cut = get('input');
+    let split = false;
+    const title = tr('Design comparison','Tasarım karşılaştırması');
+    get('h1').textContent = title;
+    document.title = 'WDES · ' + title;
+    get('#size').textContent = tr('Viewport','Ekran');
+    get('#pair').textContent = tr('Side by side','Yan yana');
+    get('#slide').textContent = tr('Slider','Sürgü');
+    get('#swap').setAttribute('aria-label',tr('Swap designs','Yer değiştir'));
+    cut.setAttribute('aria-label',tr('Comparison divider','Karşılaştırma çizgisi'));
+    viewport.setAttribute('aria-label',tr('Viewport','Ekran'));
+    left.setAttribute('aria-label',tr('Left design','Soldaki tasarım'));
+    right.setAttribute('aria-label',tr('Right design','Sağdaki tasarım'));
+    get('#measure').textContent = selector ? tr('Selected element · ','Ölçülen öğe · ') + selector : tr('Full page','Sayfanın tamamı');
+    get('footer').textContent = tr('CSS pixels at capture size. Estimates and review prompts require visual inspection.',
+      'Ölçüler, görüntünün alındığı ekrandaki CSS pikselleridir. Satır sayısı tahminidir. Önerileri tasarım bağlamında değerlendir.');
+    pages.forEach((page,i) => [left,right].forEach(box => box.add(new Option(page.label,i))));
+    right.value = '1';
+    viewports.forEach((v,i) => viewport.add(new Option(v.width + ' × ' + v.height,i)));
+    const notes = get('ul');
+    function note(message) {
+      const li = document.createElement('li');
+      li.textContent = message;
+      notes.append(li);
+    }
+    function render() {
+      const idx = +viewport.value;
+      const width = viewports[idx].width;
+      frame.classList.toggle('wipe',split);
+      document.body.style.maxWidth = 'min(2050px, max(680px, ' + (width * 2) +
+        'px + clamp(8px,1.5vw,26px)) + 2 * clamp(12px,2.5vw,44px))';
+      frame.style.maxWidth = split ? width + 'px' : '';
+      get('#pair').setAttribute('aria-pressed', String(!split));
+      get('#slide').setAttribute('aria-pressed', String(split));
+      get('#position').hidden = !split;
+      notes.replaceChildren();
+      [left, right].forEach((box,side) => {
+        const p = pages[box.value];
+        const s = p.samples[idx];
+        const image = frame.querySelectorAll('img')[side];
+        image.src = images[box.value][idx];
+        image.alt = p.label + ' · ' + viewport.selectedOptions[0].text;
+        const metrics = document.querySelectorAll('.metrics')[side];
+        metrics.replaceChildren();
+        const add = (key,value) => {
+          const item = document.createElement('span');
+          const number = document.createElement('b');
+          number.textContent = value;
+          item.append(document.createTextNode(key),number);
+          metrics.append(item);
+        };
+        if (selector) {
+          add(tr('Width','Genişlik'), s.width + ' px');
+          add(tr('Top','Üst konum'),s.position.top + ' px');
+          if (s.lines) add(tr('Lines','Satır'),s.lines);
+          if (s.styles['font-size']) add(tr('Type','Yazı'),s.styles['font-size']);
+        } else add(tr('Height','Yükseklik'),s.documentHeight + ' px');
+        add(tr('Overflow','Taşma'),s.overflow + ' px');
+        for (const t of p.transitions) {
+          note(p.label + ' · ' + t.rule + ' · ' + t.from.width + ' → ' + t.to.width + ' px · ' +
+            tr('Element width','Öğe genişliği') + ' ' + t.before + ' → ' + t.after + ' px');
+        }
+        const page = s.page || s;
+        for(const issue of [...page.findings,...page.advice]) {
+          const message = issue.message;
+          let description = message;
+          if (language === 'tr') {
+            if (message.startsWith('One word')) description = 'Son satırda tek sözcük kaldı. Paragrafın kırılımını incele.';
+            if (message.startsWith('Small text')) description = 'Küçük yazının okunabilirliğini kontrol et (' + message.match(/[0-9.]+px/)[0] + ').';
+          }
+          note([p.label,issue.rule,issue.selector,description].join(' · '));
+        }
+      });
+      get('summary').textContent = tr('Review notes','İnceleme notları') + ' · ' + notes.childElementCount;
+    }
+    get('#pair').onclick = () => {split=false;render()};
+    get('#slide').onclick = () => {split=true;render()};
+    cut.oninput = () => frame.style.setProperty('--cut',cut.value + '%');
+    const move = e => {
+      const box = frame.getBoundingClientRect();
+      cut.value = (e.clientX - box.left) / box.width * 100;
+      cut.oninput();
+    };
+    frame.onpointerdown = e => {if(split){frame.setPointerCapture(e.pointerId); move(e)}};
+    frame.onpointermove = e => {if(split && frame.hasPointerCapture(e.pointerId))move(e)};
+    function swap() {
+      const old = left.value;
+      left.value = right.value;
+      right.value = old;
+      render();
+    }
+    get('#swap').onclick = swap;
+    for (const box of [left,right]) box.onchange = () => {
+      if(left.value === right.value) (box === left ? right : left).value = String((+box.value + 1) % pages.length);
+      render();
+    };
+    viewport.onchange = render;
+    render();
+  </script>
+</body>
+</html>

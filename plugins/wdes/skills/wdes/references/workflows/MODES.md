@@ -6,6 +6,10 @@ Combine a mode with a focus from the [command table](../../SKILL.md#choose-a-com
 
 Use the [live session instructions](LIVE.md) for local pages. Isolate previews to the selected element. Agent-generated options, interactive choices and quick observations are independent of the evidence bundle. Only a requested implementation should change project files.
 
+## compare — review alternatives
+
+Follow the [comparison guide](COMPARE.md) to capture 2–4 trusted local pages at matching viewport sizes. Keep source files unchanged. Use a new report path and review what the screenshots reveal before sharing. Explain which differences matter for the task.
+
 ## init — project discovery
 
 Default read-only. Locate the project's scoped instructions, design decisions, frontend stack, entry points, routes, styling and token sources, component APIs, comparable modules, supported environments and existing tests. Inspect representative rendered flows if available without changing state. Return a source-backed inventory and a proposed `PROJECT_PROFILE.md` using the packaged template. Label values observed, proposed or unknown. If persistence is requested, prefer an existing profile location; otherwise propose/use `.wdes/PROJECT_PROFILE.md`. Merge, never overwrite decisions. This is not permission to migrate the codebase or copy the full rulebook. See `BOOTSTRAP.md` for a longer discovery checklist.

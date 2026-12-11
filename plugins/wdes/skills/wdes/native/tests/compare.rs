@@ -1,0 +1,168 @@
+use std::fs;
+use std::path::Path;
+use std::process::Command;
+
+use serde_json::{json, Value};
+
+const LABEL: &str = "First </script><script>alert(7)</script>";
+
+fn project() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    let page = r#"<!doctype html><meta name="viewport" content="width=device-width">
+<style>body,p{margin:0} p{width:320px;max-width:100%;font:16px/24px sans-serif}</style>
+<p id="text">Sample text</p>"#;
+    let change = r#"<style>p{width:400px}@media(min-width:941px){p{width:250px}}</style>
+<p id="only-first">Extra</p>"#;
+    fs::write(dir.path().join("a.html"), format!("{page}{change}")).unwrap();
+    fs::write(dir.path().join("b.html"), page).unwrap();
+    dir
+}
+
+fn compare(root: &Path) -> Command {
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_wdes-native"));
+    cmd.args(["compare", "--project"])
+        .arg(root)
+        .args(["--page", "a.html", "--out"])
+        .arg(root.join("report.html"));
+    cmd
+}
+
+fn reject(root: &Path, args: &[&str], message: &str) {
+    let output = compare(root).args(args).env("PATH", "").output().unwrap();
+    assert_eq!(output.status.code(), Some(2), "{args:?} {output:?}");
+    assert!(output.stdout.is_empty());
+    // The exit code alone cannot distinguish a usage error from missing browser tools.
+    let error = String::from_utf8(output.stderr).unwrap();
+    assert!(error.contains(message), "{args:?} {error}");
+}
+
+#[test]
+fn validates_pages_and_labels_before_launch() {
+    let dir = project();
+    let root = dir.path();
+    reject(root, &[], "--page");
+    reject(root, &["--page", "https://example.org/"], "local");
+    reject(root, &["--page", "b.html", "--label", "First"], "--label");
+    reject(root, &["--page", "b.html"].repeat(4), "--page");
+    assert!(!root.join("report.html").exists());
+}
+
+#[test]
+fn rejects_duplicate_malformed_and_out_of_range_viewports() {
+    let dir = project();
+    for (sizes, message) in [
+        ("940x780,940x780", "Duplicate"),
+        ("940", "WIDTHxHEIGHT"),
+        ("940xabc", "height"),
+        ("239x844", "240"),
+        ("390x239", "240"),
+        ("2561x780", "2560"),
+        ("940x2561", "2560"),
+        (
+            "300x400,301x400,302x400,303x400,304x400,305x400,306x400,307x400,308x400",
+            "eight",
+        ),
+    ] {
+        reject(
+            dir.path(),
+            &["--page", "b.html", "--viewports", sizes],
+            message,
+        );
+    }
+    assert!(!dir.path().join("report.html").exists());
+}
+
+#[test]
+fn preserves_an_existing_report() {
+    let dir = project();
+    let report = dir.path().join("report.html");
+    fs::write(&report, "original").unwrap();
+    reject(dir.path(), &["--page", "b.html"], "new report");
+    assert_eq!(fs::read_to_string(report).unwrap(), "original");
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
+fn measures_each_page_and_reports_only_the_abrupt_change() {
+    let dir = project();
+    let output = compare(dir.path())
+        .args(["--page", "b.html", "--label", LABEL, "--label", "Second"])
+        .args(["--selector", "#text"])
+        .args(["--viewports", "390x844,940x780,941x780"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let result: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let pages = result["pages"].as_array().unwrap();
+    assert_eq!(pages.len(), 2);
+    let viewports = [(390, 844), (940, 780), (941, 780)];
+    for (page, label, widths) in [
+        (&pages[0], LABEL, [390, 400, 250]),
+        (&pages[1], "Second", [320, 320, 320]),
+    ] {
+        assert_eq!(page["label"], label);
+        let samples = page["samples"].as_array().unwrap();
+        assert_eq!(samples.len(), viewports.len());
+        for (i, (width, height)) in viewports.iter().enumerate() {
+            let sample = &samples[i];
+            assert_eq!(sample["viewport"], json!({"width":width,"height":height}));
+            assert_eq!(sample["width"], widths[i]);
+            assert_eq!(sample["height"], 24);
+            assert_eq!(sample["lines"], 1);
+            assert!(sample["findings"].is_array());
+            assert!(sample["advice"].is_array());
+            assert_eq!(sample["overflow"], 0);
+        }
+    }
+    let changes = pages[0]["transitions"].as_array().unwrap();
+    assert_eq!(changes.len(), 1);
+    assert_eq!(changes[0]["rule"], "RWD-002");
+    assert_eq!(changes[0]["from"]["width"], 940);
+    assert_eq!(changes[0]["to"]["width"], 941);
+    assert_eq!(pages[1]["transitions"], json!([]));
+    let html = fs::read_to_string(dir.path().join("report.html")).unwrap();
+    assert_eq!(html.matches("data:image/png;base64,").count(), 6);
+    assert!(!html.contains("</script><script>alert(7)"));
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
+fn measures_finished_animation_and_keeps_overflowing_pages_at_the_same_scale() {
+    let dir = project();
+    let animated = r#"<!doctype html><style>
+        body { margin:0; width:780px }
+        p { margin:0; font:16px/24px sans-serif; animation:widen 60s linear both }
+        @keyframes widen { from { width:40px } to { width:280px } }
+        </style><p id="text">Sample text</p>"#;
+    fs::write(dir.path().join("a.html"), animated).unwrap();
+    let output = compare(dir.path())
+        .args(["--page", "b.html", "--selector", "#text"])
+        .args(["--viewports", "390x844"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let result: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let sample = &result["pages"][0]["samples"][0];
+    assert_eq!(sample["width"], 280);
+    assert_eq!(sample["lines"], 1);
+    assert_eq!(sample["overflow"], 390);
+    assert_eq!(result["pages"][1]["samples"][0]["overflow"], 0);
+
+    // The first 24 PNG bytes include the IHDR width and height, here 390 x 844.
+    let header = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAYYAAANM";
+    let html = fs::read_to_string(dir.path().join("report.html")).unwrap();
+    assert_eq!(html.matches(header).count(), 2);
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
+fn missing_selector_on_second_page_leaves_no_partial_report() {
+    let dir = project();
+    let output = compare(dir.path())
+        .args(["--page", "b.html", "--selector", "#only-first"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(2), "{output:?}");
+    assert!(output.stdout.is_empty());
+    assert!(!dir.path().join("report.html").exists());
+}

@@ -1,12 +1,12 @@
 ---
 name: wdes
 description: >-
-  Web Design Engineering Standard for web UI and UX. Use for design, redesign, critique, audit, fixes, verification, command help and live browser previews. Handles WDES init, plan, build, critique, audit, fix, verify, rule, live and generate. Focus on typography (typeset), layout, colorize, clarify, adapt, animate, harden, optimize, polish, simplify, bolder, quieter, onboard, extract or delight. Route natural language requests in the user's language.
+  Web Design Engineering Standard for web UI and UX. Use for design, redesign, critique, audit, fixes, verification, command help, live browser previews and side-by-side comparisons. Handles WDES init, plan, build, critique, audit, fix, verify, rule, live, generate and compare. Focus on typography (typeset), layout, colorize, clarify, adapt, animate, harden, optimize, polish, simplify, bolder, quieter, onboard, extract or delight. Route natural language requests in the user's language.
 ---
 
 # WDES — Web Design Engineering Standard
 
-Plugin 3.1.0 uses core standard 1.0.0. Paths below are relative to this skill directory, not the target repository. Use the packaged references even when the target repository has no WDES files. Do not copy the entire rule catalog into a product repo by default.
+Plugin 3.2.0 uses core standard 1.0.0. Paths below are relative to this skill directory, not the target repository. Use the packaged references even when the target repository has no WDES files. Do not copy the entire rule catalog into a product repo by default.
 
 ## Choose a command
 
@@ -54,6 +54,7 @@ Examples include `$wdes typeset ArticleHeader`, `$wdes critique layout checkout`
 | `critique` | Evaluate rendered visual/interaction design, including generic or repetitive AI-generated patterns; no edits by default. |
 | `live` | Inspect a local page, select an element and compare temporary style alternatives in the browser. |
 | `generate` | Start [Live](references/workflows/LIVE.md) with the named element preselected. Create two or three project-specific options for direct comparison. |
+| `compare` | [Compare local variants](references/workflows/COMPARE.md) at identical widths. Inspect the visual tradeoffs and give the user the offline report. |
 | `audit` | Evidence-backed WDES rule findings and gate statuses; no edits by default. |
 | `fix` | Correct authorized findings in priority order with minimal changes. |
 | `verify` | Review diff, test affected states and report gate outcomes and limitations. |
