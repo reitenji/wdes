@@ -1,0 +1,91 @@
+(scope, add) => {
+  const ignore = '[data-wdes-live], [hidden], [inert], [aria-hidden="true" i], [role="img"], ' +
+    'script, style, template, noscript, svg, canvas, textarea, select, pre, code, sub, sup';
+  const visible = node => !node.closest(ignore) &&
+    node.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const range = document.createRange();
+
+  // Only inspect ordinary prose. Explicit breaks, multiple columns or hidden
+  // runs make the last line ambiguous. Keep inline formatting inside a word.
+  function checkEnding(p) {
+    const style = getComputedStyle(p);
+    if (style.writingMode !== 'horizontal-tb' || style.whiteSpace !== 'normal' ||
+        style.columnWidth !== 'auto' || !['auto', '1'].includes(style.columnCount) ||
+        style.display !== 'block' || style.webkitLineClamp !== 'none') return;
+    const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    const runs = [];
+    let text = '';
+    let budget = 80;
+    while (walker.nextNode()) {
+      if (--budget < 0) return;
+      const node = walker.currentNode;
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        if (node.matches('br, wbr, img, input, iframe') || !visible(node) ||
+            getComputedStyle(node).display !== 'inline') return;
+      } else {
+        if (text.length + node.length > 2400) return;
+        runs.push({ node, start: text.length });
+        text += node.data;
+      }
+    }
+    if (text.trim().length < 56) return;
+    const words = text.match(/\S+/gu);
+    if (words.length < 9 ||
+        !/[\p{L}\p{N}]/u.test(words.at(-1))) return;
+
+    // Measure two ranges, not every word. The entire last word must occupy a
+    // short row below all prior text, even when it spans multiple text nodes.
+    const end = text.trimEnd().length;
+    const start = end - words.at(-1).length;
+    const first = runs.findLast(run => run.start <= start);
+    const last = runs.findLast(run => run.start < end);
+    range.setStart(first.node, start - first.start);
+    range.setEnd(last.node, end - last.start);
+    const tail = range.getBoundingClientRect();
+    if (!tail.width || !tail.height || tail.width > p.getBoundingClientRect().width * 0.45) return;
+    range.setStart(p, 0);
+    range.setEnd(first.node, start - first.start);
+    const rects = range.getClientRects();
+    if (rects.length > 120) return;
+    let top = Infinity;
+    let bottom = -Infinity;
+    for (const rect of rects) {
+      if (!rect.width || !rect.height) continue;
+      const y = rect.top + rect.height / 2;
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
+    if (bottom - top > tail.height * 0.6 && bottom < tail.top) {
+      add(p, 'UI-006', 'One word sits alone on the final line. Review the wrap or try text-wrap: pretty.');
+    }
+  }
+
+  const root = scope === document ? document.body : scope;
+  if (!root) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  const checked = new Set();
+  const paragraphs = new Set();
+  let budget = 3600;
+  while (budget-- && checked.size < 360 && walker.nextNode()) {
+    const text = walker.currentNode;
+    if (text.nodeType !== Node.TEXT_NODE) continue;
+    const node = text.parentElement;
+    if (!node || checked.has(node) || !/[\p{L}\p{N}]/u.test(text.substringData(0, 512)) || !visible(node)) continue;
+    checked.add(node);
+    const size = parseFloat(getComputedStyle(node).fontSize);
+    if (size > 0 && size < 12) {
+      range.setStart(text, 0);
+      range.setEnd(text, Math.min(512, text.length));
+      const box = range.getBoundingClientRect();
+      const parent = node.getBoundingClientRect();
+      if (box.width > 1 && box.height > 1 && parent.width > 1 && parent.height > 1) {
+        add(node, 'UI-006', 'Small text (' + size + 'px). Review readability at this size.');
+      }
+    }
+    const p = node.closest('p');
+    if (p && root.contains(p) && paragraphs.size < 60 && !paragraphs.has(p)) {
+      paragraphs.add(p);
+      checkEnding(p);
+    }
+  }
+}

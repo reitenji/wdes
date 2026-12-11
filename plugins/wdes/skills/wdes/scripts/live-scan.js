@@ -1,4 +1,4 @@
-(element = null) => {
+(element = null, typography) => {
   const limit = 100;
   const excluded = '[data-wdes-live], [hidden], [inert], [aria-hidden="true" i]';
   const scope = element ?? document;
@@ -126,6 +126,49 @@
     inspect(node);
   }
   const result = { selector, width, height, findings };
-  if (element) result.styles = styleContext(element);
+  if (typography) {
+    result.advice = [];
+    typography(scope, (node, rule, message) => {
+      const target = selectorFor(node);
+      if (target && result.advice.length < 20) result.advice.push({ rule, selector: target, message });
+    });
+  }
+  if (element) {
+    result.styles = styleContext(element);
+    result.position = { left: Math.round(bounds.left), top: Math.round(bounds.top) };
+    const visibleWidth = Math.max(0, Math.min(bounds.right, viewport.clientWidth) - Math.max(0, bounds.left));
+    const visibleHeight = Math.max(0, Math.min(bounds.bottom, innerHeight) - Math.max(0, bounds.top));
+    result.inViewport = width && height && element.checkVisibility({ visibilityProperty: true, opacityProperty: true })
+      ? Math.round(100 * visibleWidth * visibleHeight / (bounds.width * bounds.height)) : 0;
+
+    // Count rendered line positions without retaining text. Skip complex containers
+    // where a single line count would be misleading or expensive to measure.
+    if (element.matches('h1,h2,h3,h4,h5,h6,p,li,blockquote,figcaption,button,label,span,a,[role=heading]') &&
+        getComputedStyle(element).writingMode === 'horizontal-tb') {
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      const rows = [];
+      const first = getComputedStyle(element, '::first-letter');
+      const dropCap = first.cssFloat !== 'none' || (first.initialLetter && first.initialLetter !== 'normal');
+      let count = 0;
+      while (walker.nextNode() && ++count <= 100) {
+        if (!walker.currentNode.textContent.trim()) continue;
+        range.selectNodeContents(walker.currentNode);
+        // A floating or sunken initial can sit between two text baselines.
+        if (!rows.length && dropCap) {
+          const text = walker.currentNode.textContent;
+          const start = text.search(/\S/u);
+          range.setStart(walker.currentNode, start + (text.codePointAt(start) > 65535 ? 2 : 1));
+        }
+        for (const box of range.getClientRects()) {
+          if (box.width && box.height) rows.push(box.top + box.height / 2);
+        }
+      }
+      if (count <= 100 && rows.length) {
+        rows.sort((a, b) => a - b);
+        result.lines = rows.filter((y, i) => !i || y - rows[i-1] > 3).length;
+      }
+    }
+  }
   return result;
 }

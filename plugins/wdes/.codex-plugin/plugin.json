@@ -1,6 +1,6 @@
 {
   "name": "wdes",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "description": "Evidence-based UI/UX engineering: inspect, design, implement, critique, audit and verify web interfaces without architectural drift.",
   "skills": "./skills/",
   "interface": {

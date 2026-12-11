@@ -380,10 +380,11 @@
     selection.title = result.selector || '';
     start.hidden = !!selected;
     const styles = result.styles || {};
-    get('#metrics').textContent = selected && styles['font-size'] ?
-      styles['font-size'] + ' · ' + (styles['font-weight'] || 'normal') : '';
+    const lines = result.lines ? result.lines + (result.lines === 1 ? ' line' : ' lines') : '';
+    get('#metrics').textContent = [styles['font-size'], styles['font-weight'], lines].filter(Boolean).join(' · ');
     get('[data-size]').textContent = result.width + ' × ' + result.height + ' px';
-    renderFindings(result.findings);
+    renderFindings([...result.findings, ...(result.advice || []).map(item =>
+      ({ ...item, rule: item.rule + ' · Suggestion' }))]);
     highlight();
     return result;
   }

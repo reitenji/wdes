@@ -53,20 +53,34 @@ function revision(path) {
   return { id: [stat.mtimeMs, stat.ctimeMs, stat.ino, stat.size].join('-'), size: stat.size };
 }
 
-// The two function expressions come from the binary. Pass all runtime data separately.
+// The function expressions come from the binary. Pass all runtime data separately.
 async function attach(page, config, selector) {
-  const tools = await page.evaluateHandle('({scan: ' + config.scan +
-    '\n, mount: ' + config.panel + '\n, options: ' + config.options + '\n})');
+  const tools = await page.evaluateHandle('({inspect: ' + config.scan + '\n, typography: ' +
+    config.typography + '\n, mount: ' + config.panel + '\n, options: ' + config.options + '\n})');
   try {
-    return await tools.evaluateHandle(({ scan, mount, options }, { selector, once, focus }) => {
+    return await tools.evaluateHandle(({ inspect, typography, mount, options }, { selector, once, focus, compare }) => {
+      const scan = node => inspect(node, typography);
       if (selector && document.querySelectorAll(selector).length !== 1) {
         throw Error('The CSS selector must match exactly one element.');
       }
-      if (once) return scan(selector ? document.querySelector(selector) : null);
+      if (once) {
+        const sample = scan(selector ? document.querySelector(selector) : null);
+        if (compare) {
+          const root = document.scrollingElement || document.documentElement;
+          sample.overflow = Math.max(0, root.scrollWidth - innerWidth);
+          sample.documentHeight = root.scrollHeight;
+          sample.documentWidth = root.scrollWidth;
+          if (selector) {
+            const page = scan(null);
+            sample.page = { findings: page.findings, advice: page.advice };
+          }
+        }
+        return sample;
+      }
       const events = [];
       const panel = mount({ scan, selector, options, focus, emit: event => events.push(event) });
       return { events, panel };
-    }, { selector, once: config.once, focus: config.focus });
+    }, { selector, once: config.once, focus: config.focus, compare: !!config.pages });
   } finally {
     await tools.dispose();
   }
@@ -87,9 +101,26 @@ async function inspect(page, config, emit) {
     }
   });
   page.on('domcontentloaded', () => generation++);
-  await page.goto(config.url, { waitUntil: 'load' });
+  const response = await page.goto(config.url, { waitUntil: 'load' });
+  if (response && !response.ok()) throw new Error('Page load failed (HTTP ' + response.status() + ').');
   if (!sameTarget(page.url(), original)) throw Error('The page left the local target.');
   if (config.once) {
+    await page.evaluate(async comparing => {
+      // Settle motion before measuring. Letting the screenshot finish animations
+      // later would capture a different layout from the reported geometry.
+      if (comparing) {
+        for (const animation of document.getAnimations()) {
+          if (Number.isFinite(animation.effect?.getComputedTiming().endTime) && animation.playbackRate) {
+            animation.finish();
+          } else {
+            animation.pause();
+            animation.currentTime = 0;
+          }
+        }
+      }
+      await document.fonts.ready;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }, !!config.pages);
     const result = await attach(page, config, config.selector);
     emit(await result.jsonValue());
     return;
@@ -137,6 +168,58 @@ async function inspect(page, config, emit) {
   }
 }
 
+// Each capture has its own context so storage, navigation and app state cannot
+// carry from one design or viewport to the next.
+async function compare(browser, config) {
+  const pages = [];
+  const images = [];
+  let bytes = 0;
+  let language;
+  for (const { label, url } of config.pages) {
+    const samples = [];
+    const frames = [];
+    for (const viewport of config.viewports) {
+      const page = await browser.newPage({ viewport, reducedMotion: 'reduce', deviceScaleFactor: 1 });
+      try {
+        let observation;
+        await inspect(page, { ...config, url }, data => { observation = data; });
+        language ??= await page.evaluate(() => /^tr(-|$)/i.test(document.documentElement.lang) ? 'tr' : 'en');
+        const { documentWidth, documentHeight } = observation;
+        if (documentWidth * documentHeight > 16000000 || Math.max(documentWidth, documentHeight) > 16384) {
+          throw Error('Page too large for a full screenshot. Use a smaller fixture.');
+        }
+        // Preserve a common scale even if one document overflows horizontally.
+        const png = await page.screenshot({
+          type: 'png', timeout: 12000, fullPage: true,
+          clip: { x: 0, y: 0, width: viewport.width, height: Math.max(viewport.height, documentHeight) },
+        });
+        bytes += png.length;
+        if (bytes > 48 * 1024 * 1024) throw Error('Report too large. Compare fewer viewports.');
+        frames.push('data:image/png;base64,' + png.toString('base64'));
+        samples.push({ viewport, ...observation });
+      } finally {
+        await page.close();
+      }
+    }
+    const transitions = [];
+    if (config.selector) for (const from of samples) {
+      const to = samples.find(s => s.viewport.width === from.viewport.width + 1 &&
+        s.viewport.height === from.viewport.height);
+      if (to && from.width > 0 && to.width <= from.width * .8) {
+        transitions.push({ rule: 'RWD-002', from: from.viewport, to: to.viewport,
+          before: from.width, after: to.width });
+      }
+    }
+    pages.push({ label, samples, transitions });
+    images.push(frames);
+  }
+  const summary = { pages, selector: config.selector, viewports: config.viewports, language };
+  const data = JSON.stringify({ ...summary, images }).replace(/</g, '\\u003c');
+  const html = config.template.replace('<!--WDES_DATA-->', () => data);
+  fs.writeFileSync(config.out, html, { flag: 'wx' });
+  console.log(JSON.stringify(summary));
+}
+
 async function main() {
   const config = JSON.parse(fs.readFileSync(0, 'utf8'));
   const { chromium } = require('playwright');
@@ -144,6 +227,7 @@ async function main() {
     headless: config.once, executablePath: process.env.WDES_CHROMIUM || undefined,
   });
   try {
+    if (config.pages) return await compare(browser, config);
     const page = await browser.newPage(config.once ? {} : { viewport: null });
     await inspect(page, config, event => console.log(JSON.stringify(event)));
   } finally {

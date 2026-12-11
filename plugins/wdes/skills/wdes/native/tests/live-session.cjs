@@ -13,6 +13,7 @@ async function run() {
   const config = {
     url: pathToFileURL(file).href, variants: file + '.json',
     scan: fs.readFileSync('../scripts/live-scan.js', 'utf8'),
+    typography: fs.readFileSync('../scripts/live-type.js', 'utf8'),
     panel: fs.readFileSync('../scripts/live-panel.js', 'utf8'),
     options: fs.readFileSync('../scripts/live-options.js', 'utf8'),
   };
