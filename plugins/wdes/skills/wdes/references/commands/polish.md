@@ -12,6 +12,8 @@ For full-page polish, run [Art direction](../workflows/DIRECTION.md) before the 
 
 ## Confirm the finish
 
+Compare at normal size and at a distance. In the working view look for a plausible wrong decision caused by an exception that visually resembles a normal state. In a poster or editorial view look for an arbitrary treatment in the headline. Try a relationship derived from the subject's geometry. Keep the change only if it strengthens recognition and reading.
+
 Use [matched page comparisons](../workflows/COMPARE.md) around the old and new breakpoints. Measure the prose width and first visible lines even when the page has no horizontal overflow. Check that a shorter opening still gives the headline and art their intended emphasis. Verify the effect of each style warning in context before changing anything. RWD-002, UI-006.
 
 Replay the main task by keyboard and pointer at narrow and wide widths. Inspect focus rings against clipped corners, hit areas, the longest translation and both ends of a scrolling list. Compare before and after at normal scale. Report concrete corrections and any shared-component risk outside the requested scope. A11Y-005, A11Y-007, UI-013, ENG-014.

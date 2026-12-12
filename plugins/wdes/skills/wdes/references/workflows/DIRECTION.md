@@ -24,6 +24,16 @@ Choose the right emphasis for the work.
 - **A working interface.** Put the strongest contrast on the values people compare or the state requiring attention. Test fixed digit widths, decimal or time alignment and the rhythm of repeated groups. Distinguish exceptions with a redundant cue. Keep identity in the functional structure, including the selected and empty states. Try the longest value beside the most urgent status.
 - **Other surfaces.** Derive the priority from the visitor's actual decision. Preserve conventions where people need speed. Let the subject shape the composition where recognition matters.
 
+## Challenge the strongest candidate
+
+Before committing to one version, inspect it without the rationale you used to create it. Try to find a plausible misreading and a visual detail that could belong to any unrelated project. Revise the composition to address those specific weaknesses. Compare again at both sizes. Keep an existing strength when the experiment adds noise.
+
+**On an expressive surface, design the relationship between lettering and subject.** Trace the dominant direction, contour, negative space or cadence in the image. Sketch how a word, initial or punctuation mark could answer that exact feature. Try a change of baseline, alignment, proportion or countershape that would make sense only alongside this art. Preserve the legibility of accents and numerals. Check whether a caption or secondary title has the same weight as the lead. Step down one of the competing voices. Remove any shadow, frame or texture that merely adds another outline. Use the boundary of the composition to connect the next section.
+
+**On an operational surface, force a decision under an exception.** Find an item whose current value, status or availability differs from the normal case. Read the row from the primary comparison column at a glance, then from the exception itself. If either path still invites a wrong decision, make the current value unmistakable, visually demote any superseded one and retain the explanation nearby. Preserve the accessible meaning. Avoid relying on color alone. Model the most important lookup as a recognizable, consistently placed typographic unit. Check repeated single digits, long names, missing values and changed states. One high-priority exception can matter more than the number of rows in view.
+
+**On every surface, inspect normal and quiet states.** Compare with and without focus, hover and long values. Check that only meaningful changes alter the primary hierarchy. Preserve focus indicators and test the settled state after interactions.
+
 ## Decide, combine and verify
 
 View the captures at normal size and then as thumbnails. Cover the brand name. Check whether the subject and intended character are still recognizable. Read one full paragraph or complete the real primary interaction. Prefer the version that keeps the defining relationship **and** improves the task. Fewer warnings, less scrolling and larger type are each insufficient on their own.

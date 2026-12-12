@@ -144,6 +144,7 @@ fn selected_line_profile_counts_visible_graphemes_and_uses_content_width() {
     let html = r#"<!doctype html><html lang="tr"><meta charset="utf-8">
       <style>h1{font:20px/32px monospace;width:10ch;padding:0 30px;border:2px solid}</style>
       <h1 id="heading">ab    <em>cd</em>      xy<br>İ<em>ğ</em> e&#x301;  👩🏽‍💻</h1>
+      <div style="transform:rotate(2deg)"><h2 id="poster" style="font:60px/1 monospace;transform:rotate(-8deg) skewX(-5deg)">LOUD<span>!</span><br>LIVE</h2></div>
       <p id="columns" style="columns:2">Private copy</p>
       <p id="long"></p><script>document.querySelector('#long').textContent='x'.repeat(2401)</script>
       </html>"#;
@@ -158,6 +159,9 @@ fn selected_line_profile_counts_visible_graphemes_and_uses_content_width() {
     let first = profile["widths"][0].as_f64().unwrap();
     assert!((first - content * 0.8).abs() <= 1.0);
     assert!(!sample.to_string().contains("👩🏽‍💻"));
+    let poster = live(dir.path(), "lines.html", Some("#poster"), true);
+    assert_eq!(poster["lines"], 2);
+    assert!(poster.get("lineProfile").is_none());
     for selector in ["#columns", "#long"] {
         let sample = live(dir.path(), "lines.html", Some(selector), true);
         assert!(sample["lines"].is_number());

@@ -222,6 +222,28 @@
       const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
       const range = document.createRange();
       const rows = [];
+      // Inline runs in a tilted headline share a baseline in local coordinates.
+      // For 2D transforms the center of a fragment's bounding box is still the
+      // transformed center. A common translation has no effect on row grouping.
+      let local;
+      for (let node = element; node; node = node.parentElement) {
+        const style = getComputedStyle(node);
+        if (style.transform === 'none' && style.rotate === 'none' && style.scale === 'none') continue;
+        let matrix = new DOMMatrix();
+        if (style.rotate !== 'none') {
+          if (!/^-?[\d.]+deg$/.test(style.rotate)) return result;
+          matrix.rotateSelf(parseFloat(style.rotate));
+        }
+        if (style.scale !== 'none') {
+          const [x, y = x, z] = style.scale.split(' ').map(Number);
+          if (z !== undefined) return result;
+          matrix.scaleSelf(x, y);
+        }
+        if (style.transform !== 'none') matrix.multiplySelf(new DOMMatrix(style.transform));
+        if (!matrix.is2D) return result;
+        local = (local || new DOMMatrix()).multiplySelf(matrix.inverse());
+        if (!Number.isFinite(local.d)) return result;
+      }
       const first = getComputedStyle(element, '::first-letter');
       const dropCap = first.cssFloat !== 'none' || (first.initialLetter && first.initialLetter !== 'normal');
       let initial;
@@ -234,14 +256,17 @@
           // Chromium gives a floated or sunken ::first-letter its own fragment,
           // including any combining marks and adjacent punctuation.
           if (dropCap && !initial) initial = box;
-          else rows.push(box.top + box.height / 2);
+          else {
+            const y = box.top + box.height / 2;
+            rows.push(local ? local.b * (box.left + box.width / 2) + local.d * y : y);
+          }
         }
       }
       if (count <= 100 && rows.length) {
         rows.sort((a, b) => a - b);
         const centers = rows.filter((y, i) => !i || y - rows[i-1] > 3);
         result.lines = centers.length;
-        const profile = lineProfile(centers, initial);
+        const profile = local ? null : lineProfile(centers, initial);
         if (profile) result.lineProfile = profile;
       }
     }
