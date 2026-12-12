@@ -199,3 +199,46 @@ fn previews_then_confirms_a_finalist_and_undo_preserves_user_changes() {
     run(dir, &["refine", "--page", "a.html", "--undo"], true);
     assert_eq!(fs::read_to_string(&file).unwrap(), HTML);
 }
+
+#[test]
+#[ignore = "needs Playwright with Chromium"]
+fn short_page_recovers_a_nearby_decision_without_losing_the_illustration() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let fixture = r#"<!doctype html><html lang="en"><head><meta charset="utf-8"><title>First edition</title>
+    <style>
+    body { margin:0; background:white; color:black; }
+    figure { margin:0; } svg { display:block; width:250px; height:220px; }
+    button { padding:1rem; } h1 { font-size:36px; }
+    @media (max-width: 450px) { main { margin-top:220px; } figure { margin-bottom:270px; } }
+    </style></head><body><main>
+    <figure><svg viewBox="0 0 250 220" role="img" aria-label="Cover"><circle cx="120" cy="104" r="80"/></svg></figure>
+    <section><h1>First edition</h1><p>Limited run, €45.</p><button data-task>Order</button></section>
+    </main></body></html>"#;
+    fs::write(dir.join("a.html"), fixture).unwrap();
+    let r = parsed(
+        dir,
+        &[
+            "refine",
+            "--page",
+            "a.html",
+            "--action",
+            "[data-task]",
+            "--out",
+            "proof",
+            "--apply",
+        ],
+    );
+    assert_eq!(r["directions"][0]["name"], "craft");
+    assert_eq!(r["applied"], true);
+    assert!(
+        r["attempts"][0]["checks"][2]["actionBelow"]
+            .as_u64()
+            .unwrap()
+            > 0
+    );
+    for view in r["selected"]["checks"].as_array().unwrap() {
+        assert_eq!(view["actionVisible"], 100);
+        assert_eq!(view["media"], 1);
+    }
+}
