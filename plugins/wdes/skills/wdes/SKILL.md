@@ -6,7 +6,7 @@ description: >-
 
 # WDES — Web Design Engineering Standard
 
-Plugin 3.4.0 uses core standard 1.0.0. Paths below are relative to this skill directory. Use the packaged references even when the target repository has no WDES files. Do not copy the entire rule catalog into a product repo by default.
+Plugin 3.5.0 uses core standard 1.0.0. Paths below are relative to this skill directory. Use the packaged references even when the target repository has no WDES files. Do not copy the entire rule catalog into a product repo by default.
 
 ## Choose a command
 

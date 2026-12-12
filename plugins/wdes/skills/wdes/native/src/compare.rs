@@ -23,6 +23,9 @@ pub struct Args {
     /// Measure auto, pretty and balance on the selection after each original capture.
     #[arg(long, requires = "selector")]
     wraps: bool,
+    /// Try 200% root text and increased text spacing separately after the original capture.
+    #[arg(long)]
+    text_stress: bool,
     /// Up to eight WIDTHxHEIGHT pairs in CSS pixels.
     #[arg(
         long,
@@ -99,6 +102,7 @@ pub fn run(args: Args) -> Result<()> {
         &args.project,
         json!({
             "pages":pages, "viewports":viewports, "selector":args.selector, "anchor":args.anchor, "wraps":args.wraps,
+            "textStress":args.text_stress,
             "once":true,"out":out,"template":include_str!("../../assets/comparison.html"),
         }),
     )

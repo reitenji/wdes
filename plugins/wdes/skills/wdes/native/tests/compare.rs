@@ -103,6 +103,92 @@ fn wrap_trials_preserve_the_baseline_and_skip_nowrap() {
 }
 
 #[test]
+#[ignore = "requires Chromium and Playwright"]
+fn text_stress_keeps_trials_separate_from_originals_and_wraps() {
+    let dir = project();
+    let source = r#"<!doctype html><meta charset=utf-8>
+<style>
+  body, p { margin:0 }
+  p { font:16px/20px monospace; white-space:nowrap; padding-top:1rem }
+  button { display:block; width:18rem; height:48px }
+</style>
+<p>abcdefghijklmnopqrstuvwxyz1234</p><button>Act</button>"#;
+    fs::write(dir.path().join("a.html"), source).unwrap();
+    fs::write(
+        dir.path().join("b.html"),
+        source
+            .replace("18rem", "8rem")
+            .replace("</style>", "p { overflow:hidden }</style>"),
+    )
+    .unwrap();
+    let output = compare(dir.path())
+        .args([
+            "--page",
+            "b.html",
+            "--selector",
+            "p",
+            "--anchor",
+            "button",
+            "--wraps",
+            "--text-stress",
+            "--viewports",
+            "320x700",
+        ])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let result: Value = serde_json::from_slice(&output.stdout).unwrap();
+    for i in 0..2 {
+        let original = &result["pages"][i]["samples"][0];
+        assert_eq!(original["overflow"], 0);
+        assert_eq!(original["anchor"]["top"], 36);
+        assert_eq!(original["wraps"][0]["skipped"], "nowrap");
+        let trials = &original["textStress"];
+        assert_eq!(trials["root200"]["rootFontSize"], "32px");
+        assert_eq!(trials["root200"]["selection"]["fontSize"], "16px");
+        assert_eq!(trials["root200"]["overflow"], if i == 0 { 256 } else { 0 });
+        assert_eq!(trials["root200"]["anchor"]["top"], 52);
+        assert_eq!(trials["spacing"]["rootFontSize"], "16px");
+        assert_eq!(trials["spacing"]["overflow"].as_u64().unwrap() > 0, i == 0);
+        assert_eq!(trials["spacing"]["selection"]["clipped"], i == 1);
+        assert_eq!(trials["spacing"]["anchor"]["top"], 72);
+        assert_eq!(trials["spacing"]["anchor"]["inViewport"], 100);
+    }
+    assert_eq!(
+        fs::read_to_string(dir.path().join("a.html")).unwrap(),
+        source
+    );
+    assert!(!String::from_utf8_lossy(&output.stdout).contains("abcdefghijklmnopqrstuvwxyz"));
+    let report = fs::read_to_string(dir.path().join("report.html")).unwrap();
+    assert_eq!(report.matches("data:image/png;base64,").count(), 2);
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
+fn text_stress_can_measure_pages_without_a_selector() {
+    let dir = project();
+    let output = compare(dir.path())
+        .args([
+            "--page",
+            "b.html",
+            "--text-stress",
+            "--viewports",
+            "320x700",
+        ])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let result: Value = serde_json::from_slice(&output.stdout).unwrap();
+    for page in result["pages"].as_array().unwrap() {
+        let trials = &page["samples"][0]["textStress"];
+        assert_eq!(trials["root200"]["rootFontSize"], "32px");
+        assert_eq!(trials["spacing"]["overflow"], 0);
+        assert!(trials["root200"].get("selection").is_none());
+        assert!(trials["spacing"].get("anchor").is_none());
+    }
+}
+
+#[test]
 fn rejects_duplicate_malformed_and_out_of_range_viewports() {
     let dir = project();
     for (sizes, message) in [
@@ -167,6 +253,7 @@ fn measures_each_page_and_reports_only_the_abrupt_change() {
             assert!(sample["findings"].is_array());
             assert!(sample["advice"].is_array());
             assert_eq!(sample["overflow"], 0);
+            assert!(sample.get("textStress").is_none());
         }
     }
     let changes = pages[0]["transitions"].as_array().unwrap();

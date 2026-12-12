@@ -218,6 +218,56 @@ async function measureWraps(page, config) {
   }
 }
 
+// Measure the same DOM twice without reloading or replaying app actions. Use a
+// temporary stylesheet in the top document, isolated from the original PNG.
+async function measureTextStress(page, config) {
+  const inspect = await page.evaluateHandle('(' + config.scan + '\n)');
+  try {
+    return await inspect.evaluate((scan, { selector, anchor }) => {
+      const root = document.documentElement;
+      const previous = document.adoptedStyleSheets.slice();
+      const sheet = new CSSStyleSheet();
+      const still = '* { transition: none !important }';
+      function describe(query) {
+        if (!query) return undefined;
+        const node = document.querySelector(query);
+        if (!node) return { visible: false };
+        const sample = scan(node);
+        const style = getComputedStyle(node);
+        const visible = !!(sample.width && sample.height &&
+          node.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
+        return {
+          visible, lines: sample.lines, top: sample.position.top, inViewport: sample.inViewport,
+          width: sample.width, height: sample.height, fontSize: style.fontSize,
+          lineHeight: style.lineHeight, letterSpacing: style.letterSpacing,
+          clipped: visible && (
+            (node.clientWidth > 0 && /^(hidden|clip)$/.test(style.overflowX) && node.scrollWidth > node.clientWidth) ||
+            (node.clientHeight > 0 && /^(hidden|clip)$/.test(style.overflowY) && node.scrollHeight > node.clientHeight)
+          ),
+        };
+      }
+      function trial(css) {
+        sheet.replaceSync(still + css);
+        const doc = document.scrollingElement || root;
+        return {
+          rootFontSize: getComputedStyle(root).fontSize, overflow: Math.max(0, doc.scrollWidth - innerWidth),
+          documentHeight: doc.scrollHeight, selection: describe(selector), anchor: describe(anchor),
+        };
+      }
+      try {
+        document.adoptedStyleSheets = [...previous, sheet];
+        const root200 = trial(':root { font-size: 200% !important }');
+        const spacing = trial('body, body * { letter-spacing: .12em !important; word-spacing: .16em !important; line-height: 1.5 !important } p { margin-block-end: 2em !important }');
+        return { root200, spacing };
+      } finally {
+        document.adoptedStyleSheets = previous;
+      }
+    }, { selector: config.selector, anchor: config.anchor });
+  } finally {
+    await inspect.dispose();
+  }
+}
+
 // Each capture has its own context so storage, navigation and app state cannot
 // carry from one design or viewport to the next.
 async function compare(browser, config) {
@@ -247,6 +297,7 @@ async function compare(browser, config) {
         if (bytes > 48 * 1024 * 1024) throw Error('Report too large. Compare fewer viewports.');
         frames.push('data:image/png;base64,' + png.toString('base64'));
         if (config.wraps) observation.wraps = await measureWraps(page, config);
+        if (config.textStress) observation.textStress = await measureTextStress(page, config);
         if (config.anchor) {
           const base = pages[0]?.samples[samples.length] ?? observation;
           const next = observation.anchor;

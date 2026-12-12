@@ -1,5 +1,11 @@
 # WDES plugin changelog
 
+## 3.5.0
+
+- Add `compare --text-stress` to measure document overflow after changing root font size and text spacing in two separate trials.
+- Report the actual size, line count, visible percentage and possible clipping of selected text and the next control. Keep the original screenshots unchanged.
+- Use these checks in the responsive layout and art direction workflows before accepting a composition.
+
 ## 3.4.0
 
 - Test phrase boundaries, related facts, figure alignment and small labels in the typography and page polish workflows. Keep the visual identity connected to the subject and the task.
