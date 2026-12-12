@@ -42,6 +42,14 @@ Choose the right emphasis for the work.
 
 **Test identity independently of line length.** For a single object, compare two settings of the same short name in the same space. Try a plain name and a second setting that echoes a distinctive detail of the object or wordmark through one meaningful word. Check the drawing, name and caption as a group. Put related attributes together along an edge of the artwork if that closes a gap in the reading order. Remove isolated decoration that contributes little. Give the purchase or selection controls a common alignment. Try a full-width choice when an inline label crowds the value.
 
+## Test a product or local service
+
+Read the task as a shopper or visitor. Name the fact that determines whether the offer works for them, such as the available time, total cost, portion size or pickup location. Find it at actual phone size before reading the headline. If it takes a search, give that fact optical priority and put it in the same reading group as its unit, relevant condition and action. Retain a quiet route through the alternatives. For sequential instructions, keep each number beside its step and preserve the sequence on mobile.
+
+Render one alternative with the decision group on a contrasting surface and one with a continuous background and a strong typographic axis. Compare both with the illustration visible. Cover the illustration and the brand name. Check whether an existing material, gesture or shape still gives the page an identity at this size. A useful echo might be the shape of a list marker or the spacing of a rule. Use a single restrained motif. Avoid inventing product features, brand claims or controls. Keep the subject large enough to inspect and its details legible.
+
+At the narrowest size, verify that the chosen option and the price or condition still read as one decision. Check selected, unavailable and reset states where they exist. Keep required information above a commitment even when that puts the control below the fold.
+
 ## Challenge the strongest candidate
 
 Before committing to one version, inspect it without the rationale you used to create it. Try to find a plausible misreading and a visual detail that could belong to any unrelated project. Revise the composition to address those specific weaknesses. Compare again at both sizes. Keep an existing strength when the experiment adds noise.
