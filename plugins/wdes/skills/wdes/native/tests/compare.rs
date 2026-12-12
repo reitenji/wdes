@@ -43,6 +43,12 @@ fn validates_pages_and_labels_before_launch() {
     reject(root, &[], "--page");
     reject(root, &["--page", "https://example.org/"], "local");
     reject(root, &["--page", "b.html", "--label", "First"], "--label");
+    reject(root, &["--page", "b.html", "--anchor", "p"], "--selector");
+    reject(
+        root,
+        &["--page", "b.html", "--selector", "h1", "--anchor", " "],
+        "anchor selector",
+    );
     reject(root, &["--page", "b.html"].repeat(4), "--page");
     assert!(!root.join("report.html").exists());
 }
@@ -165,4 +171,72 @@ fn missing_selector_on_second_page_leaves_no_partial_report() {
     assert_eq!(output.status.code(), Some(2), "{output:?}");
     assert!(output.stdout.is_empty());
     assert!(!dir.path().join("report.html").exists());
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
+fn composition_keeps_heading_and_next_action_in_the_same_capture() {
+    let dir = project();
+    for (name, heading, extra) in [
+        ("a.html", "First<br>word", ""),
+        ("b.html", "First word", ""),
+        ("c.html", "First word", "hidden"),
+    ] {
+        let fixture = format!(
+            r#"<!doctype html><style>body,h1{{margin:0}}h1{{font:20px/32px monospace}}</style>
+            <h1>{heading}</h1><button {extra}>Private action</button>"#
+        );
+        fs::write(dir.path().join(name), fixture).unwrap();
+    }
+    let report = dir.path().join("report.html");
+    for bad in ["h1", ".absent", "body, button"] {
+        let output = compare(dir.path())
+            .args([
+                "--page",
+                "b.html",
+                "--selector",
+                "h1",
+                "--anchor",
+                bad,
+                "--viewports",
+                "390x844",
+            ])
+            .output()
+            .unwrap();
+        assert!(!output.status.success());
+        assert!(!report.exists());
+    }
+    let output = compare(dir.path())
+        .args([
+            "--page",
+            "b.html",
+            "--page",
+            "c.html",
+            "--selector",
+            "h1",
+            "--anchor",
+            "button",
+            "--viewports",
+            "390x844",
+        ])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let result: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let pages = &result["pages"];
+    assert_eq!(result["anchor"], "button");
+    assert_eq!(
+        pages[0]["samples"][0]["lineProfile"]["characters"],
+        json!([5, 4])
+    );
+    assert_eq!(
+        pages[0]["samples"][0]["change"],
+        json!({"lines":0,"anchorTop":0})
+    );
+    let next = &pages[1]["samples"][0];
+    assert_eq!(next["change"], json!({"lines":-1,"anchorTop":-32}));
+    assert_eq!(next["anchor"]["inViewport"], 100);
+    assert_eq!(pages[2]["samples"][0]["anchor"]["visible"], false);
+    assert!(pages[2]["samples"][0]["change"]["anchorTop"].is_null());
+    assert!(!result.to_string().contains("Private action"));
 }

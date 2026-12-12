@@ -8,7 +8,21 @@ Bir öğe seç, aynı sayfa üzerinde tasarım seçeneklerini karşılaştır ve
 
 ![WDES Live ile Dizgi dergisinin başlığı için Compact, Editorial ve Display seçeneklerinin karşılaştırılması](docs/wdes-live.png)
 
-*WDES 3.2 · Türkçe dergi örneği · Editorial seçeneğinin gerçek tarayıcı görüntüsü*
+*WDES 3.3 · Türkçe dergi örneği · Editorial seçeneği ve iki satırın ölçüleri*
+
+## Tasarım kararlarını WDES'e bırak
+
+Codex’te sayfayı ve amacı belirt.
+
+```text
+$wdes polish index.html
+Sayfanın görsel kimliğini güçlendir. Metinleri, çizimleri ve işlevleri koru.
+Mobil ve masaüstü düzenini iyileştir, sonucu tarayıcıda doğrula.
+```
+
+WDES önce sayfaya karakterini veren ilişkiyi bulur. Bir dergide başlığın iki satırı arasındaki vurgu, sefer panosunda ise saatlerin hizası önemli olabilir. İki düzeni gerçek içerikle dener. Biri kimliği daha iyi koruyor, diğeri kullanımı kolaylaştırıyorsa güçlü yanlarını üçüncü bir düzende birleştirir. Düzenleme istediğinde seçtiği çözümü kaynağa uygular ve tekrar kontrol eder.
+
+Bu [tasarım akışını](plugins/wdes/skills/wdes/references/workflows/DIRECTION.md) Codex yürütür. Tek başına çalışan komut satırı aracı önizleme, ölçüm ve karşılaştırma sağlar.
 
 ## Kurulum
 
@@ -71,6 +85,8 @@ wdes-native live --project . --url index.html --once
 
 Canlı panel olası erişilebilir ad, hedef boyutu, alternatif metin ve yatay taşma sorunlarını gösterir. 12 pikselin altındaki metinleri ve tek sözcükle biten kısa son satırları ayrıca incelemeni önerir. `--once` çıktısında bu öneriler `advice` alanındadır. Kapsamlı inceleme için [denetim](#denetim) çalıştır.
 
+**Line widths** ile seçtiğin metnin satırlarını karşılaştır. WDES her satırın kaç karakterden oluştuğunu, genişliğini ve metin alanının yüzde kaçını doldurduğunu gösterir. Büyük başlangıç harfleri ve CSS ile eklenen içerik ölçüme dahil olmayabilir. Karmaşık veya uzun metinlerde ayrıntılı ölçüm atlanır.
+
 ## Karşılaştırma
 
 Codex’te `$wdes compare once.html sonra.html` yaz. Aynı sayfanın iki sürümüne yan yana bakabilir veya sürgüyü hareket ettirerek aralarındaki farkları görebilirsin. Ekran boyutunu değiştirdiğinde iki taraf da aynı ölçüye geçer.
@@ -82,6 +98,12 @@ wdes-native compare --page once.html --page sonra.html --label Önce --label Son
 ```
 
 Dizgi örneğinde ekran 940 pikselden 941 piksele çıkınca ilk paragrafın genişliği 400 pikselden 274 piksele düşüyordu. Yatay taşma olmadığı için bunu yalnızca taşma kontrolüyle yakalamak mümkün değildi. Yeni düzen bu iki genişlikte 408 ve 409 piksel ölçüldü.
+
+Başlıkla birlikte sonraki önemli öğeyi de izlemek için `--anchor` ekle. Örneğin bir etkinlik sayfasında başlığın satır sayısı ve bilet düğmesinin üst konumu ilk sayfaya göre karşılaştırılır. İki seçicinin de her sürümde farklı birer öğeyi bulması gerekir.
+
+```sh
+wdes-native compare --page once.html --page sonra.html --selector h1 --anchor "#bilet" --out afis.html
+```
 
 [Karşılaştırma kılavuzu](plugins/wdes/skills/wdes/references/workflows/COMPARE.md) 2–4 yerel sayfa ve en fazla 8 ekran boyutu destekleyen komutu açıklar. Çevrimdışı HTML raporu tüm sayfanın görüntüsünü içerir. Paylaşmadan önce kişisel verileri kontrol et. Her çalıştırmada yeni bir dosya adı kullan.
 

@@ -14,7 +14,7 @@
 
 Find one strong existing product pattern. Decide where its conventions help and where this task needs a different emphasis. Compare two genuinely different arrangements with the same data, such as a map beside dispatch assignments versus a list with a map on selection. Prefer the arrangement that keeps the critical comparison visible under the hardest realistic condition. Keep approved product decisions intact. GOV-002, GOV-007, UI-001.
 
-For a reading surface, view the cover first and then read through the opening paragraph. A two-line title can create a deliberate pause beside an illustration. A compact title can bring several lines of prose onto the first mobile screen. Compare the title's visual weight, the artwork's scale and the distance to the opening line. Describe the tradeoff in terms of the publication's purpose. A shorter page or fewer style warnings cannot settle that choice.
+For identity and page-level polish use the [art direction workflow](DIRECTION.md). Protect deliberate line breaks, scale relationships, imagery and material cues appropriate to this surface. Improve access to the next action around them. If one version has the right character and another has the better reading order, compose and inspect a third version before deciding.
 
 Use a focused guide for the unresolved detail. In a live preview compare one reversible styling decision on one element. Structural changes belong in an authorized implementation. Ask a targeted question only when missing information would change the outcome materially and available evidence cannot resolve it.
 

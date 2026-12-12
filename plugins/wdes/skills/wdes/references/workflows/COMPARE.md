@@ -13,12 +13,17 @@ wdes-native compare --project . --page before.html --page after.html --label Bef
 - Supply 2–4 trusted local pages as static files or loopback URLs. Omit labels or give one per page in the same order. Each capture opens in a fresh browser context. Page scripts can still contact backends. Use test data.
 - Capture in Chromium with reduced motion. Finite animations finish before measurement. The report captures the viewport width down the full page. Check horizontal overflow separately in the reported metrics. For asynchronous content, make sure the same data is present in every image.
 - The selector is optional. If supplied, it must match exactly one element on each page. Use a paragraph for line measurements and a heading for title wraps.
+- To check a composition, put the baseline first. Supply both `--selector h1` and `--anchor ".story p:first-of-type"` with unique, distinct targets on each page. Adjust selectors to the markup, for instance `--anchor ".story > div:first-child > p:first-child"` for a two-column article. Use the key control for an interactive task. Pick an element that remains present in every state.
 - Supply 1–8 unique viewports. Both dimensions must be 240–2560 CSS pixels.
 - Choose a new output file. The standalone HTML report embeds full-page screenshots, including potentially sensitive content below the fold. Keep it local and review it before sharing.
 
 Read the JSON on standard output alongside the report. Check dimensions, measured line positions, computed styles, overflow and findings. Treat separate typography advice as a prompt to inspect the rendered text. A warning alone gives no reason to remove a deliberate style.
 
 ## Interpret the change
+
+Compare the lead and the next useful element together. Each sample with an anchor includes `change.lines` for the main selection and `change.anchorTop` in pixels against the first page at this width. Negative means fewer lines or an earlier start. Hidden anchors have no position delta. Inspect `anchor.inViewport` for the approximate percentage of its box inside the viewport. Occluding overlays require a visual check.
+
+For short, horizontal DOM text, `lineProfile` reports visible character counts, measured widths and fill percentages per line. Generated content and floated initials can differ from the visible title. Inspect the image. If the improved reading position comes at the cost of an intentional title shape, follow [Art direction](DIRECTION.md) to combine the better features and render again.
 
 At equal heights, RWD-002 warns when the measured width falls by at least 20% as the viewport widens by one pixel. In one magazine article, neither version overflowed horizontally. The opening paragraph still revealed a problem.
 

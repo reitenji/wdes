@@ -73,6 +73,12 @@
       #count:before { content:""; width:7px; height:7px; border-radius:50%; background:#70deb0 }
       #count.flag:before { background:#f5ba6c }
       #metrics { color:#cacdd9; font-variant-numeric:tabular-nums; margin-left:auto }
+      #profile { color:var(--quiet); font-size:12px; font-variant-numeric:tabular-nums; padding-bottom:10px }
+      #profile summary { color:var(--blue); cursor:pointer; line-height:24px }
+      #profile summary:focus-visible { outline:2px solid var(--blue); outline-offset:2px }
+      #profile ol { margin:5px 0 0; padding:0 4px 0 0; list-style:none; max-height:130px; overflow:auto }
+      #profile li { display:grid; grid-template-columns:1.7em 1fr auto; align-items:center; gap:7px; line-height:22px }
+      #profile i { display:block; height:5px; border-radius:1px; background:var(--blue) }
       [data-findings] { max-height:min(26vh,224px); overflow:auto; scrollbar-width:thin }
       [data-findings] button { display:block; width:100%; text-align:left; font-weight:400;
         border-radius:0; border-top:1px solid var(--line); padding:10px 2px }
@@ -117,7 +123,10 @@
             <button id="choose" disabled><svg viewBox="0 0 20 20"><path d="M3 10l4 4L17 4"/></svg>Choose</button>
           </div>
         </div>
-        <div class="issues"><div class="summary"><strong id="count"></strong><span id="metrics"></span></div><div data-findings></div></div>
+        <div class="issues"><div class="summary"><strong id="count"></strong><span id="metrics"></span></div>
+          <details id="profile" hidden><summary>Line widths</summary><ol></ol></details>
+          <div data-findings></div>
+        </div>
         <div role="status"></div>
       </div>
     </section>`;
@@ -382,6 +391,17 @@
     const styles = result.styles || {};
     const lines = result.lines ? result.lines + (result.lines === 1 ? ' line' : ' lines') : '';
     get('#metrics').textContent = [styles['font-size'], styles['font-weight'], lines].filter(Boolean).join(' · ');
+    const profile = result.lineProfile;
+    get('#profile').hidden = !profile;
+    const rows = get('#profile ol');
+    rows.replaceChildren();
+    profile?.characters.forEach((characters, index) => {
+      const row = document.createElement('li');
+      const bar = document.createElement('i');
+      bar.style.width = Math.min(100, profile.fill[index]) + '%';
+      row.append(String(index + 1), bar, characters + ' chars · ' + profile.widths[index] + ' px · ' + profile.fill[index] + '%');
+      rows.append(row);
+    });
     get('[data-size]').textContent = result.width + ' × ' + result.height + ' px';
     renderFindings([...result.findings, ...(result.advice || []).map(item =>
       ({ ...item, rule: item.rule + ' · Suggestion' }))]);

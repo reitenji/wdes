@@ -18,6 +18,8 @@ Read stdout as one JSON object per line. The first `ready` line names the sessio
 
 ## Inspect and compare
 
+In 3.3, expand **Line widths** on a text selection to inspect the measured length of each row. The JSON `lineProfile` contains arrays of visible grapheme counts, widths in CSS pixels and percentages of content width. No text strings are included in the profile. The browser measures DOM text ranges. Generated punctuation, initials and font fallback may make the result differ from the visible shape. The profile is optional. Complex layouts, more than 80 lines, over 100 descendant nodes or more than 2400 UTF-16 units can skip it. For composition changes, [measure the next task as well](COMPARE.md).
+
 In 3.2, the panel and `--once` separate review suggestions (`advice`) from structural observations (`findings`). Check small text under 12 CSS pixels at its intended viewing size. Look at the surrounding lines before changing a paragraph with a one-word ending. Line counts are estimates. The quick scan samples up to 60 paragraphs and skips complex wraps. Use [compare](COMPARE.md) for matched screenshots across multiple pages and widths.
 
 - **Pick** highlights an element and captures the selection. **Page** returns to the full page. **Rescan** refreshes the panel. The panel tracks DOM updates and viewport changes. A saved HTML fixture reloads automatically. For linked stylesheets use a dev server with hot reload or refresh the tab.
