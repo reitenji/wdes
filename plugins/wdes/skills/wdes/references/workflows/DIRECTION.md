@@ -14,6 +14,10 @@ Write a short working constraint before exploring, for example “Keep the chang
 
 ## Run the reading test
 
+Trace the decision in DOM order before optimizing the first screen. List what a person must know before acting. Read up to the button and stop. If a price, selected option, consequence or instruction needed to confirm the action comes later, restore that information before the action in the visual and keyboard sequence. An opening action such as “Show details” can precede the details. An acknowledgement such as “I understand” follows the content it confirms. A visible button still fails this test if reaching it skips essential facts.
+
+When a diagram changes scale, read its smallest useful label at the rendered size, especially as a tablet switches to columns. For SVG text, multiply the computed font size by the length of the vertical basis vector from `getScreenCTM()` using `Math.hypot(matrix.c, matrix.d)`. Also inspect paths and raster labels visually. Give the drawing more space or stack the columns when numbers become hard to read. A preserved SVG file alone says nothing about the displayed label size.
+
 Read the lead aloud and mark the smallest units of meaning. Include the short supporting line people actually need to act. Examples include a name with a qualifier, a determiner with its noun, a number with its unit and a label with its value. Mark where a pause would change the meaning. Check where the last words land at real phone and desktop widths.
 
 - **Test the plain reading first.** In a temporary view remove discretionary breaks, isolated accents and forced casing. Give a short name enough room to read in one breath. Try a wider text column or a modestly smaller display size before allowing it to fragment. Keep the stronger typographic contrast where the language or an existing editorial treatment calls for it.
