@@ -16,6 +16,8 @@ For full-page polish, run [Art direction](../workflows/DIRECTION.md) before the 
 
 ## Confirm the finish
 
+At the narrowest supported size, record the button rectangle before activation and after the longest selected label appears. If it moves, check the adjacent controls and the return action. Reserve enough room for the longer label while allowing text to wrap at increased font sizes. Recheck the reading sequence for confirmations and inspect diagram labels at the actual tablet breakpoint.
+
 Compare at normal size and at a distance. In the working view look for a plausible wrong decision caused by an exception that visually resembles a normal state. In a poster or editorial view look for an arbitrary treatment in the headline. Try a relationship derived from the subject's geometry. Keep the change only if it strengthens recognition and reading.
 
 Use [matched page comparisons](../workflows/COMPARE.md) around the old and new breakpoints. Measure the prose width and first visible lines even when the page has no horizontal overflow. Check that a shorter opening still gives the headline and art their intended emphasis. Verify the effect of each style warning in context before changing anything. RWD-002, UI-006.
