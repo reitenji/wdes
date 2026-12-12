@@ -6,7 +6,7 @@ description: >-
 
 # WDES — Web Design Engineering Standard
 
-Plugin 3.5.0 uses core standard 1.0.0. Paths below are relative to this skill directory. Use the packaged references even when the target repository has no WDES files. Do not copy the entire rule catalog into a product repo by default.
+Plugin 4.0.0 uses core standard 1.0.0. Paths below are relative to this skill directory. Use the packaged references even when the target repository has no WDES files. Do not copy the entire rule catalog into a product repo by default.
 
 ## Choose a command
 
@@ -52,7 +52,14 @@ Examples include `$wdes typeset ArticleHeader`, `$wdes critique layout checkout`
 | `plan` | Define task hierarchy, design direction, reusable patterns and a scoped implementation plan. |
 | `build` | Implement authorized UI with existing conventions and quality gates. |
 | `critique` | Evaluate rendered visual/interaction design, including generic or repetitive AI-generated patterns; no edits by default. |
-| `live` | Inspect a local page, select an element and compare temporary style alternatives in the browser. |
+| `live` | [Inspect a local page](references/workflows/LIVE.md), compare temporary styles, or explicitly review and apply a local HTML edit. |
+| `refine` | [Try and combine designs](references/workflows/REFINE.md), compare screenshots blind, verify and optionally apply or undo. |
+| `identity` | [Rank directions](references/workflows/REFINE.md) using the audience, sector and project preferences. |
+| `preferences` | [Read or explicitly save project choices](references/workflows/MEMORY.md). |
+| `motion` | [Generate motion CSS](references/workflows/REFINE.md#motion) for feedback, loading and reduced motion. |
+| `journey` | [Simulate a user task](references/workflows/JOURNEY.md) on a disposable local fixture and verify the result. |
+| `consistency` | [Compare components across pages](references/workflows/CONSISTENCY.md), including focus and hover states. |
+| `visual` | [Compare a Figma frame, PNG or local page](references/workflows/VISUAL.md) with a rendered screen. |
 | `generate` | Start [Live](references/workflows/LIVE.md) with the named element preselected. Create two or three project-specific options for direct comparison. |
 | `compare` | [Compare local variants](references/workflows/COMPARE.md) at identical widths. Inspect the visual tradeoffs and give the user the offline report. |
 | `audit` | Evidence-backed WDES rule findings and gate statuses; no edits by default. |
@@ -62,7 +69,7 @@ Examples include `$wdes typeset ArticleHeader`, `$wdes critique layout checkout`
 
 ## Run an audit or verify a UI-only change
 
-1. Identify the actual interaction to preserve (for example, submitting the existing settings form with Enter). Inspect a comparable production screen and confirm its component API and data contract. Use `wdes-native inventory <project>`. Check `wdes-native --version` for the matching 3.x CLI. If it is unavailable, the packaged source can be built with `cargo install --locked --path <skill-dir>/native` when installation is authorized. Read the relevant files.
+1. Identify the actual interaction to preserve (for example, submitting the existing settings form with Enter). Inspect a comparable production screen and confirm its component API and data contract. Use `wdes-native inventory <project>`. Check `wdes-native --version` for the matching 4.x CLI. If it is unavailable, the packaged source can be built with `cargo install --locked --path <skill-dir>/native` when installation is authorized. Read the relevant files.
 2. Look for a project-approved `.wdes/policy.json`. Read the scope, files, routes, commands, and exclusions before running it. When no project policy exists, describe the smallest useful checks and use an ephemeral policy outside the product tree if the scope is clear. Keep product-owned policy decisions explicit.
 3. Run `wdes-native audit --project <project> --policy <policy.json> --out <new-evidence-dir>`. Use an output directory outside the checkout. Add `--run-commands` only for reviewed project commands within the requested task. Use local test fixtures or an authorized test server for interactive checks.
 4. Report the decision, one row per applicable gate, the impact of each confirmed defect, and missing evidence. Include the evidence location. Use `--baseline <previous-bundle>` for like-for-like comparisons. Read `references/workflows/ENGINE.md` for policy examples, command status, adapters and evidence. Handle rule lookup and design critique directly; a full engine run is optional for these modes.

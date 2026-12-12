@@ -1,3 +1,4 @@
 .DS_Store
 .env
+.wdes/preferences.json
 /plugins/wdes/skills/wdes/native/target/

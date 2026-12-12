@@ -1,5 +1,7 @@
 # Motion, feedback and reduced motion
 
+For reusable CSS with loading, entry and feedback states see [Motion](../workflows/REFINE.md#motion).
+
 Name the event and what users might lose track of, such as the destination of a moved row or the source of an opening panel. Capture the start and end states. If the change is already clear, keep it immediate and inspect the feedback with `clarify`. UI-012.
 
 ## Choreograph one transition

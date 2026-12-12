@@ -58,7 +58,7 @@ async function attach(page, config, selector) {
   const tools = await page.evaluateHandle('({inspect: ' + config.scan + '\n, typography: ' +
     config.typography + '\n, mount: ' + config.panel + '\n, options: ' + config.options + '\n})');
   try {
-    return await tools.evaluateHandle(({ inspect, typography, mount, options }, { selector, once, focus, compare, anchor }) => {
+    return await tools.evaluateHandle(({ inspect, typography, mount, options }, { selector, once, focus, compare, anchor, editing, preferences }) => {
       const scan = node => inspect(node, typography);
       if (selector && document.querySelectorAll(selector).length !== 1) {
         throw Error('The CSS selector must match exactly one element.');
@@ -93,18 +93,26 @@ async function attach(page, config, selector) {
         return sample;
       }
       const events = [];
-      const panel = mount({ scan, selector, options, focus, emit: event => events.push(event) });
+      const panel = mount({ scan, selector, options, focus, editing, preferences, emit: event => events.push(event) });
       return { events, panel };
-    }, { selector, once: config.once, focus: config.focus, compare: !!config.pages, anchor: config.anchor });
+    }, { selector, once: config.once, focus: config.focus, compare: !!config.pages, anchor: config.anchor,
+      editing: !!config.writeFile, preferences: config.preferences });
   } finally {
     await tools.dispose();
   }
+}
+
+function editorFor(config) {
+  // The native runner embeds both scripts. Tests load the same modules directly.
+  const make = typeof createLiveEditor === 'function' ? createLiveEditor : require('./live-write.cjs');
+  return make(config, parseVariants);
 }
 
 async function inspect(page, config, emit) {
   const original = new URL(config.url);
   const file = original.protocol === 'file:' ? fileURLToPath(original) : null;
   let stamp = file && revision(file)?.id;
+  const editor = config.writeFile && editorFor(config);
   let loaded = null;
   let handle;
   let initial = true;
@@ -145,6 +153,7 @@ async function inspect(page, config, emit) {
       if (file) {
         const current = revision(file)?.id;
         if (current && current !== stamp) {
+          editor?.capture();
           stamp = current;
           await page.reload({ waitUntil: 'load' });
         }
@@ -157,7 +166,20 @@ async function inspect(page, config, emit) {
         if (initial) emit({ event: 'ready', variants: config.variants });
         initial = false;
       }
-      for (const event of await handle.evaluate(state => state.events.splice(0))) emit(event);
+      for (const event of await handle.evaluate(state => state.events.splice(0))) {
+        emit(event);
+        if (editor && (event.event === 'choice' || event.event === 'undo')) {
+          const result = await editor.review(page, event);
+          emit(result);
+          if (result.event === 'applied' || result.event === 'undone') {
+            stamp = null;
+          } else {
+            await handle.evaluate(({ panel }, args) => panel.reviewed(...args),
+              [result.message, config.preferences]);
+          }
+          break;
+        }
+      }
       const next = revision(config.variants);
       if (next && next.id !== loaded) {
         loaded = next.id;
@@ -332,6 +354,10 @@ async function compare(browser, config) {
 
 async function main() {
   const config = JSON.parse(fs.readFileSync(0, 'utf8'));
+  if (config.undo) {
+    console.log(JSON.stringify(editorFor(config).undo()));
+    return;
+  }
   const { chromium } = require('playwright');
   const browser = await chromium.launch({
     headless: config.once, executablePath: process.env.WDES_CHROMIUM || undefined,

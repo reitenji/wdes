@@ -1,0 +1,70 @@
+name: Visual review
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+permissions:
+  contents: read
+jobs:
+  review:
+    name: Visual review
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Check out the PR base
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: original
+          persist-credentials: false
+      - name: Check out the exact proposed revision
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: candidate
+          persist-credentials: false
+      - name: Prepare isolated rendering dependencies
+        run: |
+          npm install --prefix "$RUNNER_TEMP/render" --no-audit --no-fund --ignore-scripts playwright@1.56.0
+          cargo build --locked --release --manifest-path candidate/plugins/wdes/skills/wdes/native/Cargo.toml --target-dir "$RUNNER_TEMP/native"
+      - name: Compare both revisions at phone and desktop sizes
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/render/node_modules"
+          export WDES_CHROMIUM="$(command -v google-chrome)"
+          test -x "$WDES_CHROMIUM"
+          mkdir "$RUNNER_TEMP/visual"
+          for viewport in 390x844 1280x800; do
+            for entry in demo settings; do
+              case "$entry" in
+                demo) page='plugins/wdes/skills/wdes/assets/live.html' ;;
+                settings) page='benchmarks/fixture/settings.html' ;;
+              esac
+              "$RUNNER_TEMP/native/release/wdes-native" visual \
+                --reference "original/$page" --page "candidate/$page" \
+                --viewport "$viewport" --tolerance 1 --out "$RUNNER_TEMP/visual/$entry-$viewport"
+            done
+          done
+      - name: Summarize pixel counts
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const rows = ['## Visual review', '', '| Example | Viewport | Pixels changed | Share |',
+            '|---|---|---:|---:|'];
+          for (const viewport of ['390x844', '1280x800']) {
+            for (const entry of ['demo', 'settings']) {
+              const path = process.env.RUNNER_TEMP + '/visual/' + entry + '-' + viewport + '/result.json';
+              const {changedPixels, changedPercent} = JSON.parse(fs.readFileSync(path, 'utf8'));
+              if (!Number.isSafeInteger(changedPixels) || !Number.isFinite(changedPercent)) throw Error('Missing measurement');
+              rows.push('| ' + entry + ' | ' + viewport + ' | ' + changedPixels + ' | ' + changedPercent.toFixed(5) + '% |');
+            }
+          }
+          rows.push('', 'RGB channel tolerance is 1 of 255. Download the visual-review artifact and open each index.html to inspect the changes.', '');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, rows.join('\n'));
+          NODE
+      - name: Upload rendered comparisons
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: visual-review
+          path: ${{ runner.temp }}/visual/
+          if-no-files-found: error
+          retention-days: 14
