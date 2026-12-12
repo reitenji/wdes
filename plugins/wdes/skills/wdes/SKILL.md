@@ -6,7 +6,7 @@ description: >-
 
 # WDES — Web Design Engineering Standard
 
-Plugin 4.0.1 uses core standard 1.0.0. Paths below are relative to this skill directory. Use the packaged references even when the target repository has no WDES files. Do not copy the entire rule catalog into a product repo by default.
+Plugin 4.1.0 uses core standard 1.0.0. Paths below are relative to this skill directory. Use the packaged references even when the target repository has no WDES files. Do not copy the entire rule catalog into a product repo by default.
 
 ## Choose a command
 
@@ -61,7 +61,8 @@ Examples include `$wdes typeset ArticleHeader`, `$wdes critique layout checkout`
 | `consistency` | [Compare components across pages](references/workflows/CONSISTENCY.md), including focus and hover states. |
 | `visual` | [Compare a Figma frame, PNG or local page](references/workflows/VISUAL.md) with a rendered screen. |
 | `generate` | Start [Live](references/workflows/LIVE.md) with the named element preselected. Create two or three project-specific options for direct comparison. |
-| `compare` | [Compare local variants](references/workflows/COMPARE.md) at identical widths. Inspect the visual tradeoffs and give the user the offline report. |
+| `compare` | [Compare local variants](references/workflows/COMPARE.md) at identical widths. For a blind review use two pages and `--blind`. |
+| `feedback` | [Review blind preferences](references/workflows/FEEDBACK.md), keep later judgments separate and test a design hypothesis. |
 | `audit` | Evidence-backed WDES rule findings and gate statuses; no edits by default. |
 | `fix` | Correct authorized findings in priority order with minimal changes. |
 | `verify` | Review diff, test affected states and report gate outcomes and limitations. |

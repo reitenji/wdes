@@ -50,6 +50,15 @@ Render one alternative with the decision group on a contrasting surface and one 
 
 At the narrowest size, verify that the chosen option and the price or condition still read as one decision. Check selected, unavailable and reset states where they exist. Keep required information above a commitment even when that puts the control below the fold.
 
+## Test what belongs together
+
+- **A service in progress.** Pair the current state with the next time or step. Try a version where the timeline begins before the large artwork. Read the status without scanning past a poster. For a reversible bookmark, also test an earlier action. For a pause, confirmation or change, read the affected state and consequence first.
+- **An object for sale.** Compare the largest useful view of the object with a tighter crop of empty background. Keep dimensions, material and price easy to compare. Try a single-line name when it still reads at a comfortable size. Keep a deliberate second line if the name has a natural change of emphasis. Neither a compact heading nor a taller one is a goal in itself.
+- **A diagram or instrument.** Keep the drawing, key values and explanatory line in one visual group. Check whether the caption could be mistaken for the next section. Read the current value, understand the proposed change, then operate it. Check again after the state changes. Avoid a button between a diagram and the sentence that explains it.
+- **A recognizable identity.** Sketch one small mark derived from a specific detail in the subject. Test it in the masthead against a type-only signature at phone size. Keep it only if it remains legible and helps recognition without displacing the task. A generic icon beside every action adds little. Keep decorative marks out of the accessible name.
+
+When a reviewer prefers an alternative, identify a comparable page where the opposite treatment worked. Isolate one plausible explanation and try a reversible variation. An overall choice gives no direct evidence about type, character or clarity separately. Use [Feedback](FEEDBACK.md) to compare variants without mixing personal taste and automated checks.
+
 ## Challenge the strongest candidate
 
 Before committing to one version, inspect it without the rationale you used to create it. Try to find a plausible misreading and a visual detail that could belong to any unrelated project. Revise the composition to address those specific weaknesses. Compare again at both sizes. Keep an existing strength when the experiment adds noise.

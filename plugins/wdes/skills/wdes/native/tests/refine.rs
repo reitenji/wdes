@@ -242,3 +242,125 @@ fn short_page_recovers_a_nearby_decision_without_losing_the_illustration() {
         assert_eq!(view["media"], 1);
     }
 }
+
+#[test]
+#[ignore = "needs Playwright with Chromium"]
+fn measures_the_requested_action_and_its_context_without_activating_it() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let fixture = r#"<!doctype html><html><head><meta charset="utf-8"><title>Delivery</title>
+    <style>body{margin:0;background:white;color:black}main{padding:16px}
+    button{background:white;color:black}a{display:inline-block;line-height:24px}
+    </style></head><body><main>
+    <button type="submit">Other</button>
+    <div itemprop="price">€12.50</div>
+    <div id="terms">Only available on weekends.</div>
+    <select aria-label="Place"><option selected>PrivateChoice9284</option></select>
+    <a id="finish" aria-describedby="terms" aria-pressed="false" role="button" href="missing.html">Confirm</a>
+    </main></body></html>"#;
+    fs::write(dir.join("a.html"), fixture).unwrap();
+    let r = parsed(
+        dir,
+        &[
+            "refine",
+            "--page",
+            "a.html",
+            "--action",
+            "#finish",
+            "--identity",
+            "utility",
+            "--out",
+            "proof",
+            "--apply",
+        ],
+    );
+    assert_eq!(r["applied"], true);
+    assert_eq!(r["attempts"][0]["checks"][2]["actionTooSmall"], 1);
+    for view in r["selected"]["checks"].as_array().unwrap() {
+        assert!(view["actionWidth"].as_u64().unwrap() >= 44);
+        assert!(view["actionHeight"].as_u64().unwrap() >= 44);
+        assert_eq!(view["actionVisible"], 100);
+        assert_eq!(view["actionTooSmall"], 0);
+        assert_eq!(view["actionOccluded"], 0);
+        assert_eq!(view["actionClipped"], 0);
+        assert_eq!(view["detailCount"], 3);
+        assert_eq!(view["detailVisible"], 3);
+    }
+    let css = fs::read_to_string(dir.join("proof/chosen.css")).unwrap();
+    assert!(!css.contains(":is(a,span)) {display:inline-block}"));
+    assert!(css.contains("a:nth-child(5)"));
+    assert!(css.contains("aria-pressed=true"));
+    assert!(css.contains(":focus-visible"));
+    assert!(!r.to_string().contains("PrivateChoice9284"));
+    let applied = fs::read_to_string(dir.join("a.html")).unwrap();
+    assert!(applied.ends_with(fixture.split_once("</head>").unwrap().1));
+}
+
+#[test]
+#[ignore = "needs Playwright with Chromium"]
+fn preserves_authored_action_backgrounds_and_skips_unstable_paths() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    for (name, extra) in [
+        ("gradient", ""),
+        (
+            "changed",
+            r#"<script>if (innerWidth < 600) document.querySelector('main').prepend(document.createElement('button'))</script>"#,
+        ),
+    ] {
+        let page = format!(
+            r#"<!doctype html><html><head><title>Order</title>
+        <style>button{{background:linear-gradient(white,#eee);color:black}}</style></head>
+        <body><main><button id="task">Buy</button></main>{extra}</body></html>"#
+        );
+        fs::write(dir.join("test.html"), page).unwrap();
+        let report = parsed(
+            dir,
+            &[
+                "refine",
+                "--page",
+                "test.html",
+                "--action",
+                "#task",
+                "--out",
+                name,
+            ],
+        );
+        let id = report["attempts"][2]["id"].as_str().unwrap();
+        let css = fs::read_to_string(dir.join(name).join(format!("{id}.css"))).unwrap();
+        assert!(!css.contains("color:var(--wdes-on-accent)"));
+        assert_eq!(css.contains("button:nth-child(1)"), name == "gradient");
+    }
+}
+
+#[test]
+#[ignore = "needs Playwright with Chromium"]
+fn rejects_new_container_clipping_and_fixed_overlay_occlusion() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let fixture = r#"<!doctype html><html><head><meta charset="utf-8"><title>Test</title>
+    <style>body{margin:0;background:white;color:black}
+    button{height:32px;width:150px;display:block;padding:0}
+    @media(max-width:360px){main{height:35px;overflow:hidden}}
+    @media(min-width:900px){aside{position:fixed;inset:34px 0 0;background:white;z-index:9}}
+    </style></head><body><main><button data-task>Save</button></main><aside></aside></body></html>"#;
+    fs::write(dir.join("a.html"), fixture).unwrap();
+    let r = parsed(dir, &["refine", "--page", "a.html", "--out", "proof"]);
+    let combined = r["attempts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["id"] == "combined")
+        .unwrap();
+    assert_eq!(combined["checks"][2]["actionClipped"], 1);
+    assert!(combined["checks"][1]["actionOccluded"].as_u64().unwrap() > 0);
+    for reason in ["320px actionClipped", "1280px actionOccluded"] {
+        assert!(combined["rejected"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r == reason));
+    }
+    assert_eq!(r["selected"]["checks"][2]["actionClipped"], 0);
+    assert_eq!(r["selected"]["checks"][1]["actionOccluded"], 0);
+}

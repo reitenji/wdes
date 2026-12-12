@@ -1,5 +1,6 @@
 mod compare;
 mod consistency;
+mod feedback;
 mod guide;
 mod inventory;
 mod journey;
@@ -59,6 +60,8 @@ enum Command {
     Visual(visual::Args),
     /// Compare local designs at fixed viewport sizes in one offline HTML report.
     Compare(compare::Args),
+    /// Count exported votes for one blind comparison, separated by reveal state.
+    Feedback(feedback::Args),
     /// List focused design workflows or read one offline.
     Guide { focus: Option<String> },
     /// Inspect a local page and compare reversible style previews in Chromium.
@@ -180,6 +183,10 @@ fn run(command: Command) -> Result<u8> {
         }
         Command::Compare(args) => {
             compare::run(args)?;
+            return Ok(0);
+        }
+        Command::Feedback(args) => {
+            feedback::run(args)?;
             return Ok(0);
         }
         Command::Guide { focus } => {

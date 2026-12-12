@@ -96,6 +96,13 @@ jobs:
             export WDES_CHROMIUM="$(command -v google-chrome)"
           fi
           test -x "$WDES_CHROMIUM"
+            # The hosted Intel image stalls on a local file download in system
+            # Chrome. Exercise the export with the Chromium shell paired with
+            # Playwright. Keep system Chrome for captures and the rest of the suite.
+            if [[ "$RUNNER_OS" == "macOS" && "$(uname -m)" == "x86_64" ]]; then
+              node "$NODE_PATH/playwright/cli.js" install chromium --only-shell
+              export WDES_BALLOT_SHELL=1
+            fi
           export WDES_IMPECCABLE_BIN="$RUNNER_TEMP/impeccable"
           cargo test --release --locked --manifest-path "$MANIFEST" --tests -- --ignored
           cargo run --release --locked --manifest-path "$MANIFEST" --example benchmark -- --out "$RUNNER_TEMP/wdes-results"
