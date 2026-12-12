@@ -49,7 +49,7 @@ enum Command {
         /// Project-relative HTML file or loopback development URL.
         #[arg(long, required_unless_present = "demo", conflicts_with = "demo")]
         url: Option<String>,
-        /// Open the embedded design specimen with its headline selected.
+        /// Open the demo with its headline selected, or its summary for wrap trials.
         #[arg(long)]
         demo: bool,
         /// Start with typography, text wrapping, spacing or color previews.

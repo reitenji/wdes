@@ -34,7 +34,7 @@ Choose the right emphasis for the work.
 - **A working interface.** Put the strongest contrast on the values people compare or the state requiring attention. Test fixed digit widths, decimal or time alignment and the rhythm of repeated groups. Distinguish exceptions with a redundant cue. Keep identity in the functional structure, including the selected and empty states. Try the longest value beside the most urgent status.
 - **Other surfaces.** Derive the priority from the visitor's actual decision. Preserve conventions where people need speed. Let the subject shape the composition where recognition matters.
 
-For a task involving a single object, try carrying its distinctive detail through the caption, control or surrounding space while the name reads naturally. Remove a styled initial or italic fragment in a trial. If recognition improves or stays unchanged, put the emphasis on the subject itself. For an expressive title, use the complete word or phrase that deserves emphasis. Keep the treatment of the primary control recognizable across sizes.
+**Test identity independently of line length.** For a single object, compare two settings of the same short name in the same space. Try a plain name and a second setting that echoes a distinctive detail of the object or wordmark through one meaningful word. Check the drawing, name and caption as a group. Put related attributes together along an edge of the artwork if that closes a gap in the reading order. Remove isolated decoration that contributes little. Give the purchase or selection controls a common alignment. Try a full-width choice when an inline label crowds the value.
 
 ## Challenge the strongest candidate
 
@@ -47,6 +47,8 @@ Before committing to one version, inspect it without the rationale you used to c
 **On every surface, inspect normal and quiet states.** Compare with and without focus, hover and long values. Check that only meaningful changes alter the primary hierarchy. Preserve focus indicators and test the settled state after interactions.
 
 Inspect the smallest rendered text in each layout, including short status marks, badges, units and legends. At normal text size, investigate anything below 12 CSS pixels, including inherited sizes. Try a larger role or simplify nearby framing before compressing letter spacing. This is a review trigger, not a universal accessibility cutoff. Check adjacent glyphs, badge gaps and focus outlines at 320 CSS pixels. Separately try doubled text size and increased letter, word and line spacing. Check the chosen state and the longest label again.
+
+**Check the last few pixels.** At the smallest supported width also test a short screen, for example 320 × 700. When a primary control straddles the fold, measure its bottom edge including focus. Try recovering the missing space from redundant gaps or disconnected labels. Keep type and targets usable. A clearly scrollable layout is preferable to sacrificing essential context. Compare with the uninterrupted layout before choosing.
 
 ## Decide, combine and verify
 

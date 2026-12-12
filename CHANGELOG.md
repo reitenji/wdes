@@ -6,6 +6,7 @@
 - Compare Natural, Pretty and Balance in the new Live Wrap tab. The wrap demo opens on a paragraph. Short screens reserve space for the selected text.
 - Add `--wraps` to compare. The report and JSON describe the three temporary line wrapping trials alongside the original capture and optional next element.
 - Flag isolated words in short, two-line paragraphs for review when the first line is full and the last is sparse. This is advisory.
+- Handle a missed Chromium screenshot within the existing four attempts. Visual evidence still requires two consecutive matching captures.
 
 ## 3.3.0
 
