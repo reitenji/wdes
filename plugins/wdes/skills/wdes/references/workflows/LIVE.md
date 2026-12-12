@@ -41,7 +41,27 @@ In 3.2, the panel and `--once` separate review suggestions (`advice`) from struc
 Use plain CSS values, up to 160 characters each. Supported properties include `font-size`, `font-weight`, `font-style`, `line-height`, `letter-spacing`, `word-spacing`, `text-align`, `text-wrap`, `text-transform`, `max-width`, `min-width`, `min-height`, margin and padding (shorthand, block and inline), gaps, `color`, `background-color`, border color, width and radius, `box-shadow`, outline color, width and offset. The file limit is 16 KiB. No markup, selectors inside styles, URLs or scripts. Changes that need new copy, behavior or structure belong in a separately authorized implementation.
 
 - Wait for `previews` and the **Custom** tab. On `rejected`, check the selection and CSS before rewriting. Click a variant to preview it. **Original** or Escape restores the previous style. **Choose** emits a `choice` event with the selector and option name. Built-in choices include `focus` and `styles`. For custom choices match the name to your last proposal. Continue reading events in the same session. On a new selection discard stale proposals.
-- A choice records a preference. For an authorized implementation, map that option to the source component or token, restore the preview and verify the real result at relevant widths and states. Otherwise report the preference and leave source files untouched. Close the browser to finish. The CLI cleans up its temporary directory on normal exit.
+- A normal choice lasts for this session. For an authorized implementation, map the option to the source component or token, restore the preview and verify the real result at relevant widths and states. Close the browser to finish. The CLI cleans up its temporary directory on normal exit.
+
+## Review, save and undo
+
+Use edit mode when the user wants to change a trusted, static HTML file they control. The regular picker, demo, loopback URLs and `--once` stay read-only.
+
+```sh
+wdes-native live --project . --url index.html --selector "#headline" --edit
+```
+
+1. Preview a built-in or custom option on the page. **Original** restores the temporary preview. **Review** opens a separate browser context with the target filename, selector and CSS diff. Treat a `choice` event as a proposal. Leave confirmation in the review tab to the user.
+2. **Apply to file** adds a marked style block with the reviewed declarations and reloads the page. Check the actual result after reload at the intended sizes. Existing cascade rules and content security policy can affect inline styles. **Cancel** leaves the file untouched. **Remember only** saves one [project preference](MEMORY.md) for a built-in option and leaves the source unchanged.
+3. **Undo last source edit** shows the removal for review. After closing the session, the following command undoes one edit directly with Node.js, without opening a browser. Repeat for earlier edits in reverse order.
+
+```sh
+wdes-native live --project . --url index.html --undo
+```
+
+The bridge accepts project-relative, unlinked UTF-8 `.html` and `.htm` files up to 4 MiB, including the patch. A simple unique element ID is best. The selector must match exactly one element in the static file. Use the ordinary picker and update the source component separately for dynamic elements, complex IDs and inline `!important` conflicts.
+
+The bridge checks the file against the reviewed snapshot before replacement. The style block stores hashes of the original file and the proposed CSS. Undo verifies both before restoring the original bytes. If another tool changed the file, inspect the current diff and reconcile those edits first. The CLI reports `applied`, `undone`, `remembered`, `cancelled` or `rejected` after review.
 
 ## Scope and fallback
 

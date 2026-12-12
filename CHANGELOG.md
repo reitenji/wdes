@@ -1,5 +1,13 @@
 # WDES plugin changelog
 
+## 4.0.0
+
+- Render three directions, a combined refinement and a conditional retry. Compare blind screenshots and cross-width measurements, apply eligible styles to static HTML and verify or undo the change.
+- Rank visual identities from a brief and project choices. Generate feedback, loading and entry styles that respect reduced motion.
+- Review Live edits in a separate browser context, explicitly save or undo them and optionally record project preferences.
+- Exercise local tasks and compare visual roles across pages, including keyboard and pointer states.
+- Compare against Figma frame exports, PNGs or HTML and upload visual evidence for pull requests.
+
 ## 3.5.0
 
 - Add `compare --text-stress` to measure document overflow after changing root font size and text spacing in two separate trials.

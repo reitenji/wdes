@@ -1,0 +1,30 @@
+# Design, render, judge and revise
+
+Use an actual page, its first decision and the existing content. Preserve artwork, links, behavior, accessible names and product constraints. Work on trusted local fixtures. Use the project's own dev environment for frameworks. The automated source writer targets one static UTF-8 HTML document with a single explicit closing head tag. It runs that page's scripts in Chromium, with remote page resources blocked. Use local assets. For a server route, compare rendered alternatives in [Compare](COMPARE.md) and carry the selected treatment into the owning component.
+
+## Choose a direction
+
+```sh
+wdes-native identity --project . --sector publishing --audience "readers with low vision" --accent "#205744"
+wdes-native refine --project . --page index.html --action "#reserve" --sector publishing --out trial
+```
+
+Use Node.js for both commands and Playwright with Chromium for rendering. The output directory must be new. Skip optional arguments when the project supplies the context. A brief ranks editorial, utility, technical, craft, expressive and neutral directions. Refine also looks at page subject, numeric density, control density, length, brand color and [saved preferences](MEMORY.md). Explicit `--identity` locks the family across candidates. `--accent` accepts six hex digits after #. Use `--action` for a unique selector to measure. A selector alone never grants permission to change behavior.
+
+## Judge the page
+
+1. For a standalone page, render the original, three treatments and a combined pass with `refine`. Check the 390 and 1280 screenshots in `trial/blind.html` before reading the rankings. Choose independently on typography, character, and the first task. When available give the randomized views to a second reviewer without labels. Let a stronger original win.
+2. Read `trial/index.html` and `report.json`. Compare all four widths including 320 and 768. The CLI rejects new measured regressions and tries a smaller layout if the combination fails. It considers wrapping, clipping, visibility, control sizes, a subset of contrast pairs and document overflow including text stress. The score cannot tell whether the type belongs with the art, or whether the action works.
+3. For visual improvement requests use the [reading test](DIRECTION.md#run-the-reading-test) with real text. Try a meaningful structural alternative when the default CSS leaves the composition generic. Change one relationship specific to the page, such as a caption aligned with the edge of its illustration, comparable prices set on one baseline, or a control moved into the decision group. Preserve DOM reading order. Reuse the strongest details from the actual renders. Recheck both layouts, including the activated state, and iterate if necessary.
+4. For an authorized static edit run `refine` again with a new output directory, the same brief and `--apply`. Add `--choose <id>` to request a specific eligible finalist. The command never bypasses its checks for an override. It inserts a marked style block, verifies the saved page independently and attempts rollback if verification fails. Read `applied` to distinguish a successful review from an edit. For custom solutions, edit the actual component, repeat the comparison and verify the interaction with [Journey](JOURNEY.md). State which path was used.
+5. To remove the intact generated block run `wdes-native refine --project . --page index.html --undo`. An intervening edit to either the page or generated CSS stops automatic undo. Inspect the diff and preserve later work.
+
+## Motion
+
+```sh
+wdes-native motion --motion calm --out feedback.css
+```
+
+Choose calm, brisk, playful or off. Refine accepts those values plus auto. Keep existing transitions if they already communicate the state. The generated CSS targets buttons and optional `data-wdes-interactive`, `data-wdes-enter` and `data-wdes-loading` hooks. Set `aria-busy="true"` only during actual work and clear it on success or failure. Keep status text available to assistive technology. Verify the loading and settled states with normal and reduced motion. The stylesheet never adds a delay to application logic.
+
+Reports include page images. Use sample content and keep private project data out of shared artifacts.

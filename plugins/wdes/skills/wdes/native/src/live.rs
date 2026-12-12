@@ -1,4 +1,7 @@
 //! Run a private Playwright session. Only JSON data crosses the bridge.
+mod preferences;
+pub use preferences::{preference_scores, preferences, Preferences};
+
 use std::io::{Seek, Write};
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -6,7 +9,11 @@ use std::process::{Command, Stdio};
 use anyhow::{ensure, Context, Result};
 use serde_json::{json, Value};
 
-const BRIDGE: &str = include_str!("../../scripts/live.cjs");
+const BRIDGE: &str = concat!(
+    include_str!("../../scripts/live.cjs"),
+    "\n",
+    include_str!("../../scripts/live-write.cjs")
+);
 const SCAN: &str = include_str!("../../scripts/live-scan.js");
 const TYPOGRAPHY: &str = include_str!("../../scripts/live-type.js");
 const PANEL: &str = include_str!("../../scripts/live-panel.js");
@@ -19,8 +26,43 @@ pub fn run(
     selector: Option<&str>,
     focus: &str,
     once: bool,
+    edit: bool,
+    undo: bool,
 ) -> Result<()> {
     ensure!(root.is_dir(), "Supply a project directory");
+    let writable = if edit || undo {
+        let path = source.context("Editing requires a local HTML file")?;
+        ensure!(!once && !(edit && undo), "Choose one Live mode");
+        let file = Path::new(path);
+        ensure!(
+            !path.contains(':')
+                && !path.contains(['\r', '\n'])
+                && file.components().all(|part| matches!(
+                    part,
+                    std::path::Component::Normal(_) | std::path::Component::CurDir
+                ))
+                && file.extension().is_some_and(
+                    |e| e.eq_ignore_ascii_case("html") || e.eq_ignore_ascii_case("htm")
+                ),
+            "Use a project-relative HTML file"
+        );
+        let base = root.canonicalize()?;
+        let mut target = base.clone();
+        for part in file.components() {
+            target.push(part);
+            ensure!(
+                !target.symlink_metadata()?.is_symlink(),
+                "Live edits cannot follow symlinks"
+            );
+        }
+        ensure!(
+            target.canonicalize()? == target && target.is_file(),
+            "Expected a regular project file"
+        );
+        Some(path)
+    } else {
+        None
+    };
     let session = tempfile::Builder::new().prefix("wdes-live-").tempdir()?;
     let (url, selector) = match source {
         Some(source) => (local_url(root, source)?, selector),
@@ -39,9 +81,19 @@ pub fn run(
     if let Some(selector) = selector {
         ensure!(!selector.trim().is_empty(), "Supply a CSS selector");
     }
+    let preferences = if !once && !undo {
+        preference_scores(root)?
+            .into_iter()
+            .filter(|(k, _)| !k.starts_with("identity:"))
+            .collect()
+    } else {
+        std::collections::BTreeMap::new()
+    };
     let settings = json!({
         "url":url.as_str(), "selector":selector, "once":once,
         "variants":session.path().join("variants.json"),
+        "writeFile":writable, "undo":undo, "preferences":preferences,
+        "binary":std::env::current_exe()?,
         "panel":PANEL, "focus":focus,
     });
     launch(root, settings)

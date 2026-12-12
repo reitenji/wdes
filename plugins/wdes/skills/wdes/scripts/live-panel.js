@@ -1,4 +1,4 @@
-({ scan, emit, selector, options, focus = 'typeset' }) => {
+({ scan, emit, selector, options, focus = 'typeset', editing, preferences = {} }) => {
   const host = document.createElement('div');
   host.setAttribute('data-wdes-live', '');
   const shadow = host.attachShadow({ mode: 'open' });
@@ -133,6 +133,7 @@
           <details id="profile" hidden><summary>Line widths</summary><ol></ol></details>
           <div data-findings></div>
         </div>
+        <button id="undo" hidden>Undo last source edit</button>
         <div role="status"></div>
       </div>
     </section>`;
@@ -144,6 +145,11 @@
   const status = get('[role=status]');
   const variants = get('.variants');
   const choose = get('#choose');
+  if (editing) {
+    choose.lastChild.textContent = 'Review';
+    get('#undo').hidden = false;
+    get('#undo').onclick = () => report({ event: 'undo' });
+  }
   const list = get('[data-findings]');
   const selection = get('[data-selection]');
   const original = get('#original');
@@ -328,7 +334,11 @@
     const next = nextMode === 'custom' ? supplied : options(selected, nextMode, selectedKey);
     if (!next?.variants?.length) return false;
     mode = nextMode;
-    if (mode !== 'custom') focus = mode;
+    const votes = item => preferences[mode + ':' + item.name.toLowerCase()] || 0;
+    if (mode !== 'custom') {
+      focus = mode;
+      next.variants.sort((a, b) => votes(b) - votes(a));
+    }
     proposal = next;
     variants.replaceChildren();
     variants.classList.toggle('two', proposal.variants.length !== 3);
@@ -338,6 +348,7 @@
       button.append(thumbnail(variant), document.createTextNode(variant.name));
       button.setAttribute('aria-pressed', 'false');
       button.title = Object.entries(variant.styles).map(([key, value]) => key + ' ' + value).join(' · ');
+      if (mode !== 'custom' && votes(variant)) button.title += ' · Project votes ' + votes(variant);
       button.onclick = () => showVariant(variant, button);
       variants.append(button);
     }
@@ -472,13 +483,13 @@
   choose.onclick = () => {
     if (!isCurrent() || !preview) return refresh();
     choose.disabled = true;
-    const choice = { event: 'choice', selector: proposal.selector, name: preview.name };
-    if (mode !== 'custom') {
-      choice.focus = mode;
+    const choice = { event: 'choice', selector: editing ? selectedKey : proposal.selector, name: preview.name };
+    if (mode !== 'custom') choice.focus = mode;
+    if (editing || mode !== 'custom') {
       choice.styles = proposal.variants.find(item => item.name === preview.name).styles;
     }
     report(choice);
-    status.textContent = 'Choice sent to the session. Source files unchanged.';
+    status.textContent = editing ? 'Confirm in the WDES review tab.' : 'Choice sent to the session. Source files unchanged.';
   };
   pick.onclick = () => setPicking(!picking);
   get('#page').onclick = () => select(null);
@@ -539,5 +550,10 @@
 
   select(unique(selector));
   if (selector && !selected) status.textContent = 'Select a unique element to inspect.';
-  return { update, refresh };
+  function reviewed(message, scores) {
+    status.textContent = message;
+    choose.disabled = !preview;
+    if (scores) preferences = scores;
+  }
+  return { update, refresh, reviewed };
 }

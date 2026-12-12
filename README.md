@@ -22,7 +22,38 @@ Mobil ve masaüstü düzenini iyileştir, sonucu tarayıcıda doğrula.
 
 WDES önce sayfaya karakterini veren ilişkiyi bulur. Bir dergide başlığın iki satırı arasındaki vurgu, sefer panosunda ise saatlerin hizası önemli olabilir. İki düzeni gerçek içerikle dener. Biri kimliği daha iyi koruyor, diğeri kullanımı kolaylaştırıyorsa güçlü yanlarını üçüncü bir düzende birleştirir. Düzenleme istediğinde seçtiği çözümü kaynağa uygular ve tekrar kontrol eder.
 
-Bu [tasarım akışını](plugins/wdes/skills/wdes/references/workflows/DIRECTION.md) Codex yürütür. Tek başına çalışan komut satırı aracı önizleme, ölçüm ve karşılaştırma sağlar.
+Codex [tasarım akışını](plugins/wdes/skills/wdes/references/workflows/DIRECTION.md) gerçek ekran görüntüleri üzerinden yürütür. WDES 4 ayrıca statik HTML'de tasarım seçenekleri üretir, ölçer ve açıkça istendiğinde kaynağa uygular.
+
+## WDES 4 ile dene
+
+Kurulumdan sonra güvendiğin yerel bir projede çalış. Aşağıdaki komutlar için Node.js, tarayıcı kullananlar için ayrıca Playwright ve Chromium gerekir. Her rapor için yeni bir çıktı yolu kullan.
+
+```sh
+wdes-native identity --project . --sector dergi --audience "mobil okuyucular"
+wdes-native refine --page index.html --action "#abone" --sector dergi --out deneme
+```
+
+`#abone` yerine sayfandaki ana işlemi seç. Önce `deneme/blind.html` ile seçeneklere isimsiz bak, sonra `deneme/index.html` ile ölçümleri incele. Üç seçenek, birleşik düzen ve gerekirse bir düzeltme denenir. Metin büyütme, yatay taşma, görünürlük ve satır sonları 320, 390, 768 ve 1280 pikselde sınanır. Başarılı ölçümler estetik kaliteyi garanti etmez.
+
+```sh
+wdes-native refine --page index.html --action "#abone" --sector dergi --out uygulama --apply
+wdes-native refine --page index.html --undo
+```
+
+[Otomatik uygulama ve geri alma](plugins/wdes/skills/wdes/references/workflows/REFINE.md) yalnızca tek bir açık `</head>` etiketi olan statik UTF-8 HTML dosyasında çalışır. Kaydedilen sayfa yeniden ölçülür. Arada düzenlenen bir dosyanın üzerine geri alma işlemi yazmaz. React ve benzeri projelerde Codex seçilen görünümü ilgili bileşene taşır.
+
+| Amaç | Başlangıç komutu |
+|---|---|
+| [Live'da CSS farkını incele, onayla veya geri al](plugins/wdes/skills/wdes/references/workflows/LIVE.md) | `wdes-native live --url index.html --edit` veya `--undo` |
+| [Proje tercihini kaydet](plugins/wdes/skills/wdes/references/workflows/MEMORY.md) | `wdes-native preferences --vote identity:editorial` |
+| [Giriş, etkileşim ve yükleme hareketleri üret](plugins/wdes/skills/wdes/references/workflows/REFINE.md#motion) | `wdes-native motion --motion calm --out feedback.css` |
+| [Tıklama, klavye ve sonuç kontrolünü dene](plugins/wdes/skills/wdes/references/workflows/JOURNEY.md) | `wdes-native journey --page index.html --flow task.json --out task.html` |
+| [Birden fazla sayfadaki bileşenleri karşılaştır](plugins/wdes/skills/wdes/references/workflows/CONSISTENCY.md) | `wdes-native consistency --page index.html --page detail.html --out drift.html` |
+| [Figma, PNG veya HTML ile farkı ölç](plugins/wdes/skills/wdes/references/workflows/VISUAL.md) | `wdes-native visual --page index.html --reference frame.png --viewport 390x844 --out fark` |
+
+Tercihleri görmek için `wdes-native preferences`, silmek için `wdes-native preferences --reset` çalıştır. Yalnızca açıkça verilen oyların sayısı projedeki `.wdes/preferences.json` dosyasına kaydedilir. Figma bağlantısı için `--reference frame.png` yerine `--figma "<kare bağlantısı>"` ve ortamda `FIGMA_TOKEN` kullan. Erişim anahtarını dosyalara ekleme.
+
+Bu depoda [Visual review](.github/workflows/visual.yml) her PR için iki örnek ekranın taban ve önerilen sürümlerini iki genişlikte karşılaştırır. Değişen piksel sayıları iş özetinde, görseller ve HTML raporları `visual-review` arşivindedir. Kendi projen için sayfa yollarını güncelle.
 
 ## Kurulum
 

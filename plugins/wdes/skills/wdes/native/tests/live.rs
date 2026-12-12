@@ -227,3 +227,111 @@ fn interactive_preview_session() {
     assert!(output.status.success(), "{output:?}");
     assert_eq!(fs::read_to_string(file).unwrap(), FIXTURE);
 }
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
+fn review_and_undo_live_source_edit() {
+    let dir = tempfile::tempdir().unwrap();
+    let output = Command::new("node")
+        .arg("tests/live-write.cjs")
+        .arg(dir.path())
+        .arg(env!("CARGO_BIN_EXE_wdes-native"))
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+}
+
+#[test]
+fn restrict_source_edits_to_project_html() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("style.css"), "h1{}").unwrap();
+    for args in [
+        &["--demo", "--edit"][..],
+        &["--url", "http://localhost:3000", "--edit"],
+        &["--url", "style.css", "--edit"],
+        &["--url", "../index.html", "--undo"],
+        &["--url", "index.html", "--edit", "--undo"],
+        &["--url", "index.html", "--edit", "--once"],
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_wdes-native"))
+            .args(["live", "--project"])
+            .arg(dir.path())
+            .args(args)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2), "{output:?}");
+    }
+}
+
+#[test]
+fn explicit_votes_are_local_validated_and_resettable() {
+    let root = tempfile::tempdir().unwrap();
+    let prefs = |args: &[&str], ok: bool| {
+        let output = Command::new(env!("CARGO_BIN_EXE_wdes-native"))
+            .args(["preferences", "--project"])
+            .arg(root.path())
+            .args(args)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.success(), ok, "{output:?}");
+        if ok {
+            serde_json::from_slice::<Value>(&output.stdout).unwrap()
+        } else {
+            Value::Null
+        }
+    };
+    let file = root.path().join(".wdes/preferences.json");
+    let empty = prefs(&[], true);
+    assert_eq!(empty, serde_json::json!({"version":1, "votes":{}}));
+    prefs(
+        &["--vote", "typeset:open", "--vote", "custom:secret"],
+        false,
+    );
+    assert!(!root.path().join(".wdes").exists());
+    prefs(
+        &["--vote", "typeset:open", "--vote", "identity:utility"],
+        true,
+    );
+    let saved = prefs(&["--vote", "identity:utility"], true);
+    assert_eq!(
+        saved["votes"],
+        serde_json::json!({"typeset:open":1,"identity:utility":2})
+    );
+    let other = tempfile::tempdir().unwrap();
+    assert!(wdes_native::live::preference_scores(other.path())
+        .unwrap()
+        .is_empty());
+    prefs(&["--vote", "layout:airy", "--reset"], false);
+    assert_eq!(prefs(&[], true), saved);
+    assert_eq!(prefs(&["--reset"], true), empty);
+    assert!(!file.exists());
+    fs::write(&file, "unrelated data").unwrap();
+    prefs(&["--reset"], false);
+    prefs(&["--vote", "wrap:pretty"], false);
+    assert_eq!(fs::read_to_string(file).unwrap(), "unrelated data");
+}
+
+#[test]
+#[cfg(unix)]
+fn reject_linked_project_state() {
+    use std::os::unix::fs::symlink;
+    let root = tempfile::tempdir().unwrap();
+    let other = tempfile::tempdir().unwrap();
+    symlink(other.path(), root.path().join(".wdes")).unwrap();
+    assert!(wdes_native::live::preference_scores(root.path()).is_err());
+    fs::write(other.path().join("file.html"), FIXTURE).unwrap();
+    symlink(
+        other.path().join("file.html"),
+        root.path().join("file.html"),
+    )
+    .unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_wdes-native"))
+        .args(["live", "--project"])
+        .arg(root.path())
+        .args(["--url", "file.html", "--edit"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("symlinks"));
+}

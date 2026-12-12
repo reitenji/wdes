@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'">
+  <title>WDES · Görsel inceleme</title>
+  <style>
+    :root {font:16px/1.5 system-ui,sans-serif;color:#18201d;background:#f7f7f2}
+    * {box-sizing:border-box}
+    body {max-width:1800px;margin:auto;padding:clamp(16px,3vw,54px)}
+    header,nav,footer {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+    header {border-bottom:1px solid #bcc5bd;padding-bottom:18px}
+    h1 {font-size:clamp(1.35rem,3vw,2rem);margin:0;letter-spacing:-.035em}
+    header span {font-weight:600;color:#225445}
+    a {color:#175b51;text-underline-offset:3px}
+    nav {justify-content:start;gap:24px}
+    section {display:flex;gap:12px 48px;flex-wrap:wrap;align-items:end;margin:26px 0}
+    p,figure {margin:0}
+    strong {display:block;font-variant-numeric:tabular-nums;font-size:1.45rem;font-weight:600;letter-spacing:-.03em}
+    p:first-child strong {font-size:clamp(2.25rem,6vw,4.25rem);line-height:1.15}
+    main {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+    img {display:block;width:100%;border:1px solid #ccd2c9;background:white}
+    figcaption {font-weight:600;margin:14px 0 8px}
+    footer {margin-top:24px;font-size:.94rem;border-top:1px solid #bcc5bd;padding-top:20px}
+    @media (max-width:850px){main {display:block}}
+  </style>
+</head>
+<body>
+  <header><h1>WDES · Görsel inceleme</h1><span>{{state}}</span></header>
+  <section aria-label="Ölçümler">
+    <p><strong>%{{percent}}</strong>Değişen alan</p>
+    <p><strong>{{count}}</strong>Farklı piksel</p>
+    <p><strong>{{width}} × {{height}}</strong>Görüntü boyutu</p>
+    <p><strong>{{tolerance}} / 255</strong>RGB kanal toleransı</p>
+  </section>
+  <p>Renkli alanlar toleransı aşan farkları gösterir. Görselleri tam boyutta açmak için seç.</p>
+  <main>
+    <figure><figcaption>Referans · {{source}}</figcaption><a href="reference.png"><img src="reference.png" alt="Referans görüntüsünü aç"></a></figure>
+    <figure><figcaption>İncelenen sayfa</figcaption><a href="actual.png"><img src="actual.png" alt="Sayfa görüntüsünü aç"></a></figure>
+    <figure><figcaption>Fark haritası</figcaption><a href="changes.png"><img src="changes.png" alt="Fark haritasını aç"></a></figure>
+  </main>
+  <footer><p>Yazı tipi, tarayıcı ve işletim sistemi çizimi etkileyebilir.</p><a href="result.json">Ölçümleri aç</a></footer>
+</body>
+</html>

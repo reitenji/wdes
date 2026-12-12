@@ -1,0 +1,201 @@
+use serde_json::Value;
+use std::{
+    fs,
+    path::Path,
+    process::{Command, Output},
+};
+
+fn run(dir: &Path, args: &[&str], ok: bool) -> Output {
+    let out = Command::new(env!("CARGO_BIN_EXE_wdes-native"))
+        .current_dir(dir)
+        .args(args)
+        .output()
+        .unwrap();
+    assert_eq!(
+        out.status.success(),
+        ok,
+        "{:?} {}",
+        args,
+        String::from_utf8_lossy(&out.stderr)
+    );
+    out
+}
+fn parsed(dir: &Path, args: &[&str]) -> Value {
+    serde_json::from_slice(&run(dir, args, true).stdout).unwrap()
+}
+const HTML: &str = r#"<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Kitap</title>
+<style>button{padding:2px}body{background:white;color:black}</style></head>
+<body><main><h1>İlk baskı</h1><p>Koleksiyona katılan yeni kitaplar.</p>
+<button type="button" data-task>Seç</button></main></body></html>"#;
+
+#[test]
+fn refuses_ambiguous_or_unsafe_edits() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    run(dir, &["identity", "--accent", "#12345;"], false);
+    run(
+        dir,
+        &[
+            "refine",
+            "--page",
+            "../other.html",
+            "--apply",
+            "--out",
+            "trial",
+        ],
+        false,
+    );
+    for input in [
+        HTML.replace("</head>", ""),
+        HTML.replace("</head>", "</head></head>"),
+        HTML.replace("</head>", "<!-- wdes-refine-v1 </head>"),
+    ] {
+        fs::write(dir.join("a.html"), &input).unwrap();
+        run(
+            dir,
+            &["refine", "--page", "a.html", "--apply", "--out", "trial"],
+            false,
+        );
+        run(dir, &["refine", "--page", "a.html", "--undo"], false);
+        assert_eq!(fs::read_to_string(dir.join("a.html")).unwrap(), input);
+    }
+    assert!(!dir.join("trial").exists());
+}
+
+#[test]
+#[ignore = "needs Node.js"]
+fn identity_uses_only_the_current_project_and_honors_explicit_briefs() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    run(
+        dir,
+        &[
+            "preferences",
+            "--vote",
+            "identity:craft",
+            "--vote",
+            "wrap:pretty",
+        ],
+        true,
+    );
+    let result = parsed(dir, &["identity"]);
+    assert_eq!(result["directions"][0]["name"], "craft");
+    assert_eq!(result["directions"].as_array().unwrap().len(), 3);
+    let result = parsed(
+        dir,
+        &[
+            "identity",
+            "--sector",
+            "museum",
+            "--audience",
+            "low vision",
+            "--accent",
+            "#732213",
+        ],
+    );
+    assert_eq!(result["directions"][0]["name"], "editorial");
+    assert_eq!(result["directions"][0]["bodyMin"], 18);
+    assert_eq!(result["directions"][0]["accent"], "#732213");
+    assert_eq!(
+        parsed(
+            dir,
+            &["identity", "--sector", "museum", "--identity", "utility"]
+        )["directions"][0]["name"],
+        "utility"
+    );
+    run(dir, &["preferences", "--reset"], true);
+    assert_eq!(
+        parsed(dir, &["identity"])["directions"][0]["name"],
+        "neutral"
+    );
+}
+
+#[test]
+#[ignore = "needs Node.js"]
+fn motion_honors_reduced_motion_and_never_replaces_a_file() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    run(
+        dir,
+        &["motion", "--motion", "playful", "--out", "new.css"],
+        true,
+    );
+    run(
+        dir,
+        &["motion", "--motion", "off", "--out", "new.css"],
+        false,
+    );
+    let css = fs::read_to_string(dir.join("new.css")).unwrap();
+    for attr in [
+        "prefers-reduced-motion:reduce",
+        "data-wdes-loading",
+        "data-wdes-enter",
+        "230ms",
+    ] {
+        assert!(css.contains(attr));
+    }
+    assert!(run(dir, &["motion", "--motion", "off"], true)
+        .stdout
+        .is_empty());
+}
+
+#[test]
+#[ignore = "needs Playwright with Chromium"]
+fn previews_then_confirms_a_finalist_and_undo_preserves_user_changes() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let file = dir.join("a.html");
+    fs::write(&file, HTML).unwrap();
+    run(dir, &["preferences", "--vote", "wrap:pretty"], true);
+    let options = [
+        "refine",
+        "--page",
+        "a.html",
+        "--action",
+        "[data-task]",
+        "--identity",
+        "utility",
+        "--out",
+    ];
+    let preview = parsed(dir, &[options.as_slice(), &["trial"]].concat());
+    assert_eq!(preview["applied"], false);
+    assert!(preview["attempts"].as_array().unwrap().len() >= 5);
+    for f in [
+        "index.html",
+        "blind.html",
+        "report.json",
+        "chosen.css",
+        "0-390.png",
+        "3-1280.png",
+    ] {
+        assert!(dir.join("trial").join(f).is_file());
+    }
+    assert!(fs::read_to_string(dir.join("trial/chosen.css"))
+        .unwrap()
+        .contains("text-wrap:pretty"));
+    run(
+        dir,
+        &[options.as_slice(), &["trial", "--apply"]].concat(),
+        false,
+    );
+    assert_eq!(fs::read_to_string(&file).unwrap(), HTML);
+    let id = preview["selected"]["id"].as_str().unwrap();
+    let report = parsed(
+        dir,
+        &[options.as_slice(), &["proof", "--apply", "--choose", id]].concat(),
+    );
+    assert_eq!(report["applied"], true);
+    assert_eq!(report["selected"]["id"], id);
+    let edited = fs::read_to_string(&file).unwrap();
+    for modified in [
+        edited.replace("İlk", "Son"),
+        edited.replace("text-wrap:pretty", "text-wrap:auto"),
+    ] {
+        fs::write(&file, &modified).unwrap();
+        run(dir, &["refine", "--page", "a.html", "--undo"], false);
+        assert_eq!(fs::read_to_string(&file).unwrap(), modified);
+    }
+    fs::write(&file, edited).unwrap();
+    run(dir, &["refine", "--page", "a.html", "--undo"], true);
+    assert_eq!(fs::read_to_string(&file).unwrap(), HTML);
+}
