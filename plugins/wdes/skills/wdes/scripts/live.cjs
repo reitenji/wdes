@@ -58,7 +58,7 @@ async function attach(page, config, selector) {
   const tools = await page.evaluateHandle('({inspect: ' + config.scan + '\n, typography: ' +
     config.typography + '\n, mount: ' + config.panel + '\n, options: ' + config.options + '\n})');
   try {
-    return await tools.evaluateHandle(({ inspect, typography, mount, options }, { selector, once, focus, compare }) => {
+    return await tools.evaluateHandle(({ inspect, typography, mount, options }, { selector, once, focus, compare, anchor }) => {
       const scan = node => inspect(node, typography);
       if (selector && document.querySelectorAll(selector).length !== 1) {
         throw Error('The CSS selector must match exactly one element.');
@@ -70,6 +70,21 @@ async function attach(page, config, selector) {
           sample.overflow = Math.max(0, root.scrollWidth - innerWidth);
           sample.documentHeight = root.scrollHeight;
           sample.documentWidth = root.scrollWidth;
+          if (anchor) {
+            const matches = document.querySelectorAll(anchor);
+            if (matches.length !== 1 || matches[0] === document.querySelector(selector)) {
+              throw Error('The anchor must match a single element distinct from the primary selection.');
+            }
+            const target = matches[0];
+            const next = inspect(target);
+            sample.anchor = {
+              top: next.position.top, width: next.width, height: next.height,
+              inViewport: next.inViewport, lines: next.lines, lineProfile: next.lineProfile,
+              fontSize: next.styles['font-size'],
+              visible: !!(next.width && next.height &&
+                target.checkVisibility({ visibilityProperty: true, opacityProperty: true })),
+            };
+          }
           if (selector) {
             const page = scan(null);
             sample.page = { findings: page.findings, advice: page.advice };
@@ -80,7 +95,7 @@ async function attach(page, config, selector) {
       const events = [];
       const panel = mount({ scan, selector, options, focus, emit: event => events.push(event) });
       return { events, panel };
-    }, { selector, once: config.once, focus: config.focus, compare: !!config.pages });
+    }, { selector, once: config.once, focus: config.focus, compare: !!config.pages, anchor: config.anchor });
   } finally {
     await tools.dispose();
   }
@@ -196,6 +211,14 @@ async function compare(browser, config) {
         bytes += png.length;
         if (bytes > 48 * 1024 * 1024) throw Error('Report too large. Compare fewer viewports.');
         frames.push('data:image/png;base64,' + png.toString('base64'));
+        if (config.anchor) {
+          const base = pages[0]?.samples[samples.length] ?? observation;
+          const next = observation.anchor;
+          observation.change = {
+            lines: observation.lines && base.lines ? observation.lines - base.lines : null,
+            anchorTop: next.visible && base.anchor.visible ? next.top - base.anchor.top : null,
+          };
+        }
         samples.push({ viewport, ...observation });
       } finally {
         await page.close();
@@ -213,7 +236,7 @@ async function compare(browser, config) {
     pages.push({ label, samples, transitions });
     images.push(frames);
   }
-  const summary = { pages, selector: config.selector, viewports: config.viewports, language };
+  const summary = { pages, selector: config.selector, anchor: config.anchor, viewports: config.viewports, language };
   const data = JSON.stringify({ ...summary, images }).replace(/</g, '\\u003c');
   const html = config.template.replace('<!--WDES_DATA-->', () => data);
   fs.writeFileSync(config.out, html, { flag: 'wx' });

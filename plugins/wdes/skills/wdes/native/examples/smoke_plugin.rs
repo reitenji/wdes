@@ -112,6 +112,10 @@ fn main() -> Result<()> {
     output(Command::new(&binary).args(["live", "--help"]))?;
     output(Command::new(&binary).args(["compare", "--help"]))?;
     ensure!(
+        skill.join("references/workflows/DIRECTION.md").is_file(),
+        "Missing art direction workflow"
+    );
+    ensure!(
         skill.join("references/workflows/COMPARE.md").is_file(),
         "Missing comparison workflow"
     );

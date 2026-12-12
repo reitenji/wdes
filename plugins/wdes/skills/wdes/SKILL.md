@@ -6,13 +6,13 @@ description: >-
 
 # WDES — Web Design Engineering Standard
 
-Plugin 3.2.0 uses core standard 1.0.0. Paths below are relative to this skill directory, not the target repository. Use the packaged references even when the target repository has no WDES files. Do not copy the entire rule catalog into a product repo by default.
+Plugin 3.3.0 uses core standard 1.0.0. Paths below are relative to this skill directory, not the target repository. Use the packaged references even when the target repository has no WDES files. Do not copy the entire rule catalog into a product repo by default.
 
 ## Choose a command
 
 For bare `$wdes` or `$wdes help`, group the menu by task in the user's language. Lead with one or two relevant next steps based on known context. Include `$wdes live demo` for an interactive introduction. Wait for a task before running tools or editing. For a clear request, start directly with its target, mode and focus.
 
-For a new UI, a redesign or a visual improvement, read [Design judgment](references/workflows/CRAFT.md) before editing. Identify the user's task and the defining visual decision. Check the rendered result, refine it and report what was actually verified. Preserve deliberate product choices. A scoped request to fix a label or a keyboard trap should stay small.
+For a new UI, a redesign or a visual improvement, read [Design judgment](references/workflows/CRAFT.md) before editing. For visual polish, page-level typography, identity or composition, also run [Art direction](references/workflows/DIRECTION.md) through its final visual check. Render competing compositions, inspect both and implement the stronger solution autonomously when edits are authorized. Keep targeted fixes small. In review or preview mode describe the recommendation without editing the project.
 
 Read only the linked guides that match the user's intent. A command can stand alone, qualify a mode, or be inferred from a plain-language request. For example, “make the article easier to read” routes to `typeset`, while “make the error message easier to understand” routes to `clarify`. Keep the user's requested scope and language.
 

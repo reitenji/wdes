@@ -93,6 +93,7 @@ fn headless_page_and_component_checks() {
     fs::write(&file, FIXTURE).unwrap();
     let page = live(dir.path(), "sample.html", None, true);
     assert!(page["selector"].is_null());
+    assert!(page.get("lineProfile").is_none());
     let issues = page["findings"].as_array().unwrap();
     assert_eq!(issues.len(), 4, "{issues:?}");
     for rule in ["RWD-003", "A11Y-002", "A11Y-007", "A11Y-011"] {
@@ -130,6 +131,38 @@ fn typography_prompts_are_separate_and_do_not_quote_the_page() {
     assert!(!sample.to_string().contains("secretword"));
     let initial = live(dir.path(), "type.html", Some("#initial"), true);
     assert_eq!(initial["lines"], 3);
+    assert_eq!(
+        initial["lineProfile"]["characters"],
+        serde_json::json!([7, 10, 9])
+    );
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
+fn selected_line_profile_counts_visible_graphemes_and_uses_content_width() {
+    let dir = tempfile::tempdir().unwrap();
+    let html = r#"<!doctype html><html lang="tr"><meta charset="utf-8">
+      <style>h1{font:20px/32px monospace;width:10ch;padding:0 30px;border:2px solid}</style>
+      <h1 id="heading">ab    <em>cd</em>      xy<br>İ<em>ğ</em> e&#x301;  👩🏽‍💻</h1>
+      <p id="columns" style="columns:2">Private copy</p>
+      <p id="long"></p><script>document.querySelector('#long').textContent='x'.repeat(2401)</script>
+      </html>"#;
+    fs::write(dir.path().join("lines.html"), html).unwrap();
+    let sample = live(dir.path(), "lines.html", Some("#heading"), true);
+    assert_eq!(sample["lines"], 2);
+    let profile = &sample["lineProfile"];
+    assert_eq!(profile["characters"], serde_json::json!([8, 6]));
+    assert_eq!(profile["fill"][0], 80);
+    assert_eq!(profile["widths"].as_array().unwrap().len(), 2);
+    let content = sample["width"].as_f64().unwrap() - 64.0;
+    let first = profile["widths"][0].as_f64().unwrap();
+    assert!((first - content * 0.8).abs() <= 1.0);
+    assert!(!sample.to_string().contains("👩🏽‍💻"));
+    for selector in ["#columns", "#long"] {
+        let sample = live(dir.path(), "lines.html", Some(selector), true);
+        assert!(sample["lines"].is_number());
+        assert!(sample.get("lineProfile").is_none());
+    }
 }
 
 #[test]
