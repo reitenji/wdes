@@ -37,6 +37,90 @@ fn reject(root: &Path, args: &[&str], message: &str) {
 }
 
 #[test]
+fn blind_comparison_requires_a_pair_and_separates_diagnostics() {
+    let dir = project();
+    let root = dir.path();
+    reject(root, &["--blind"], "exactly two");
+    reject(
+        root,
+        &["--blind", "--page", "b.html", "--page", "a.html"],
+        "exactly two",
+    );
+    reject(
+        root,
+        &[
+            "--blind", "--page", "b.html", "--label", "A", "--label", " A ",
+        ],
+        "distinct",
+    );
+    for diagnostic in [vec!["--selector", "#text"], vec!["--text-stress"]] {
+        let mut args = vec!["--blind", "--page", "b.html"];
+        args.extend(diagnostic);
+        reject(root, &args, "--blind");
+    }
+    assert!(!root.join("report.html").exists());
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
+fn blind_ballots_survive_reloading_and_keep_later_edits_separate() {
+    let dir = project();
+    let root = dir.path();
+    let page = root.join("a.html");
+    let source = fs::read_to_string(&page)
+        .unwrap()
+        .replace("<meta", "<html lang=tr><meta");
+    fs::write(&page, &source).unwrap();
+    let result = compare(root)
+        .args([
+            "--blind",
+            "--page",
+            "b.html",
+            "--label",
+            LABEL,
+            "--label",
+            "Second",
+            "--viewports",
+            "390x844,940x780",
+        ])
+        .output()
+        .unwrap();
+    assert!(result.status.success(), "{result:?}");
+    let summary: Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(summary["blind"], true);
+    assert_eq!(summary["language"], "tr");
+    assert!(summary.get("pages").is_none());
+    assert!(!summary.to_string().contains("Second"));
+    let report = root.join("report.html");
+    let html = fs::read_to_string(&report).unwrap();
+    assert!(!html.contains("</script><script>alert(7)"));
+    assert!(!html.contains("findings"));
+    assert_eq!(html.matches("data:image/png;base64,").count(), 4);
+    let browser = Command::new("node")
+        .arg("tests/compare-blind.cjs")
+        .arg(&report)
+        .arg(summary["reportId"].as_str().unwrap())
+        .output()
+        .unwrap();
+    assert!(browser.status.success(), "{browser:?}");
+    // Exercise the JS/Rust receipt contract with opposite presentation orders.
+    let feedback = Command::new(env!("CARGO_BIN_EXE_wdes-native"))
+        .arg("feedback")
+        .arg(root.join("review-0.json"))
+        .arg(root.join("review-1.json"))
+        .output()
+        .unwrap();
+    assert!(feedback.status.success(), "{feedback:?}");
+    let aggregate: Value = serde_json::from_slice(&feedback.stdout).unwrap();
+    assert_eq!(aggregate["reportId"], summary["reportId"]);
+    assert_eq!(aggregate["blind"]["overall"]["skipped"], 2);
+    assert_eq!(aggregate["afterReveal"]["overall"]["source1"], 1);
+    assert_eq!(aggregate["afterReveal"]["overall"]["source2"], 1);
+    assert_eq!(fs::read_to_string(page).unwrap(), source);
+    assert_eq!(fs::read_to_string(report).unwrap(), html);
+}
+
+#[test]
 fn validates_pages_and_labels_before_launch() {
     let dir = project();
     let root = dir.path();
