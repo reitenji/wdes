@@ -36,16 +36,19 @@ function ranked(config, signals = {}) {
     if(count)add(true,Math.min(5,2+Math.log2(count)),'project votes');
     add(name==='editorial' && votes['typeset:editorial'],2,'editorial type preference');
     const keepDisplay=signals.displayToken && config.identity==='auto' && !sector && !audience && !count;
-    return {name,weight,reasons,font:keepDisplay?'var(--display, '+profile.font+')':profile.font,scale:profile.scale,
-      accent:config.accent || signals.brand || profile.accent, radius:profile.radius,
+    const studio=config.studio;
+    if(studio&&name===studio.identity)reasons.push('studio recipe');
+    return {name,weight,reasons,font:studio?.display||(keepDisplay?'var(--display, '+profile.font+')':profile.font),scale:profile.scale,
+      accent:config.accent || signals.brand || profile.accent, radius:studio?.radius??profile.radius,studioGap:studio?.gap,
+      headingWeight:studio?.headingWeight,duration:config.motion==='auto'?studio?.duration:undefined,
       motion:config.motion && config.motion!=='auto'?config.motion:plain?'calm':profile.motion,
       bodyMin:plain?18:16, target:plain?48:44};
   }).sort((a,b)=>b.weight-a.weight);
 }
 
-function motion(mode) {
+function motion(mode,duration) {
   if(mode==='off')return '';
-  const ms={calm:190,brisk:115,playful:230}[mode];
+  const ms=duration??{calm:190,brisk:115,playful:230}[mode];
   const easing=mode==='playful'?'cubic-bezier(.24,1.32,.42,1)':'cubic-bezier(.22,.72,.32,1)';
   return `@media (prefers-reduced-motion:no-preference) {
   :where(button, [role="button"], [data-wdes-interactive]) {
@@ -86,7 +89,7 @@ function style(profile, role, base, votes) {
   const scale=profile.scale*(size==='compact'?.94:size==='display'?1.08:1);
   const headline=Math.max(32,Math.min(88,Math.round(base.headline*scale)));
   const wrap=favorite('wrap',['balance','pretty','natural']).replace('natural','auto');
-  const gap={compact:10,balanced:16,airy:24}[favorite('layout',['balanced','compact','airy'])];
+  const gap=profile.studioGap??{compact:10,balanced:16,airy:24}[favorite('layout',['balanced','compact','airy'])];
   const control=base.control;
   return `/* WDES · ${profile.name} · ${role} */
 :root {
@@ -109,7 +112,7 @@ ${type?`
 body h1 {
   font-family:var(--wdes-display);font-size:clamp(1.85rem,${Math.round(headline*.55)/16}rem + ${(headline/30).toFixed(2)}vw,${headline/16}rem);
   line-height:1.1;letter-spacing:${profile.name==='technical'?'0':'-.022em'};
-  font-weight:${['editorial','craft'].includes(profile.name)?500:700}
+  font-weight:${profile.headingWeight??(['editorial','craft'].includes(profile.name)?500:700)}
 }
 body :is(article, main) p:not([role]) { line-height:1.55 }
 body :is(article, main) p:where(:not([class])) { max-inline-size:65ch;font-size:max(1em,${profile.bodyMin/16}rem) }
@@ -166,13 +169,22 @@ body main :where([data-wdes-actions]) { display:flex;align-items:center;gap:${ga
   body :is(p,dd) { overflow-wrap:anywhere }
 }
 `:''}
-${motion(profile.motion)}`;
+${motion(profile.motion,profile.duration)}`;
 }
 
 // Runs inside each isolated Chromium page. Return counts, never form values.
-function metrics({action, probe}) {
+function metrics({action, probe, ink}) {
   function visible(el) {
     return el?.getClientRects().length && el.checkVisibility({opacityProperty:true,visibilityProperty:true});
+  }
+  // Never interpolate a user-supplied query or page attributes into a stylesheet.
+  function selector(el){
+    const path=[];
+    for(let n=el;n!==document.body;n=n.parentElement){
+      if(!n?.parentElement||path.length>=16||!/^[a-z][a-z0-9-]*$/.test(n.localName))return null;
+      path.unshift(n.localName+':nth-child('+(Array.prototype.indexOf.call(n.parentElement.children,n)+1)+')');
+    }
+    return path.length?'body > '+path.join(' > '):null;
   }
   const heading=document.querySelector('h1');
   const targets=action?document.querySelectorAll(action):[];
@@ -188,16 +200,9 @@ function metrics({action, probe}) {
     const desc=document.querySelector('main p, article p');
     const decision=[desc?.textContent,cta?.textContent].join(' ').slice(0,360).toLowerCase();
     const headingStyle=visible(heading)?getComputedStyle(heading):null;
-    // Never interpolate a user-supplied query or page attributes into a stylesheet.
-    const path=[];
-    if(cta?.matches('button,[role=button],input[type=submit],input[type=button],a[href],[data-task],[data-wdes-primary]')&&
-      (action||!cta.matches('a:not([data-task],[data-wdes-primary])'))&&document.body.contains(cta)){
-      for(let n=cta;n!==document.body;n=n.parentElement){
-        if(path.length>=16||!/^[a-z][a-z0-9-]*$/.test(n.localName)){path.length=0;break}
-        path.unshift(n.localName+':nth-child('+(Array.prototype.indexOf.call(n.parentElement.children,n)+1)+')');
-      }
-    }
-    return {control:path.length&&visible(cta)?'body > '+path.join(' > '):null,
+    const control=cta?.matches('button,[role=button],input[type=submit],input[type=button],a[href],[data-task],[data-wdes-primary]')&&
+      (action||!cta.matches('a:not([data-task],[data-wdes-primary])'))&&visible(cta)?selector(cta):null;
+    return {control,
       inlineControl:!!cta&&getComputedStyle(cta).display==='inline',
       paintControl:!!cta&&getComputedStyle(cta).backgroundImage==='none',
       headline:visible(heading)?font(heading):40,subject:(document.title+' '+(heading?.textContent||'')).slice(0,180).toLowerCase(),decision,
@@ -213,6 +218,54 @@ function metrics({action, probe}) {
     if(!values || !v.startsWith('rgb') || (values.length===4 && values[3]<1))return null;
     return values.slice(0,3).reduce((sum,c,i)=>sum+[.2126,.7152,.0722][i]*(c<10.315?c/3294.6:((c/255+.055)/1.055)**2.4),0);
   }
+  const ratio=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+  const samples=[];
+  let boxes;
+  function sample(n,s,fg,bg,background,limit,weak){
+    // Restrict changes to plain leaf text. Inherited color can also paint
+    // icons, controls, links, decorations and state indicators.
+    if(samples.length>=64||n.childElementCount||!n.matches('small,sup,sub,time,span,p,figcaption,dt,dd,li,td,th,caption')||
+       n.closest('a,button,label,summary,select,textarea,output,mark,del,ins,form,[role],[tabindex],[inert],[hidden],[contenteditable],[onclick],[data-task],[data-wdes-interactive],[data-wdes-primary]')||
+       cta?.contains(n)||s.webkitTextFillColor!==s.color||s.webkitTextStrokeWidth!=='0px'||
+       s.textShadow!=='none'||s.textDecorationLine!=='none'||s.cursor==='pointer'||n.style.color)return;
+    const path=selector(n);
+    if(!path||!(ink==='scan'?weak:ink.includes(path)))return;
+    const state=/(?:^|[-_\s])(active|current|selected|disabled|invalid|error|alert|warning|danger|success|status|badge|state|pending|failed|valid|checked|highlight|info|live)(?:$|[-_\s])/i;
+    for(let a=n;a;a=a.parentElement){
+      const t=getComputedStyle(a);
+      if(a.onclick||state.test(a.className+' '+a.id)||a.getAttributeNames().some(k=>/^aria-|^data-(state|status|active|selected|disabled|error|wdes-)/.test(k))||
+        t.opacity!=='1'||t.filter!=='none'||t.backdropFilter!=='none'||t.mixBlendMode!=='normal'||
+        t.clipPath!=='none'||t.maskImage!=='none'||t.backgroundImage!=='none'||t.backgroundClip==='text'||
+        t.boxShadow!=='none'||t.animationName!=='none'||t.transitionDuration!=='0s'||t.position==='fixed'||
+        ['::before','::after'].some(p=>getComputedStyle(a,p).content!=='none'))return;
+    }
+    // Reject text spilling off its background, clipping, and other boxes
+    // covering the text, including off-screen and pointer-transparent layers.
+    const range=document.createRange();
+    range.selectNodeContents(n);
+    const rects=[...range.getClientRects()];
+    const surface=background.getBoundingClientRect();
+    if(!rects.length||inspect(n).clipped||rects.some(r=>!r.width||!r.height||r.left<surface.left-1||
+       r.top<surface.top-1||r.right>surface.right+1||r.bottom>surface.bottom+1))return;
+    if(!boxes)boxes=[...document.querySelectorAll('body *')].filter(visible).map(el=>[el,el.getBoundingClientRect()]);
+    if(boxes.some(([el,b])=>!el.contains(n)&&b.width&&b.height&&
+      rects.some(r=>b.left<r.right&&b.right>r.left&&b.top<r.bottom&&b.bottom>r.top)))return;
+    // Moving all channels toward one neutral endpoint keeps the hue.
+    // Stop at the first passing sRGB step without reversing polarity.
+    let color=s.color;
+    if(weak){
+      const rgb=s.color.match(/\d+/g).map(Number),end=fg<bg?0:255;
+      for(let i=1;i<=255;i++){
+        color='rgb('+rgb.map(c=>Math.round(c+(end-c)*i/255)).join(', ')+')';
+        if(ratio(lum(color),bg)>=limit)break;
+      }
+      if(ratio(lum(color),bg)<limit)return;
+    }
+    // Compare text identity across responsive renders without reporting text.
+    let key=0;
+    for(const c of n.id+'\n'+n.className+'\n'+n.textContent)key=(Math.imul(key,31)+c.codePointAt(0))|0;
+    samples.push({path,key,bg,color,original:s.color,weak});
+  }
   let small=0,clip=0,lowContrast=0,tails=0;
   const letters=[...document.querySelectorAll('body *')].filter(n=>!n.closest('svg,[aria-hidden=true],script,style')&&
     [...n.childNodes].some(c=>c.nodeType===3&&c.data.trim())&&visible(n)).slice(0,600);
@@ -222,15 +275,19 @@ function metrics({action, probe}) {
     if((n.clientWidth&&/hidden|clip/.test(s.overflowX)&&n.scrollWidth>n.clientWidth+1)||
        (n.clientHeight&&/hidden|clip/.test(s.overflowY)&&n.scrollHeight>n.clientHeight+1))clip++;
     const fg=lum(s.color);
-    let bg=null;
+    let bg=null,background;
     for(let a=n;a;a=a.parentElement){
       const color=getComputedStyle(a);
       if(color.backgroundImage!=='none')break;
       bg=lum(color.backgroundColor);
-      if(bg!==null)break;
+      if(bg!==null){background=a;break}
       if(!color.backgroundColor.endsWith(', 0)'))break;
     }
-    if(fg!==null&&bg!==null&&(Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05)<(font(n)>=24?3:4.5))lowContrast++;
+    if(fg!==null&&bg!==null){
+      const limit=font(n)>=24?3:4.5,weak=ratio(fg,bg)<limit;
+      if(weak)lowContrast++;
+      if(ink&&(weak||ink!=='scan'))sample(n,s,fg,bg,background,limit,weak);
+    }
     if(n.matches('p,h1,h2')&&n.childElementCount===0&&n.textContent.length>18){
       const range=document.createRange();range.selectNodeContents(n);
       const lines=[...range.getClientRects()].filter(r=>r.width);
@@ -306,11 +363,11 @@ function metrics({action, probe}) {
     detailCount:details.size,detailVisible,detailClipped,detailBelow,
     actionBelow:box?Math.max(0,Math.round(box.bottom-innerHeight)):0,
     short:controls.filter(n=>!n.matches('[type=radio],[type=checkbox]')&&n.getBoundingClientRect().height<44).length,
-    heading:visible(heading)?font(heading):null,visibleText:letters.length};
+    heading:visible(heading)?font(heading):null,visibleText:letters.length,samples};
 }
 
-async function measure(page,action) {
-  const result=await page.evaluate(metrics,{action});
+async function measure(page,action,ink) {
+  const result=await page.evaluate(metrics,{action,ink});
   const stress=await page.evaluate(()=>{
     const sheet=new CSSStyleSheet(),old=document.adoptedStyleSheets.slice();
     try {
@@ -447,8 +504,8 @@ function report(dir,results) {
   const cards=results.attempts.map((r,i)=>{
     const label=r.id===results.selected.id?' · Selected':'';
     return `<article><h2>${safe(r.id+label)}</h2><p>${safe(r.rejected.join(', ')||'No new measured regressions')}</p>
-      <table><tr><th>Width</th><th>Overflow</th><th>Root 200%</th><th>Spacing</th><th>Action</th></tr>
-      ${r.checks.map(s=>`<tr><td>${s.width}</td><td>${s.overflow}px</td><td>${s.rootOverflow}px</td><td>${s.spacingOverflow}px</td><td>${s.actionVisible==null?'–':s.actionVisible+'%'}</td></tr>`).join('')}</table>
+      <table><tr><th>Width</th><th>Overflow</th><th>Root 200%</th><th>Spacing</th><th>Low contrast</th><th>Action</th></tr>
+      ${r.checks.map(s=>`<tr><td>${s.width}</td><td>${s.overflow}px</td><td>${s.rootOverflow}px</td><td>${s.spacingOverflow}px</td><td>${s.lowContrast}</td><td>${s.actionVisible==null?'–':s.actionVisible+'%'}</td></tr>`).join('')}</table>
       <table><tr><th>Width</th><th>Target (px)</th><th>Clipped</th><th>Blocked points</th><th>Visible details</th></tr>
       ${r.checks.map(s=>`<tr><td>${s.width}</td><td>${s.actionWidth==null?'–':s.actionWidth+' × '+s.actionHeight}</td><td>${s.actionClipped?'Yes':'No'}</td><td>${s.actionOccluded}</td><td>${s.detailVisible} / ${s.detailCount}</td></tr>`).join('')}</table>
       <a href="${i}-390.png"><img loading="lazy" src="${i}-390.png" alt="Phone"></a><a href="${i}-1280.png"><img loading="lazy" src="${i}-1280.png" alt="Wide"></a></article>`;
@@ -477,9 +534,9 @@ async function main(config) {
       await page.evaluate(()=>document.fonts.ready);
       pages.push(page);
     }
-    const read=async page=>({width:page.viewportSize().width,...await measure(page,config.action)});
+    const read=async (page,ink)=>({width:page.viewportSize().width,...await measure(page,config.action,ink)});
     if(config.mode==='verify'){
-      const verified=await Promise.all(pages.map(read));
+      const verified=await Promise.all(pages.map(page=>read(page)));
       if(challenge(verified,config.expected).rejected.length ||
          verified.some((s,i)=>s.heading!==config.expected[i].heading || s.short!==config.expected[i].short || s.actionVisible!==config.expected[i].actionVisible)){
         throw Error('Saved styles differ from the selected preview');
@@ -498,20 +555,34 @@ async function main(config) {
     probe.paintControl=probes.every(p=>p.paintControl);
     const rankedDirections=ranked(config,probe);
     const directions=config.identity==='auto'?rankedDirections.slice(0,3):Array(3).fill(rankedDirections[0]);
-    const attempts=[], styles=new Map();
-    async function attempt(id,css){
+    const attempts=[], styles=new Map(),plans=new Map();
+    async function attempt(id,css,base,repairs){
       const index=attempts.length;
+      const observed=[];
       const checks=await Promise.all(pages.map(async(page,i)=>{
         const node=css?await page.addStyleTag({content:css}):null;
         try {
           if(node && !await node.evaluate(el=>el.sheet?.cssRules.length))throw Error('Preview styles blocked');
           await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
-          const result=await read(page);
+          const {samples,...result}=await read(page,repairs?repairs.map(r=>r.path):'scan');
+          observed[i]=samples;
           if(i<2)await page.screenshot({path:path.join(config.out,index+'-'+result.width+'.png'),animations:'disabled',fullPage:true});
           return result;
         } finally { if(node)await node.evaluate(el=>el.remove()); }
       }));
       const candidate={id,checks,...challenge(checks,attempts[0]?.checks||checks)};
+      if(repairs){
+        const diff=challenge(checks,base.checks);
+        for(const reason of diff.rejected)if(!candidate.rejected.includes(reason))candidate.rejected.push(reason);
+        for(const [i,s] of checks.entries()){
+          if(s.lowContrast!==base.checks[i].lowContrast-repairs.length||
+             repairs.some(r=>!observed[i].some(t=>!t.weak&&t.path===r.path&&t.key===r.key&&t.bg===r.bg&&t.original===r.color)))
+            candidate.rejected.push(s.width+'px contrast repair unconfirmed');
+        }
+      }else{
+        plans.set(id,observed[0].filter(r=>observed.every(view=>view.some(t=>
+          t.path===r.path&&t.key===r.key&&t.bg===r.bg&&t.original===r.original&&t.color===r.color))));
+      }
       attempts.push(candidate);styles.set(id,css);
       if(css)fs.writeFileSync(path.join(config.out,id+'.css'),css,{flag:'wx'});
       return candidate;
@@ -541,7 +612,7 @@ async function main(config) {
       const css=plans.map((s,i)=>s?'@media '+regions[i]+'{\n'+s+'\n}':'').join('\n');
       if(css.trim()&&css.length<40000){
         const fit=await attempt('fit',hybrid+'\n'+css);
-        if(fit.rejected.length)await attempt('spacing',css+'\n'+motion(chosen.motion));
+        if(fit.rejected.length)await attempt('spacing',css+'\n'+motion(chosen.motion,chosen.duration));
         if(fit.checks.some(s=>s.width<=600&&(s.actionVisible<100||s.detailBelow>0))){
           const dense=await Promise.all(pages.map(async(page,i)=>{
             const check=fit.checks[i];
@@ -553,9 +624,25 @@ async function main(config) {
         }
       }
     }
-    const finalists=attempts.slice(1).filter(s=>!s.rejected.length&&s.penalty<=before.penalty);
+    const eligible=s=>!s.rejected.length&&s.penalty<=before.penalty;
+    const preferCombined=r=>Number(r.id==='combined'||(!!config.studio&&r.id==='contrast-combined'));
+    const rank=(a,b)=>a.penalty-b.penalty || preferCombined(b)-preferCombined(a);
+    const best=attempts.slice(1).filter(eligible).sort(rank)[0]||before;
+    // First isolate the color change. Also preserve a winning layout if
+    // exactly the same text and colors can be repaired on that treatment.
+    for(const base of new Set([before,best])){
+      const repairs=plans.get(base.id).filter(r=>plans.get(before.id).some(t=>
+        t.path===r.path&&t.key===r.key&&t.bg===r.bg&&t.original===r.original));
+      if(!repairs.length)continue;
+      // The measured colors belong to the light color scheme. A different
+      // theme can invert the surface under precisely the same element.
+      const css=styles.get(base.id)+'\n@media (prefers-color-scheme: light) {\n'+
+        repairs.map(r=>r.path+' { color:'+r.color+' }').join('\n')+'\n}';
+      if(css.length<60000)await attempt(base===before?'contrast':'contrast-'+base.id,css,base,repairs);
+    }
+    const finalists=attempts.slice(1).filter(eligible);
     const selected=config.choose?finalists.find(r=>r.id===config.choose):
-      finalists.sort((a,b)=>a.penalty-b.penalty || Number(b.id==='combined')-Number(a.id==='combined'))[0]||before;
+      finalists.sort(rank)[0]||before;
     if(!selected)throw Error('Unknown candidate or a measured regression. Choose a finalist.');
     const result={eligible:selected!==before,selected,attempts,directions,finalists:finalists.map(f=>f.id)};
     if(result.eligible)fs.writeFileSync(path.join(config.out,'chosen.css'),styles.get(selected.id),{flag:'wx'});

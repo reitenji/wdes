@@ -7,6 +7,7 @@ mod journey;
 mod refine;
 mod review;
 mod rules;
+mod studio;
 mod visual;
 
 use std::path::PathBuf;
@@ -44,6 +45,8 @@ enum NumberKind {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Build a local design system and interactive studio from a short brief.
+    Studio(studio::Args),
     /// Render design candidates, compare measurements, combine and verify.
     Refine(refine::Args),
     /// Generate art directions from a sector, audience and project preferences.
@@ -187,6 +190,10 @@ fn run(command: Command) -> Result<u8> {
         }
         Command::Feedback(args) => {
             feedback::run(args)?;
+            return Ok(0);
+        }
+        Command::Studio(args) => {
+            studio::run(args)?;
             return Ok(0);
         }
         Command::Guide { focus } => {

@@ -1,5 +1,12 @@
 # WDES plugin changelog
 
+## 4.2.0
+
+- Add a bilingual Studio with 16 product profiles, three composition options, original illustrations, light and dark themes, and local CSS, JSON and Markdown exports.
+- Accept Studio settings in `refine --system`. Rebuild style values from the recipe and measure candidates before applying a change.
+- Try a scoped text contrast correction on verified solid surfaces in the measured light color scheme. Keep the original content and undo path.
+- Export a portable skill with SHA-256 checksums and publish the bundle and an offline Studio example as CI artifacts.
+
 ## 4.1.0
 
 - Add offline two-page blind comparisons with randomized order, independent criteria, ties, skips and separate post-reveal revisions.
