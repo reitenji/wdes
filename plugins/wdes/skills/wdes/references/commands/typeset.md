@@ -2,6 +2,8 @@
 
 Read the actual headline, longest translated action and a dense paragraph or table row at normal zoom. Identify what a reader must recognize first and which items they compare. Inspect the rendered font, loaded weights, fallback metrics and existing type roles. UI-004, UI-006.
 
+Run the [reading test](../workflows/DIRECTION.md#run-the-reading-test). Use Live's Wrap tab or `compare --selector … --wraps` to check the same phrase under different line breaks. Inspect words on both sides of each break in the browser. Measurements alone cannot tell which words belong together.
+
 ## Choose the smallest effective change
 
 - **Hierarchy.** If a section title looks like another field label, try the existing subheading role and give it space above. Keep the semantic heading level appropriate to the document. A11Y-001.

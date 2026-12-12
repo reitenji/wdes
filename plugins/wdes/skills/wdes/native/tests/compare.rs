@@ -44,6 +44,7 @@ fn validates_pages_and_labels_before_launch() {
     reject(root, &["--page", "https://example.org/"], "local");
     reject(root, &["--page", "b.html", "--label", "First"], "--label");
     reject(root, &["--page", "b.html", "--anchor", "p"], "--selector");
+    reject(root, &["--page", "b.html", "--wraps"], "--selector");
     reject(
         root,
         &["--page", "b.html", "--selector", "h1", "--anchor", " "],
@@ -51,6 +52,54 @@ fn validates_pages_and_labels_before_launch() {
     );
     reject(root, &["--page", "b.html"].repeat(4), "--page");
     assert!(!root.join("report.html").exists());
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
+fn wrap_trials_preserve_the_baseline_and_skip_nowrap() {
+    let dir = project();
+    let text = "aaaaa bbbbb ccccc ddddd";
+    let page = format!(
+        r#"<p style="font:20px/30px monospace;width:17ch;text-wrap-style:balance">{text}</p><button>Go</button>"#
+    );
+    let path = dir.path().join("a.html");
+    fs::write(&path, &page).unwrap();
+    fs::write(
+        dir.path().join("b.html"),
+        format!("<style>p{{white-space:nowrap}}</style>{page}"),
+    )
+    .unwrap();
+    let output = compare(dir.path())
+        .args([
+            "--page",
+            "b.html",
+            "--selector",
+            "p",
+            "--anchor",
+            "button",
+            "--wraps",
+            "--viewports",
+            "390x844",
+        ])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    assert!(!String::from_utf8_lossy(&output.stdout).contains("aaaaa"));
+    let result: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let sample = &result["pages"][0]["samples"][0];
+    let choices = &sample["wraps"];
+    assert_eq!(choices[0]["style"], "auto");
+    assert_eq!(choices[0]["lineProfile"]["characters"], json!([17, 5]));
+    assert_eq!(choices[1]["style"], "pretty");
+    assert_eq!(choices[2]["style"], "balance");
+    assert_eq!(choices[2]["lineProfile"]["characters"], json!([11, 11]));
+    assert_eq!(choices[2]["lineProfile"], sample["lineProfile"]);
+    assert_eq!(choices[2]["anchorTop"], sample["anchor"]["top"]);
+    assert_eq!(
+        result["pages"][1]["samples"][0]["wraps"][0]["skipped"],
+        "nowrap"
+    );
+    assert_eq!(fs::read_to_string(path).unwrap(), page);
 }
 
 #[test]

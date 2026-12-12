@@ -58,7 +58,7 @@ async function run() {
       assert.match(await profile.locator('li').first().textContent(), /12 chars · \d+ px · \d+%/);
       await profile.locator('summary').click();
       const alternatives = panel.locator('.variants button');
-      for (const tab of ['Type', 'Layout', 'Color']) {
+      for (const tab of ['Type', 'Wrap', 'Layout', 'Color']) {
         await click(tab);
         assert.equal(await alternatives.count(), 3);
         await alternatives.first().click();
@@ -69,7 +69,11 @@ async function run() {
         const chosen = await next('choice');
         assert.equal(chosen.selector, '#title');
         assert(Object.keys(chosen.styles).length > 0);
-        assert.equal(chosen.focus, { Type: 'typeset', Layout: 'layout', Color: 'colorize' }[tab]);
+        assert.equal(chosen.focus, { Type: 'typeset', Wrap: 'wrap', Layout: 'layout', Color: 'colorize' }[tab]);
+        if (tab === 'Wrap') {
+          assert.deepEqual(chosen.styles, { 'text-wrap-style': 'pretty' });
+          assert.equal(await title.evaluate(el => getComputedStyle(el).textWrapStyle), 'pretty');
+        }
         await click('Original');
         assert.equal(await title.getAttribute('style'), before);
       }
