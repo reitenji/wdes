@@ -13,12 +13,12 @@ const digest = value => hash(JSON.stringify(value));
 const labels = ['First </script><script>alert(7)</script>', 'Second'];
 
 async function run() {
-  const browser = await chromium.launch({ executablePath: process.env.WDES_CHROMIUM });
+  const browser = await chromium.launch(process.env.WDES_BALLOT_SHELL === '1'
+    ? { headless: true } : { executablePath: process.env.WDES_CHROMIUM });
   try {
     const receipts = new Set();
     for (const first of [0, 1]) {
       const page = await browser.newPage({ viewport: { width: 360, height: 740 } });
-      // Allow the browser to finish a real file download under concurrent CI load.
       page.setDefaultTimeout(30000);
       const issues = [];
       page.on('pageerror', error => issues.push(error.message));
@@ -74,7 +74,10 @@ async function run() {
       await anonymous();
       await action.click();
       const download = async () => {
-        const [file] = await Promise.all([page.waitForEvent('download'), action.click()]);
+        // The expected result is a downloaded file. No document navigation follows.
+        const [file] = await Promise.all([page.waitForEvent('download'), action.click({noWaitAfter:true})]);
+        assert.equal(await file.failure(), null);
+        assert.match(file.suggestedFilename(), /^wdes-[a-f0-9]{32}\.json$/);
         return JSON.parse(fs.readFileSync(await file.path(), 'utf8'));
       };
       assert.deepEqual(await page.locator('.names b').allTextContents(),
