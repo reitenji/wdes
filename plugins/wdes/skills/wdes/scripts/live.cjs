@@ -290,16 +290,29 @@ async function measureTextStress(page, config) {
   }
 }
 
+// Bind ballots to the labelled pair without tying them to one reviewer's
+// randomized order. Hash the exact PNGs rather than page URLs or source code.
+function blindPair(pages, viewports, hashes) {
+  const { createHash } = require('node:crypto');
+  const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+  const sources = pages.map(({ label }, index) => ({
+    label, source: index + 1, fingerprint: digest({ viewports, frames: hashes[index] }),
+  }));
+  return { sources, reportId: digest({ sources, viewports }) };
+}
+
 // Each capture has its own context so storage, navigation and app state cannot
 // carry from one design or viewport to the next.
 async function compare(browser, config) {
   const pages = [];
   const images = [];
+  const hashes = [];
   let bytes = 0;
   let language;
   for (const { label, url } of config.pages) {
     const samples = [];
     const frames = [];
+    const digests = [];
     for (const viewport of config.viewports) {
       const page = await browser.newPage({ viewport, reducedMotion: 'reduce', deviceScaleFactor: 1 });
       try {
@@ -318,6 +331,7 @@ async function compare(browser, config) {
         bytes += png.length;
         if (bytes > 48 * 1024 * 1024) throw Error('Report too large. Compare fewer viewports.');
         frames.push('data:image/png;base64,' + png.toString('base64'));
+        if (config.blind) digests.push(require('node:crypto').createHash('sha256').update(png).digest('hex'));
         if (config.wraps) observation.wraps = await measureWraps(page, config);
         if (config.textStress) observation.textStress = await measureTextStress(page, config);
         if (config.anchor) {
@@ -344,9 +358,13 @@ async function compare(browser, config) {
     }
     pages.push({ label, samples, transitions });
     images.push(frames);
+    hashes.push(digests);
   }
-  const summary = { pages, selector: config.selector, anchor: config.anchor, viewports: config.viewports, language };
-  const data = JSON.stringify({ ...summary, images }).replace(/</g, '\\u003c');
+  const { viewports } = config;
+  const pair = config.blind && blindPair(pages, viewports, hashes);
+  const summary = pair ? { blind: true, reportId: pair.reportId, viewports, language }
+    : { pages, selector: config.selector, anchor: config.anchor, viewports, language };
+  const data = JSON.stringify({ ...summary, sources: pair ? pair.sources : undefined, images }).replace(/</g, '\\u003c');
   const html = config.template.replace('<!--WDES_DATA-->', () => data);
   fs.writeFileSync(config.out, html, { flag: 'wx' });
   console.log(JSON.stringify(summary));

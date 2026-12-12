@@ -14,6 +14,9 @@ pub struct Args {
     /// Optional short display name for each page, in the same order.
     #[arg(long = "label")]
     labels: Vec<String>,
+    /// Make an offline A/B ballot for exactly two pages. Hide labels until reveal.
+    #[arg(long, conflicts_with_all = ["selector", "anchor", "wraps", "text_stress"])]
+    blind: bool,
     /// Measure one unique element on every page. Omit for page scope.
     #[arg(long)]
     selector: Option<String>,
@@ -40,6 +43,10 @@ pub struct Args {
 
 pub fn run(args: Args) -> Result<()> {
     ensure!(args.project.is_dir(), "Supply a project directory");
+    ensure!(
+        !args.blind || args.pages.len() == 2,
+        "Supply exactly two --page arguments for --blind"
+    );
     ensure!(
         (2..=4).contains(&args.pages.len()),
         "Supply two to four --page arguments"
@@ -70,6 +77,12 @@ pub fn run(args: Args) -> Result<()> {
         );
         pages.push(json!({"url":url.as_str(),"label":label}));
     }
+    if args.blind {
+        ensure!(
+            pages[0]["label"] != pages[1]["label"],
+            "Use distinct --label values for --blind"
+        );
+    }
     ensure!(
         (1..=8).contains(&args.viewports.len()),
         "Use one to eight viewports"
@@ -98,12 +111,17 @@ pub fn run(args: Args) -> Result<()> {
         out.parent().is_some_and(|s| s.is_dir()),
         "Missing report directory"
     );
+    let template = if args.blind {
+        include_str!("../../assets/compare-blind.html")
+    } else {
+        include_str!("../../assets/comparison.html")
+    };
     launch(
         &args.project,
         json!({
             "pages":pages, "viewports":viewports, "selector":args.selector, "anchor":args.anchor, "wraps":args.wraps,
             "textStress":args.text_stress,
-            "once":true,"out":out,"template":include_str!("../../assets/comparison.html"),
+            "once":true,"out":out,"template":template,"blind":args.blind,
         }),
     )
 }

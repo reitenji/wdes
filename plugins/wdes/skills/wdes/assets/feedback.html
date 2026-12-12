@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Blind feedback · WDES</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:clamp(16px,5vw,64px);max-width:1060px;background:#f8f8f3;color:#152925;font:1rem/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{display:flex;justify-content:space-between;border-bottom:1px solid #aebbb1;padding-bottom:12px;gap:1em;flex-wrap:wrap}
+h1{font:500 clamp(2.65rem,7vw,5.2rem)/1 Georgia,serif;letter-spacing:-.04em;margin:.55em 0 .3em}
+h2{font-size:1.3rem;margin:1.8em 0 .55em}
+p,li{max-width:72ch}p{margin:.5em 0}
+.legend{display:flex;flex-wrap:wrap;gap:.6em 2em;margin-top:1.7em}
+.legend b{display:flex;align-items:baseline;gap:.5em;overflow-wrap:anywhere;min-width:0}
+.legend b:before{content:'';width:.72em;height:.72em;background:var(--swatch);flex:none}
+table{width:100%;border-collapse:collapse;text-align:right}
+th,td{border-bottom:1px solid #c2cbc3;padding:.85em .4em}
+th:first-child{text-align:left;padding-left:0}
+thead th{font-size:.85rem;color:#44574e}
+tbody td:nth-child(2),tbody td:nth-child(3){font-weight:bold}
+tr:last-child{background:#e7eee6}
+thead tr:last-child{background:none}
+tbody tr:last-child th{padding-left:.4em}
+.bar{display:flex;height:.55rem;overflow:hidden;background:#d7ddd6}
+.bar i{background:var(--swatch)}
+details{margin-top:1.8rem;overflow-wrap:anywhere}
+summary{cursor:pointer;font-weight:600}
+footer{border-top:1px solid #aebbb1;margin-top:2rem;padding-top:.5em;color:#43564d;font-size:.9rem}
+ul{padding-left:1.3em}
+@media(max-width:650px){.plot{display:none}th,td{padding:.85em .2em;font-size:.84rem}thead th{font-size:.78rem}.sides{display:none}}
+@media(max-width:370px){body{padding:12px}th,td{padding:.8em .14em;font-size:.78rem}}
+</style>
+<main>
+<header><strong>WDES / Feedback</strong><span id="screen"></span></header>
+<h1>Blind comparison</h1>
+<p id="count"></p>
+<div class="legend" id="legend"></div>
+<div id="report"></div>
+<details><summary>Presentation order and captures</summary><div id="audit"></div></details>
+<footer><ul id="notes"></ul></footer>
+</main>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+'use strict'
+const byId = id => document.getElementById(id)
+const data = JSON.parse(byId('data').textContent)
+const colors = ['#006451','#9b4122','#7b746a','#c1cabf']
+function add(parent, tag, text) {
+  const node = document.createElement(tag)
+  if (text !== undefined) node.textContent = text
+  parent.append(node)
+  return node
+}
+byId('screen').textContent = data.viewports.map(v => v.width + ' × ' + v.height).join(' · ')
+byId('count').textContent = 'Unique records: ' + data.blind.receipts + ' · Duplicate copies ignored: ' + data.duplicatesIgnored
+data.sources.forEach((s,i) => add(byId('legend'), 'b', s.source + ' / ' + s.label).style.setProperty('--swatch', colors[i]))
+const root = byId('report')
+const audit = byId('audit')
+add(audit,'p','Shown as A (first) · 1: ' + data.source1OnLeft + ' · 2: ' + data.source2OnLeft)
+for (const [phase,group] of [['Before reveal',data.blind],['After reveal',data.afterReveal]]) {
+  const heading = add(root,'h2',phase + ' · ' + group.receipts)
+  if (!group.receipts) { add(root,'p','No follow-up preferences were exported.'); continue }
+  heading.id = phase.split(' ')[0]
+  const table = add(root,'table')
+  table.setAttribute('aria-labelledby',heading.id)
+  const head = add(add(table,'thead'),'tr')
+  for (const label of ['Criterion','1','2','Ties','Skips','Distribution','A / B']) {
+    const th = add(head,'th',label)
+    th.scope = 'col'
+    if (label === 'Distribution') th.className = 'plot'
+    if (label === 'A / B') th.className = 'sides'
+  }
+  const rows = add(table,'tbody')
+  add(audit,'h3',phase + ' · choices by position')
+  for (const [key,name] of [['typography','Typography'],['character','Character'],['clarity','Task clarity'],['overall','Overall']]) {
+    const row = add(rows,'tr'), v = group[key]
+    add(row,'th',name).scope = 'row'
+    const counts = [v.source1,v.source2,v.ties,v.skipped]
+    counts.forEach(n => add(row,'td',n))
+    const cell = add(row,'td')
+    cell.className = 'plot'
+    const bar = add(cell,'div')
+    bar.className = 'bar'
+    counts.forEach((n,i) => {
+      const part = add(bar,'i')
+      part.style.width = (100*n/group.receipts) + '%'
+      part.style.setProperty('--swatch', colors[i])
+    })
+    add(row,'td',v.left + ' / ' + v.right).className = 'sides'
+    add(audit,'p',name + ' · A: ' + v.left + ' · B: ' + v.right)
+  }
+}
+add(audit,'h3','Capture fingerprints')
+add(audit,'p','Report · ' + data.reportId)
+data.sources.forEach(s => add(audit,'p',s.source + ' · ' + s.fingerprint))
+data.notes.forEach(note => add(byId('notes'),'li',note))
+</script>
+</html>

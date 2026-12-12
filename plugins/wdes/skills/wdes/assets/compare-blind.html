@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>WDES</title>
+  <style>
+    :root { color-scheme:dark; --ink:#f3f5f9; --dim:#bcc1cc; --accent:#bdccff; --edge:#383a44; font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:var(--ink); background:#15161b }
+    * { box-sizing:border-box }
+    [hidden] { display:none!important }
+    body { margin:auto; max-width:2240px; padding:0 clamp(12px,2.5vw,44px) 24px }
+    header,.brand,.bar,.switch,.progress,.names { display:flex; align-items:center; gap:12px }
+    header,.progress { justify-content:space-between; flex-wrap:wrap }
+    header { padding:16px 0; border-bottom:1px solid var(--edge) }
+    .brand { font-size:17px; font-weight:700; letter-spacing:-.03em; gap:9px }
+    svg { width:26px; color:var(--accent) }
+    h1,h2,p,fieldset { margin:0 }
+    h1 { font-size:15px; font-weight:500; color:var(--dim); border-left:1px solid #555966; padding-left:14px; margin-left:5px; letter-spacing:0 }
+    h2 { font-size:18px; font-weight:600; letter-spacing:-.015em }
+    .bar { flex-wrap:wrap }
+    select,button,.option span { font:inherit; color:inherit; cursor:pointer; min-height:38px; border-radius:8px; border:1px solid var(--edge); background:#202229; padding:6px 10px }
+    select { margin-left:6px }
+    .switch { background:#0c0d11; border-radius:9px; padding:3px; gap:3px }
+    .switch button { background:transparent; min-height:32px; border:0; font-weight:550; min-width:38px }
+    .switch [aria-pressed=true] { background:#383b45 }
+    button:hover,select:hover,.option:hover span { border-color:var(--accent) }
+    :focus-visible,input:focus-visible+span { outline:3px solid var(--accent); outline-offset:2px }
+    main { display:grid; grid-template-columns:minmax(0,1fr) minmax(304px,24%); gap:clamp(16px,2.5vw,44px); margin:22px auto }
+    .names { margin:0 auto 12px; text-align:center; max-width:calc(2 * var(--width) + 12px) }
+    .names b { flex:1; min-width:0; font-size:17px; overflow-wrap:anywhere }
+    .images { display:flex; gap:12px; align-items:start; justify-content:center; overflow:auto; max-height:calc(100dvh - 174px); min-height:90px; scrollbar-gutter:stable both-edges }
+    img { display:block; width:min(var(--width),calc(50% - 6px)); border-radius:5px }
+    .images.single img { width:min(100%,var(--width)) }
+    p,.bar,#count { color:var(--dim); font-size:13px }
+    #intro { margin-top:5px }
+    #count { font-variant-numeric:tabular-nums }
+    fieldset { padding:0; border:0; min-width:0 }
+    legend { padding:0; font-weight:600; float:left; width:100%; margin-bottom:8px }
+    legend small { color:var(--dim); display:block; font-size:13px; font-weight:400 }
+    .options { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; clear:both }
+    .option { position:relative }
+    input { opacity:0; position:absolute; inset:0; width:100%; height:100%; margin:0; cursor:pointer }
+    .option span { display:block; text-align:center; font-weight:550; padding-inline:2px }
+    input:checked+span { background:#303959; color:#dce5ff; border-color:var(--accent); box-shadow:inset 0 -2px var(--accent) }
+    fieldset,#action { margin-top:17px }
+    #action { background:var(--accent); color:#15161b; width:100%; font-weight:650; min-height:42px }
+    #action:hover { background:#d6dfff }
+    #action:disabled { background:#2d3038; color:var(--dim); border-color:transparent; cursor:default }
+    #storage { margin-top:9px; text-align:center }
+    #error { color:#ffd191; margin-top:10px }
+    @media(max-width:900px) {
+      main { grid-template-columns:minmax(0,1fr); margin-top:14px }
+      .images { max-height:65dvh }
+      aside { max-width:540px; margin:auto; width:100% }
+      .bar { width:100%; justify-content:space-between; gap:8px }
+      .images,.names { gap:6px }
+      .images { scrollbar-gutter:auto }
+      img { width:min(var(--width),calc(50% - 3px)) }
+      header { padding:12px 0 }
+      .bar label span { display:none }
+      select { margin-left:0 }
+      .switch button { padding:4px 6px; min-width:32px }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><svg aria-hidden="true" viewBox="0 0 26 22"><path d="M2 4l5 14L13 4l5 14 6-14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>WDES<h1></h1></div>
+    <div class="bar">
+      <label><span id="size"></span><select id="viewport" autocomplete="off"></select></label>
+      <div class="switch" role="group"><button id="both"></button><button id="onlyA">A</button><button id="onlyB">B</button></div>
+    </div>
+  </header>
+  <p id="error" role="alert" hidden></p>
+  <main>
+    <section>
+      <div class="names" aria-live="polite"><b>A</b><b>B</b></div>
+      <div class="images" tabindex="0" role="region"><img alt="A" draggable="false"><img alt="B" draggable="false"></div>
+    </section>
+    <aside>
+      <div class="progress"><h2></h2><span id="count" aria-live="polite"></span></div>
+      <p id="intro"></p>
+      <div id="votes"></div>
+      <button id="action" disabled></button>
+      <p id="storage" role="status"></p>
+    </aside>
+  </main>
+  <script type="application/json" id="data"><!--WDES_DATA--></script>
+  <script>
+    const get = selector => document.querySelector(selector);
+    const { sources, reportId, viewports, images, language } = JSON.parse(get('#data').textContent);
+    const tr = (en, turkish) => language === 'tr' ? turkish : en;
+    document.documentElement.lang = language;
+    const viewport = get('#viewport'), frame = get('.images'), action = get('#action');
+    const criteria = {
+      typography: [tr('Typography','Tipografi'), tr('Which text is easier to read?','Hangi metni okumak daha kolay?')],
+      character: [tr('Character','Karakter'), tr('Which design feels more distinctive?','Hangi tasarım daha özgün?')],
+      clarity: [tr('Primary task clarity','Ana görevin açıklığı'), tr('Where is the next step clearer?','Sonraki adım hangisinde daha açık?')],
+      overall: [tr('Overall','Genel tercih'), tr('Which would you choose for this task?','Bu görev için hangisini seçerdin?')],
+    };
+    const choices = { A:'A', B:'B', tie:tr('Tie','Eşit'), skip:tr('Skip','Atla') };
+    const schema = 'wdes.blind.v1', key = schema + '.' + reportId;
+    const complete = votes => Object.keys(criteria).every(name => Object.hasOwn(choices,votes[name]));
+    function newReview() {
+      const random = crypto.getRandomValues(new Uint8Array(17));
+      const receiptId = Array.from(random.slice(1), n => n.toString(16).padStart(2,'0')).join('');
+      return { receiptId, first:random[0] % 2, revealed:false, blind:{}, afterReveal:null };
+    }
+    function readReview(raw) {
+      const review = JSON.parse(raw);
+      const votes = value => value && typeof value === 'object' && !Array.isArray(value) &&
+        Object.entries(value).every(([k,v]) => Object.hasOwn(criteria,k) && typeof v === 'string' && Object.hasOwn(choices,v));
+      if (!review || typeof review.receiptId !== 'string' || !/^[a-f0-9]{32}$/.test(review.receiptId) || ![0,1].includes(review.first) ||
+          !votes(review.blind) || typeof review.revealed !== 'boolean' ||
+          (review.revealed && !complete(review.blind)) ||
+          (review.afterReveal !== null && !(review.revealed && votes(review.afterReveal) && complete(review.afterReveal)))) {
+        throw Error();
+      }
+      return review;
+    }
+    function stop(corrupt = false) {
+      get('main').hidden = true;
+      get('.bar').hidden = true;
+      get('#error').hidden = false;
+      get('#error').textContent = corrupt ? tr('The saved review is unreadable. Open the report in another browser profile to start a new review.',
+        'Kayıtlı değerlendirme okunamadı. Yeni bir değerlendirme için raporu başka bir tarayıcı profilinde aç.') :
+        tr('The saved review changed or could not be read. Reopen the report in a single tab.',
+        'Kayıtlı değerlendirme değişti veya okunamadı. Raporu tek sekmede yeniden aç.');
+    }
+    function start() {
+      let persistent = true, previous = null;
+      try { previous = localStorage.getItem(key) } catch { persistent = false }
+      let state;
+      try { state = previous !== null ? readReview(previous) : newReview() } catch { stop(true); return }
+      // Never let a stale draft in another tab overwrite a revealed ballot.
+      function save() {
+        if (!persistent) return true;
+        try {
+          if (localStorage.getItem(key) !== previous) { stop(); return false }
+          const raw = JSON.stringify(state);
+          localStorage.setItem(key, raw);
+          previous = raw;
+        } catch {
+          if (previous !== null) { stop(); return false }
+          persistent = false;
+        }
+        return true;
+      }
+      if (previous === null && !save()) return;
+      window.addEventListener('storage', event => {
+        if (event.key === key || event.key === null) stop();
+      });
+      const order = [state.first, 1 - state.first];
+      const sides = ['A','B'];
+      let mode = 'both';
+      function showImages(reset) {
+        const view = viewports[viewport.selectedIndex];
+        get('section').style.setProperty('--width',view.width + 'px');
+        frame.classList.toggle('single', mode !== 'both');
+        for (const button of document.querySelectorAll('.switch button')) {
+          button.setAttribute('aria-pressed',String(button.id === mode));
+        }
+        sides.forEach((side,i) => {
+          const heading = document.querySelectorAll('.names b')[i];
+          const image = frame.children[i];
+          heading.hidden = image.hidden = mode !== 'both' && mode !== 'only' + side;
+          heading.textContent = side + (state.revealed ? ' · ' + sources[order[i]].label : '');
+          image.alt = heading.textContent + ' · ' + viewport.selectedOptions[0].text;
+          if (reset) image.src = images[order[i]][viewport.selectedIndex];
+        });
+        if (reset) frame.scrollTop = 0;
+      }
+      for (const button of document.querySelectorAll('.switch button')) {
+        button.onclick = () => {
+          const offset = frame.scrollTop / frame.querySelector('img:not([hidden])').clientWidth;
+          mode = button.id;
+          showImages(false);
+          frame.scrollTop = offset * frame.querySelector('img:not([hidden])').clientWidth;
+        };
+      }
+      const size = tr('Viewport','Ekran');
+      get('#size').textContent = size;
+      viewport.setAttribute('aria-label',size);
+      get('.switch').setAttribute('aria-label',tr('Show designs','Tasarım görünümü'));
+      get('#onlyA').setAttribute('aria-label',tr('Show A only','Yalnızca A'));
+      get('#onlyB').setAttribute('aria-label',tr('Show B only','Yalnızca B'));
+      frame.setAttribute('aria-label',tr('Design previews','Tasarım önizlemeleri'));
+      get('#both').textContent = tr('Side by side','Yan yana');
+      viewports.forEach(v => viewport.add(new Option(v.width + ' × ' + v.height)));
+      viewport.onchange = () => showImages(true);
+      const fields = {};
+      for (const [name,[label,prompt]] of Object.entries(criteria)) {
+        const group = document.createElement('fieldset');
+        const legend = document.createElement('legend');
+        const hint = fields[name] = document.createElement('small');
+        legend.append(label,hint);
+        hint.textContent = prompt;
+        const options = document.createElement('div');
+        options.className = 'options';
+        for (const [value,text] of Object.entries(choices)) {
+          const item = document.createElement('label');
+          item.className = 'option';
+          const radio = document.createElement('input');
+          Object.assign(radio,{ type:'radio', name, value, autocomplete:'off' });
+          radio.checked = (state.afterReveal || state.blind)[name] === value;
+          radio.onchange = () => {
+            if (state.revealed) state.afterReveal ??= { ...state.blind };
+            (state.afterReveal || state.blind)[name] = value;
+            if (save()) update();
+          };
+          const caption = document.createElement('span');
+          caption.textContent = text;
+          item.append(radio,caption);
+          options.append(item);
+        }
+        group.append(legend,options);
+        get('#votes').append(group);
+      }
+      function update() {
+        const title = state.revealed ? tr('Review results','Değerlendirme sonucu') : tr('Blind comparison','Kör karşılaştırma');
+        get('h1').textContent = title;
+        document.title = 'WDES · ' + title;
+        get('h2').textContent = state.revealed ? tr('After reveal','Açıklama sonrası') : tr('Your preference','Tercihin');
+        get('#count').textContent = Object.keys(state.blind).length + ' / ' + Object.keys(criteria).length;
+        get('#intro').textContent = state.revealed
+          ? tr('Your blind votes are locked. Changes are recorded separately. The download includes both designs’ names.',
+            'İlk oyların kilitlendi. Değişiklikler ayrı kaydedilir. İndirilen dosyada iki tasarımın adı da yer alır.')
+          : tr('Compare the screen sizes, then vote once per question. Use Skip if you can’t judge.',
+            'Ekran boyutlarını karşılaştır, her soruya bir yanıt ver. Karar veremiyorsan Atla’yı seç.');
+        if (state.revealed) for (const [name,hint] of Object.entries(fields)) {
+          hint.textContent = tr('Blind vote · ','İlk oy · ') + choices[state.blind[name]];
+        }
+        action.disabled = !complete(state.blind);
+        action.textContent = state.revealed ? tr('Download JSON','JSON indir') : tr('Lock votes & reveal names','Oyları kilitle ve adları göster');
+        get('#storage').textContent = persistent ? tr('Saved in this browser. Nothing is sent.','Bu tarayıcıya kaydedildi. Veri gönderilmez.')
+          : tr('Storage unavailable. Download before leaving.','Kayıt yapılamıyor. Ayrılmadan önce indir.');
+      }
+      action.onclick = () => {
+        if (!complete(state.blind)) return;
+        if (!state.revealed) {
+          state.revealed = true;
+          if (!save()) return;
+          mode = 'both';
+          showImages(false);
+          update();
+          return;
+        }
+        const mapping = { A:sources[order[0]], B:sources[order[1]] };
+        const { receiptId, blind, afterReveal } = state;
+        const ballot = { schema, reportId, receiptId, mapping, viewports, blind, afterReveal };
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob([JSON.stringify(ballot,null,2)],{ type:'application/json' }));
+        link.download = 'wdes-' + receiptId + '.json';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href),1000);
+      };
+      showImages(true);
+      update();
+    }
+    start();
+  </script>
+</body>
+</html>

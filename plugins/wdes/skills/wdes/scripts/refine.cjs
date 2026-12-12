@@ -54,7 +54,7 @@ function motion(mode) {
   @media (hover:hover) {
     :where(button,[role="button"],[data-wdes-interactive]):not(:disabled,[aria-disabled=true]):hover { translate:0 -${mode==='playful'?2:1}px }
   }
-  :where(button,[role="button"]):active { translate:0 1px }
+  :where(button,[role="button"]):not(:disabled,[aria-disabled=true]):active { translate:0 1px }
   [data-wdes-enter] { animation:wdes-enter ${ms*2}ms ${easing} both }
   [aria-busy="true"][data-wdes-loading]::after {
     content:"";display:inline-block;inline-size:.8em;block-size:.8em;margin-inline-start:.55em;
@@ -87,7 +87,7 @@ function style(profile, role, base, votes) {
   const headline=Math.max(32,Math.min(88,Math.round(base.headline*scale)));
   const wrap=favorite('wrap',['balance','pretty','natural']).replace('natural','auto');
   const gap={compact:10,balanced:16,airy:24}[favorite('layout',['balanced','compact','airy'])];
-  const control='main button[type="submit"], button[data-task], [data-wdes-primary]';
+  const control=base.control;
   return `/* WDES · ${profile.name} · ${role} */
 :root {
   --wdes-accent:${profile.accent};
@@ -103,7 +103,7 @@ body :is(h1,h2,h3) { text-wrap:${wrap} }
 body p { text-wrap:pretty }
 body :is(td, time, output, [data-wdes-number]) { font-variant-numeric:tabular-nums }
 body :is(button, input, a, select, textarea, [tabindex]):focus-visible {
-  outline:3px solid currentColor;outline-offset:3px;box-shadow:0 0 0 3px Canvas
+  outline:3px solid CanvasText;outline-offset:3px;box-shadow:0 0 0 3px Canvas
 }
 ${type?`
 body h1 {
@@ -123,9 +123,32 @@ body :is(button,select,textarea,input:not([type=checkbox],[type=radio],[type=ran
   box-sizing:border-box;min-block-size:${profile.target}px;max-inline-size:100%;font-size:max(1rem,1em)
 }
 body :is(button, [role="button"]) { white-space:normal;overflow-wrap:anywhere;line-height:1.25 }
+${control?`
 ${control} {
-  color:var(--wdes-on-accent);background:var(--wdes-accent);border-radius:var(--wdes-radius);
-  border:1px solid transparent;padding:.72em 1.2em;font-weight:650;
+  box-sizing:border-box;min-block-size:${profile.target}px;min-inline-size:${profile.target}px;max-inline-size:100%;
+  white-space:normal;overflow-wrap:anywhere;line-height:1.25;text-align:center;
+  font-size:max(1rem,1em);border-radius:var(--wdes-radius);padding:.7em 1.1em;font-weight:650;
+}
+${base.inlineControl?`:where(${control}:is(a,span)) {display:inline-block}`:''}
+${base.paintControl?`${control}:not(:disabled,[aria-disabled=true],[aria-pressed=true],[aria-checked=true],[aria-selected=true]) {
+  color:var(--wdes-on-accent);background-color:var(--wdes-accent);border:1px solid transparent
+}`:''}
+${control}:is([aria-pressed=true],[aria-checked=true],[aria-selected=true]),
+body main :is(button,[role="option"],[role="radio"],[role="tab"]):is([aria-pressed=true],[aria-checked=true],[aria-selected=true]) {
+  outline:2px solid currentColor;outline-offset:-5px
+}
+${control}:focus-visible, body main :is(button,[role="option"],[role="radio"],[role="tab"]):focus-visible {
+  outline:3px solid CanvasText;outline-offset:3px;box-shadow:0 0 0 3px Canvas,inset 0 0 0 2px currentColor
+}
+@media(max-width:38rem) {
+  ${control} { min-inline-size:min(100%,12rem) }
+}
+`:''}
+body :is([itemprop="price"],[data-wdes-price], [data-wdes-selection],output,dd) {
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere;font-weight:650
+}
+body :is([data-wdes-condition],[data-wdes-group] label,[data-wdes-actions] > *) {
+  max-inline-size:100%;white-space:normal;overflow-wrap:anywhere
 }
 body :is(fieldset,[data-wdes-group]) { row-gap:${gap}px }
 body :is(th,td) { padding-block:.65em }
@@ -141,7 +164,6 @@ body main :where([data-wdes-actions]) { display:flex;align-items:center;gap:${ga
   body main { box-sizing:border-box;max-inline-size:100% }
   body :is(form,fieldset) { min-inline-size:0;max-inline-size:100%;box-sizing:border-box }
   body :is(p,dd) { overflow-wrap:anywhere }
-  body :is(button[data-task],button[type="submit"],[data-wdes-primary]) { min-inline-size:min(100%,12rem) }
 }
 `:''}
 ${motion(profile.motion)}`;
@@ -156,7 +178,8 @@ function metrics({action, probe}) {
   const targets=action?document.querySelectorAll(action):[];
   if(action && targets.length!==1)throw Error('The action must match one element on the page.');
   const cta=action?targets[0]:document.querySelector('[data-task],[data-wdes-primary]')||
-    document.querySelector('main button,main a[href],button');
+    document.querySelector('main button[type=submit],main input[type=submit]')||
+    document.querySelector('main button,main [role=button],main a[href]')||document.querySelector('button');
   const font=el=>parseFloat(getComputedStyle(el).fontSize);
   const controls=[...document.querySelectorAll('button,select,input:not([type=hidden]),[role=button]')].filter(visible);
   if(probe){
@@ -165,7 +188,19 @@ function metrics({action, probe}) {
     const desc=document.querySelector('main p, article p');
     const decision=[desc?.textContent,cta?.textContent].join(' ').slice(0,360).toLowerCase();
     const headingStyle=visible(heading)?getComputedStyle(heading):null;
-    return {headline:visible(heading)?font(heading):40,subject:(document.title+' '+(heading?.textContent||'')).slice(0,180).toLowerCase(),decision,
+    // Never interpolate a user-supplied query or page attributes into a stylesheet.
+    const path=[];
+    if(cta?.matches('button,[role=button],input[type=submit],input[type=button],a[href],[data-task],[data-wdes-primary]')&&
+      (action||!cta.matches('a:not([data-task],[data-wdes-primary])'))&&document.body.contains(cta)){
+      for(let n=cta;n!==document.body;n=n.parentElement){
+        if(path.length>=16||!/^[a-z][a-z0-9-]*$/.test(n.localName)){path.length=0;break}
+        path.unshift(n.localName+':nth-child('+(Array.prototype.indexOf.call(n.parentElement.children,n)+1)+')');
+      }
+    }
+    return {control:path.length&&visible(cta)?'body > '+path.join(' > '):null,
+      inlineControl:!!cta&&getComputedStyle(cta).display==='inline',
+      paintControl:!!cta&&getComputedStyle(cta).backgroundImage==='none',
+      headline:visible(heading)?font(heading):40,subject:(document.title+' '+(heading?.textContent||'')).slice(0,180).toLowerCase(),decision,
       transaction:/[₺€$£]|\b(?:TRY|TL|USD|EUR)\b/.test(document.body.innerText)||/checkout|add to cart|reservation|rezervasyon|sepete|satın al/.test(decision),
       records:document.querySelectorAll('dt, tbody tr, [role=row], main li').length,
       dataView:!!document.querySelector('table,main code,main pre,[role=grid],meter,progress,[data-wdes-number]'),
@@ -202,16 +237,75 @@ function metrics({action, probe}) {
       if(lines.length>=2&&lines.at(-1).width<.28*lines.at(-2).width)tails++;
     }
   }
+  // Separate viewport position, clipping by containers, and hit testing. A
+  // button behind a fixed footer can have a perfect bounding rectangle.
+  function inspect(el,hitTest=false){
+    const r=el.getBoundingClientRect();
+    let {left,right,top,bottom}=r;
+    for(let p=el.parentElement;p&&p!==document.body;p=p.parentElement){
+      const s=getComputedStyle(p);
+      if(s.display==='contents'||s.display==='inline'||(s.overflowX==='visible'&&s.overflowY==='visible'))continue;
+      const b=p.getBoundingClientRect();
+      if(s.overflowX!=='visible'){
+        left=Math.max(left,b.left+p.clientLeft);right=Math.min(right,b.left+p.clientLeft+p.clientWidth);
+      }
+      if(s.overflowY!=='visible'){
+        top=Math.max(top,b.top+p.clientTop);bottom=Math.min(bottom,b.top+p.clientTop+p.clientHeight);
+      }
+    }
+    const style=getComputedStyle(el);
+    const clipped=left>r.left+1||right<r.right-1||top>r.top+1||bottom<r.bottom-1||
+      (style.overflowX!=='visible'&&el.clientWidth&&el.scrollWidth>el.clientWidth+1)||
+      (style.overflowY!=='visible'&&el.clientHeight&&el.scrollHeight>el.clientHeight+1);
+    left=Math.max(0,left);right=Math.min(innerWidth,right);top=Math.max(0,top);bottom=Math.min(innerHeight,bottom);
+    const area=Math.max(0,right-left)*Math.max(0,bottom-top);
+    const percent=visible(el)&&area?Math.round(100*area/(r.width*r.height)):0;
+    let blocked=0;
+    if(hitTest&&percent&&!el.matches(':disabled,[aria-disabled=true]')){
+      for(const [u,v] of [[.5,.5],[.15,.5],[.85,.5],[.5,.2],[.5,.8]]){
+        const hit=document.elementFromPoint(left+u*(right-left),top+v*(bottom-top));
+        if(!el.contains(hit))blocked++;
+      }
+    }
+    return {percent,clipped:Number(!!clipped),blocked};
+  }
   const box=cta?.getBoundingClientRect();
-  const visiblePct=visible(cta)&&box.height&&box.width?
-    Math.round(100*Math.max(0,Math.min(innerHeight,box.bottom)-Math.max(0,box.top))/box.height*
-      Math.max(0,Math.min(innerWidth,box.right)-Math.max(0,box.left))/box.width):0;
+  const state=cta?inspect(cta,true):null;
+  // Follow authored descriptions and structured decision facts. Do not
+  // serialize their contents, selected values or field names into the report.
+  const details=new Set();
+  const scope=cta?.closest('form')||cta?.closest('main,article');
+  for(const id of (cta?.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean)){
+    const el=document.getElementById(id);
+    if(visible(el))details.add(el);
+  }
+  if(scope){
+    for(const n of scope.querySelectorAll('dd,output,select,[itemprop=price],[data-wdes-price],[data-wdes-selection],[data-wdes-condition],[aria-selected=true],[aria-checked=true],[aria-pressed=true],input:checked')){
+      if(n!==cta&&visible(n))details.add(n);
+    }
+    for(const n of letters){
+      if(!scope.contains(n)||n===cta||cta.contains(n))continue;
+      if(/[$€£₺¥]|\b(?:TRY|TL|USD|EUR|GBP)\b/.test(n.innerText)||n.matches('p,small')&&
+        (n.previousElementSibling===cta||n.nextElementSibling===cta))details.add(n);
+    }
+  }
+  let detailVisible=0,detailClipped=0,detailBelow=0;
+  for(const n of details){
+    const info=inspect(n);
+    if(info.percent===100&&!info.clipped)detailVisible++;
+    detailClipped+=info.clipped;
+    detailBelow=Math.max(detailBelow,Math.round(n.getBoundingClientRect().bottom-innerHeight));
+  }
   const media=[...document.querySelectorAll('main img,main svg,article img,article svg')].filter(visible)
     .filter(e=>{const r=e.getBoundingClientRect();return r.width>=96&&r.height>=72;});
   return {overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth),clip,small,lowContrast,tails,media:media.length,
-    lostAction:cta&&!visible(cta)?1:0,actionVisible:cta?visiblePct:null,
+    lostAction:cta&&(!visible(cta)||!box.width||!box.height)?1:0,actionVisible:state?.percent??null,
+    actionClipped:state?.clipped||0,actionOccluded:state?.blocked||0,
+    actionTooSmall:box&&(box.width<44||box.height<44)?1:0,
+    actionWidth:box?Math.floor(box.width):null,actionHeight:box?Math.floor(box.height):null,
+    detailCount:details.size,detailVisible,detailClipped,detailBelow,
     actionBelow:box?Math.max(0,Math.round(box.bottom-innerHeight)):0,
-    short:controls.filter(n=>!n.matches('[type=radio],[type=checkbox]')&&n.getBoundingClientRect().height<40).length,
+    short:controls.filter(n=>!n.matches('[type=radio],[type=checkbox]')&&n.getBoundingClientRect().height<44).length,
     heading:visible(heading)?font(heading):null,visibleText:letters.length};
 }
 
@@ -234,13 +328,16 @@ async function measure(page,action) {
 
 // Identify excess whitespace above a nearby decision. Avoid reordering content,
 // shrinking type, cropping an image or trying to compress a long article.
-function fitPlan(action){
+function fitPlan({action,compact=false,detailBelow=0,bodyMin=16}){
   const button=action?document.querySelector(action):document.querySelector('[data-task],[data-wdes-primary]')||
-    document.querySelector('main button,main a[href],button');
-  const main=button?.closest('main')||button?.closest('article');
+    document.querySelector('main button[type=submit],main input[type=submit]')||
+    document.querySelector('main button,main [role=button],main a[href]')||document.querySelector('button');
+  const main=button?.closest('main')||button?.closest('article,form');
   if(!main)return '';
-  const edge=button.getBoundingClientRect().bottom;
-  if(edge<=innerHeight*.9||edge>innerHeight*1.8)return '';
+  const actionEdge=button.getBoundingClientRect().bottom;
+  const nearby=detailBelow>0&&detailBelow<=innerHeight*.5;
+  const edge=nearby?Math.max(actionEdge,innerHeight+detailBelow):actionEdge;
+  if(edge<=innerHeight*.9||edge>innerHeight*1.8||compact&&innerWidth>600)return '';
   const rules=[];
   const selector=e=>{
     const parts=[];
@@ -266,11 +363,37 @@ function fitPlan(action){
     for(const key of ['margin-block-start','margin-block-end','padding-block-start','padding-block-end','row-gap']){
       if(e===button&&key!=='margin-block-start')continue;
       const space=style.getPropertyValue(key);
-      if(!space.endsWith('px')||parseFloat(space)<12)continue;
+      if(!space.endsWith('px')||parseFloat(space)<(compact?6:12))continue;
       if(e.contains(button)&&key.endsWith('end'))continue;
       if(key==='row-gap'&&!/flex|grid/.test(style.display))continue;
-      const limit=e.matches('h1,h2,p,dt,dd,li,dl > div')?8:10;
+      const pair=e.children.length===2&&/flex|grid/.test(style.display)&&
+        e.firstElementChild.matches('dt,span,label')&&e.lastElementChild.matches('dd,strong,b,output');
+      const dense=compact&&(pair||e.matches('dl > div,li,figcaption,small'));
+      const limit=compact?(dense?4:e.matches('header,main')||e===button?8:6):e.matches('h1,h2,p,dt,dd,li,dl > div')?8:10;
       if(parseFloat(space)>limit)changes.push(key+':'+limit/16+'rem');
+    }
+    if(compact&&e===button)changes.push('padding-block:.58em');
+    if(compact&&e!==button){
+      // Respect the phone's original display scale instead of deriving a
+      // second oversized mobile headline from its desktop measurement.
+      if(e.matches('h1')&&parseFloat(style.fontSize)>=28){
+        const rem=parseFloat(style.fontSize)/parseFloat(getComputedStyle(document.documentElement).fontSize);
+        changes.push('font-size:clamp('+rem.toFixed(3)+'rem,8vw,'+Math.max(2.25,rem).toFixed(3)+'rem)');
+      }
+      if(e.matches('p,li')&&parseFloat(style.lineHeight)>parseFloat(style.fontSize)*1.4)
+        changes.push('line-height:1.4');
+      if(e.matches('article > p:first-of-type')&&parseFloat(style.fontSize)>=bodyMin){
+        const rem=parseFloat(style.fontSize)/parseFloat(getComputedStyle(document.documentElement).fontSize);
+        changes.push('font-size:'+rem.toFixed(3)+'rem');
+      }
+      if(e.matches('li')&&e.children.length===2&&e.firstElementChild.matches('b,strong')&&
+        e.lastElementChild.matches('span')&&!e.querySelector('a,button,input')&&getComputedStyle(e.lastElementChild).display==='block'){
+        rules.push(sel+' > span:last-child{display:inline;margin-inline-start:.35em}');
+      }
+      if((e.matches('div')&&style.display==='block'||e.matches('header')&&style.display==='grid')&&e.children.length===2&&
+        e.firstElementChild.matches('strong')&&e.lastElementChild.matches('span')&&!e.querySelector('a,button,input')){
+        changes.push('display:flex','align-items:baseline','flex-wrap:wrap','column-gap:.625rem');
+      }
     }
     if(changes.length)rules.push(sel+'{'+changes.join(';')+'}');
     if(e.matches('figure')&&r.top<innerHeight&&r.height>innerHeight*.24){
@@ -286,7 +409,8 @@ function fitPlan(action){
   return rules.join('\n');
 }
 
-const hard=['overflow','rootOverflow','spacingOverflow','lostAction','clip','lowContrast','small','short'];
+const hard=['overflow','rootOverflow','spacingOverflow','lostAction','clip','lowContrast','small','short',
+  'actionClipped','actionOccluded','actionTooSmall','detailClipped'];
 function challenge(checks,baseline) {
   let penalty=0;
   const rejected=[];
@@ -295,7 +419,9 @@ function challenge(checks,baseline) {
     for(const key of hard)if(s[key]>prev[key])rejected.push(s.width+'px '+key);
     if(s.visibleText<prev.visibleText || (prev.heading && !s.heading) || s.media<prev.media)rejected.push(s.width+'px lost content');
     if(s.actionVisible!==null&&s.actionVisible<prev.actionVisible)rejected.push(s.width+'px action moved');
-    penalty+=hard.reduce((t,k)=>t+s[k],0)*10+s.tails*3+(100-(s.actionVisible??100))*.1+Math.min(600,s.actionBelow)/80;
+    if(s.detailCount<prev.detailCount||s.detailVisible<prev.detailVisible)rejected.push(s.width+'px lost decision detail');
+    penalty+=hard.reduce((t,k)=>t+s[k],0)*10+s.tails*3+(100-(s.actionVisible??100))*.16+
+      Math.min(600,s.actionBelow)/60+Math.min(8,s.detailCount-s.detailVisible)*2+Math.min(600,s.detailBelow)/120;
   }
   return {rejected,penalty:Math.round(penalty*10)/10};
 }
@@ -323,11 +449,14 @@ function report(dir,results) {
     return `<article><h2>${safe(r.id+label)}</h2><p>${safe(r.rejected.join(', ')||'No new measured regressions')}</p>
       <table><tr><th>Width</th><th>Overflow</th><th>Root 200%</th><th>Spacing</th><th>Action</th></tr>
       ${r.checks.map(s=>`<tr><td>${s.width}</td><td>${s.overflow}px</td><td>${s.rootOverflow}px</td><td>${s.spacingOverflow}px</td><td>${s.actionVisible==null?'–':s.actionVisible+'%'}</td></tr>`).join('')}</table>
+      <table><tr><th>Width</th><th>Target (px)</th><th>Clipped</th><th>Blocked points</th><th>Visible details</th></tr>
+      ${r.checks.map(s=>`<tr><td>${s.width}</td><td>${s.actionWidth==null?'–':s.actionWidth+' × '+s.actionHeight}</td><td>${s.actionClipped?'Yes':'No'}</td><td>${s.actionOccluded}</td><td>${s.detailVisible} / ${s.detailCount}</td></tr>`).join('')}</table>
       <a href="${i}-390.png"><img loading="lazy" src="${i}-390.png" alt="Phone"></a><a href="${i}-1280.png"><img loading="lazy" src="${i}-1280.png" alt="Wide"></a></article>`;
   }).join('');
   fs.writeFileSync(path.join(dir,'index.html'),`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WDES design review</title>
     <style>body{margin:4%;background:#f5f4ee;color:#132a27;font:16px/1.5 system-ui}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:24px}article{background:white;padding:16px;overflow:auto;border-top:4px solid #166859}h1{font:500 44px/1.1 Georgia}h2{font-size:21px}table{width:100%;font-size:12px;text-align:left}td,th{padding:5px 2px}img{max-width:100%;display:block;margin:20px auto}</style>
-    <h1>WDES · Design review</h1><p><a href="blind.html">Blind comparison</a> · Selected <strong>${safe(results.selected.id)}</strong>. Compare the first screen and the full composition at both widths. Measurements support visual review. They cannot predict human preferences.</p><main>${cards}</main></html>`,{flag:'wx'});
+    <h1>WDES · Design review</h1><p><a href="blind.html">Blind comparison</a> · Selected <strong>${safe(results.selected.id)}</strong>. Compare the first screen and the full composition at both widths. Measurements support visual review. They cannot predict human preferences.</p>
+    <p>Action measures visible area. Blocked points count up to five hit tests on the visible part of an enabled action. Details count detected prices, descriptions and choices fully in view. Review the wording and order before confirmation. No action was triggered.</p><main>${cards}</main></html>`,{flag:'wx'});
 }
 
 async function main(config) {
@@ -361,7 +490,12 @@ async function main(config) {
       }
       return send({ok:true});
     }
-    const probe=await pages[1].evaluate(metrics,{probe:true,action:config.action});
+    const probes=await Promise.all(pages.map(page=>page.evaluate(metrics,{probe:true,action:config.action})));
+    const probe=probes[1];
+    // A responsive template can move the target or change what is behind its text.
+    if(probes.some(p=>p.control!==probe.control))probe.control=null;
+    probe.inlineControl=probes.every(p=>p.inlineControl);
+    probe.paintControl=probes.every(p=>p.paintControl);
     const rankedDirections=ranked(config,probe);
     const directions=config.identity==='auto'?rankedDirections.slice(0,3):Array(3).fill(rankedDirections[0]);
     const attempts=[], styles=new Map();
@@ -400,13 +534,23 @@ async function main(config) {
       await attempt('adjusted',style(smaller,'complete',probe,config.votes)+
         '\n@media(max-width:420px){body h1{font-size:clamp(1.6rem,8vw,2.15rem);margin-block:.35em}body main{padding-block:.6rem}body p{margin-block:.6em}}');
     }
-    if(before.checks.some(s=>s.actionVisible!==null&&s.actionVisible<100)){
+    if(before.checks.some(s=>s.actionVisible!==null&&(s.actionVisible<100||s.detailBelow>0))){
       const regions=['(min-width:361px) and (max-width:600px)','(min-width:961px)','(max-width:360px)','(min-width:601px) and (max-width:960px)'];
-      const plans=await Promise.all(pages.map(page=>page.evaluate(fitPlan,config.action)));
+      const options=i=>({action:config.action,detailBelow:before.checks[i].detailBelow,bodyMin:chosen.bodyMin});
+      const plans=await Promise.all(pages.map((page,i)=>page.evaluate(fitPlan,options(i))));
       const css=plans.map((s,i)=>s?'@media '+regions[i]+'{\n'+s+'\n}':'').join('\n');
       if(css.trim()&&css.length<40000){
         const fit=await attempt('fit',hybrid+'\n'+css);
         if(fit.rejected.length)await attempt('spacing',css+'\n'+motion(chosen.motion));
+        if(fit.checks.some(s=>s.width<=600&&(s.actionVisible<100||s.detailBelow>0))){
+          const dense=await Promise.all(pages.map(async(page,i)=>{
+            const check=fit.checks[i];
+            if(check.width>600||check.actionVisible===100&&!check.detailBelow)return plans[i];
+            return await page.evaluate(fitPlan,{...options(i),compact:true})||plans[i];
+          }));
+          const concise=dense.map((s,i)=>s?'@media '+regions[i]+'{\n'+s+'\n}':'').join('\n');
+          if(concise!==css&&concise.length<40000)await attempt('compact',hybrid+'\n'+concise);
+        }
       }
     }
     const finalists=attempts.slice(1).filter(s=>!s.rejected.length&&s.penalty<=before.penalty);

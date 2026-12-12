@@ -121,6 +121,15 @@ Canlı panel olası erişilebilir ad, hedef boyutu, alternatif metin ve yatay ta
 
 ## Karşılaştırma
 
+**İsimleri gizleyerek oy vermek için** iki yerel sayfayı aynı ekran boyutlarında hazırla. Her değerlendiren aynı HTML dosyasını kendi tarayıcısında açsın. A ve B sırası rastgele belirlenir. Tipografi, görsel karakter, ana görevin anlaşılırlığı ve genel tercih ayrı ayrı oylanır. İsimleri açtıktan sonra değiştirdiğin oylar ilk turdan ayrı tutulur.
+
+```sh
+wdes-native compare --project . --page once.html --page sonra.html --label Önce --label Sonra --blind --viewports 390x844,1280x780 --out ../tur.html
+wdes-native feedback oy1.json oy2.json --out ../tercihler.html
+```
+
+İkinci komut, aynı turdan indirilen iki JSON dosyasını örnek olarak kullanır. Aynı kaydın kopyaları bir kez sayılır. Eşitlikler ve atlanan ölçütler ayrı gösterilir. İsimler HTML kaynağında bulunabilir. Dosya sayısından kaç farklı kişinin oy verdiği anlaşılamaz. İnsan ve yapay zekâ oylarını ayrı dosya gruplarıyla değerlendir. [Değerlendirme kılavuzu](plugins/wdes/skills/wdes/references/workflows/FEEDBACK.md)
+
 Codex’te `$wdes compare once.html sonra.html` yaz. Aynı sayfanın iki sürümüne yan yana bakabilir veya sürgüyü hareket ettirerek aralarındaki farkları görebilirsin. Ekran boyutunu değiştirdiğinde iki taraf da aynı ölçüye geçer.
 
 Terminalde ilk paragrafın kaç satır tuttuğunu ve nerede başladığını karşılaştırmak için her sayfada tek bir öğe seçen bir CSS seçici kullan.

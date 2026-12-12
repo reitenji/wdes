@@ -1,5 +1,11 @@
 # WDES plugin changelog
 
+## 4.1.0
+
+- Add offline two-page blind comparisons with randomized order, independent criteria, ties, skips and separate post-reveal revisions.
+- Aggregate exported receipts locally with `feedback`. Verify report identity, reject conflicting revisions, ignore duplicate copies and show presentation order in JSON and HTML.
+- Check for clipped or covered actions and lost decision details. Try measured spacing adjustments near the fold and preserve the relationship between an illustration, its explanation and the task.
+
 ## 4.0.1
 
 - Use the existing display token, transaction cues, structured data and decision copy when ranking an automatic direction.

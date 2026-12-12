@@ -20,6 +20,29 @@ wdes-native compare --project . --page before.html --page after.html --label Bef
 
 Read the JSON on standard output alongside the report. Check dimensions, measured line positions, computed styles, overflow and findings. Treat separate typography advice as a prompt to inspect the rendered text. A warning alone gives no reason to remove a deliberate style.
 
+## Collect blind preferences
+
+Use `--blind` for two matched pages. Give each reviewer the same task and the same HTML report in a separate browser profile. Choose a neutral report filename. Remove identifying text from the designs themselves before capture.
+
+```sh
+wdes-native compare --project . --page before.html --page after.html --label Before --label After --blind --viewports 390x844,1280x780 --out ../review-pair.html
+```
+
+Omit labels for “Page 1” and “Page 2” or supply distinct names. Run ordinary compare separately for `--selector`, `--anchor`, `--wraps` and `--text-stress`. The blind report shows full-page captures without diagnostic hints. Standard output gives the report ID, viewport list, language and blind mode flag.
+
+1. Open the report offline. A fresh review randomizes the A/B order once. Switch viewport sizes, scroll the pair together and use A or B to inspect one design at a larger scale.
+2. Vote once across the views for typography, character, primary task clarity and overall preference. Each question offers A, B, Tie and Skip. Overall is an independent human choice. Use Skip for a question you cannot judge.
+3. Choose **Lock votes & reveal names**. The original four choices stay fixed. Editing afterward records a separate full set of preferences. The report saves progress in this browser when local storage is available. Use one tab. If storage is blocked, finish and download before leaving.
+4. Choose **Download JSON** to save one receipt. It includes the clear labels, source order, capture fingerprints, viewports, A/B mapping and both vote sets. It omits images and page addresses. Share the file only by choice. Keep one intended revision per receipt when using `wdes-native feedback`.
+
+The review makes no network requests. The local HTML contains both labels in its source and the complete screenshots. Anyone inspecting the file can recover the mapping. Clearing storage or switching browsers can start a new ballot. A preference sample cannot establish objective quality or verify reviewer identities.
+
+### Receipt format
+
+`wdes.blind.v1` uses a random 32-hex-digit `receiptId` per local review. `blind` and the optional revision `afterReveal` use keys `typography`, `character`, `clarity` and `overall`, with values `A`, `B`, `tie` or `skip`. The revision is null until the first edit after reveal.
+
+To verify `reportId`, order `mapping.A` and `mapping.B` by their one-based `source` number. Hash the UTF-8 bytes of `JSON.stringify({sources,viewports})` with SHA-256 and encode lowercase hexadecimal. Each entry in `sources` has keys `label,source,fingerprint` in order. Each viewport has `width,height` in order. Each fingerprint hashes `JSON.stringify({viewports,frames})` the same way, where each frame is the lowercase SHA-256 hex digest of that viewport’s PNG bytes. Input labels and capture order affect the report ID. Randomized presentation order does not. These hashes group comparable reports. They do not authenticate votes.
+
 ## Test text resizing and spacing
 
 Add `--text-stress` to a matched comparison. Include a short phone viewport and a wider one. When a decision depends on the next action, supply its unique selector as the anchor.
