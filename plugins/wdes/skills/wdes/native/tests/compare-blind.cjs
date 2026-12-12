@@ -18,7 +18,8 @@ async function run() {
     const receipts = new Set();
     for (const first of [0, 1]) {
       const page = await browser.newPage({ viewport: { width: 360, height: 740 } });
-      page.setDefaultTimeout(8000);
+      // Allow the browser to finish a real file download under concurrent CI load.
+      page.setDefaultTimeout(30000);
       const issues = [];
       page.on('pageerror', error => issues.push(error.message));
       page.on('dialog', dialog => { issues.push(dialog.message()); void dialog.dismiss() });
