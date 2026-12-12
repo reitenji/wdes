@@ -1,5 +1,11 @@
 # WDES plugin changelog
 
+## 3.3.0
+
+- Give the design agent an art direction workflow for page-level polish. Render competing compositions, reconcile visual identity with the next task and verify the selected design in the source.
+- Add line widths, visible grapheme counts and occupied percentages to Live and JSON measurements for supported text selections.
+- Compare a lead element and a second target together with `--selector` and `--anchor`. Track line count and vertical position changes against the first page at each viewport.
+
 ## 3.2.0
 
 - Compare two to four local designs with `$wdes compare` or `wdes-native compare`. Inspect matched screenshots side by side or with a slider in a standalone HTML report. Review measured positions, approximate line counts and abrupt width changes in the report and JSON.

@@ -52,6 +52,11 @@ async function run() {
       const before = await title.getAttribute('style');
       await title.click();
       assert.equal((await next('selected')).selector, '#title');
+      const profile = panel.locator('#profile');
+      await profile.locator('summary').click();
+      await profile.locator('li').first().waitFor();
+      assert.match(await profile.locator('li').first().textContent(), /12 chars · \d+ px · \d+%/);
+      await profile.locator('summary').click();
       const alternatives = panel.locator('.variants button');
       for (const tab of ['Type', 'Layout', 'Color']) {
         await click(tab);

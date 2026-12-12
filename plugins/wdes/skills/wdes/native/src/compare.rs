@@ -17,6 +17,9 @@ pub struct Args {
     /// Measure one unique element on every page. Omit for page scope.
     #[arg(long)]
     selector: Option<String>,
+    /// Also measure the next reading or action target, relative to the first page.
+    #[arg(long, requires = "selector")]
+    anchor: Option<String>,
     /// Up to eight WIDTHxHEIGHT pairs in CSS pixels.
     #[arg(
         long,
@@ -42,6 +45,10 @@ pub fn run(args: Args) -> Result<()> {
     ensure!(
         args.selector.as_ref().is_none_or(|s| !s.trim().is_empty()),
         "Supply a CSS selector"
+    );
+    ensure!(
+        args.anchor.as_ref().is_none_or(|s| !s.trim().is_empty()),
+        "Supply a CSS anchor selector"
     );
     let mut pages = Vec::new();
     for (i, page) in args.pages.iter().enumerate() {
@@ -88,7 +95,7 @@ pub fn run(args: Args) -> Result<()> {
     launch(
         &args.project,
         json!({
-            "pages":pages, "viewports":viewports, "selector":args.selector,
+            "pages":pages, "viewports":viewports, "selector":args.selector, "anchor":args.anchor,
             "once":true,"out":out,"template":include_str!("../../assets/comparison.html"),
         }),
     )

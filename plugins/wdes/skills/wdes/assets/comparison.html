@@ -75,7 +75,7 @@
   <footer></footer>
   <script type="application/json" id="data"><!--WDES_DATA--></script>
   <script>
-    const {pages, selector, viewports, images, language} = JSON.parse(document.querySelector('#data').textContent);
+    const {pages, selector, anchor, viewports, images, language} = JSON.parse(document.querySelector('#data').textContent);
     const tr = (en, turkish) => language === 'tr' ? turkish : en;
     document.documentElement.lang = language;
     const get = query => document.querySelector(query);
@@ -94,6 +94,7 @@
     left.setAttribute('aria-label',tr('Left design','Soldaki tasarım'));
     right.setAttribute('aria-label',tr('Right design','Sağdaki tasarım'));
     get('#measure').textContent = selector ? tr('Selected element · ','Ölçülen öğe · ') + selector : tr('Full page','Sayfanın tamamı');
+    if (anchor) get('#measure').textContent += '  →  ' + anchor + tr('  ·  Reference: ','  ·  Referans: ') + pages[0].label;
     get('footer').textContent = tr('CSS pixels at capture size. Estimates and review prompts require visual inspection.',
       'Ölçüler, görüntünün alındığı ekrandaki CSS pikselleridir. Satır sayısı tahminidir. Önerileri tasarım bağlamında değerlendir.');
     pages.forEach((page,i) => [left,right].forEach(box => box.add(new Option(page.label,i))));
@@ -138,6 +139,18 @@
           if (s.styles['font-size']) add(tr('Type','Yazı'),s.styles['font-size']);
         } else add(tr('Height','Yükseklik'),s.documentHeight + ' px');
         add(tr('Overflow','Taşma'),s.overflow + ' px');
+        if (s.lineProfile) {
+          add(tr('Longest line','En uzun satır'), Math.max(...s.lineProfile.characters) + tr(' chars',' karakter'));
+        }
+        if (s.anchor) {
+          const signed = n => (n > 0 ? '+' : '') + n;
+          const delta = s.change.anchorTop;
+          add(tr('Next element','Sonraki öğe'), s.anchor.visible ?
+            s.anchor.top + ' px' + (delta ? ' (' + signed(delta) + ' px)' : '') : tr('hidden','gizli'));
+          if (s.anchor.visible) add(tr('In view','Ekranda'), s.anchor.inViewport + '%');
+          if (s.change.lines) note(p.label + tr(' · Line count change ',' · Satır sayısı değişimi ') + signed(s.change.lines));
+          if (!s.anchor.visible) note(p.label + tr(' · Check hidden anchor ',' · Gizli öğeyi kontrol et ') + anchor);
+        }
         for (const t of p.transitions) {
           note(p.label + ' · ' + t.rule + ' · ' + t.from.width + ' → ' + t.to.width + ' px · ' +
             tr('Element width','Öğe genişliği') + ' ' + t.before + ' → ' + t.after + ' px');
