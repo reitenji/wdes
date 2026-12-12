@@ -1,5 +1,12 @@
 # WDES plugin changelog
 
+## 3.4.0
+
+- Test phrase boundaries, related facts, figure alignment and small labels in the typography and page polish workflows. Keep the visual identity connected to the subject and the task.
+- Compare Natural, Pretty and Balance in the new Live Wrap tab. The wrap demo opens on a paragraph. Short screens reserve space for the selected text.
+- Add `--wraps` to compare. The report and JSON describe the three temporary line wrapping trials alongside the original capture and optional next element.
+- Flag isolated words in short, two-line paragraphs for review when the first line is full and the last is sparse. This is advisory.
+
 ## 3.3.0
 
 - Give the design agent an art direction workflow for page-level polish. Render competing compositions, reconcile visual identity with the next task and verify the selected design in the source.

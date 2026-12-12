@@ -6,7 +6,7 @@ const { setTimeout: sleep } = require('node:timers/promises');
 
 const allowed = new Set([
   'font-size', 'font-weight', 'font-style', 'line-height', 'letter-spacing',
-  'word-spacing', 'text-align', 'text-wrap', 'text-transform', 'max-width',
+  'word-spacing', 'text-align', 'text-wrap', 'text-wrap-style', 'text-transform', 'max-width',
   'min-height', 'min-width', 'padding', 'padding-block', 'padding-inline',
   'margin', 'margin-block', 'margin-inline', 'gap', 'row-gap', 'column-gap',
   'color', 'background-color', 'border-color', 'border-width', 'border-radius',
@@ -183,6 +183,41 @@ async function inspect(page, config, emit) {
   }
 }
 
+// Compare only line breaking, using the same choices as the live panel.
+// Keep text and page-supplied style attributes out of the measurements.
+async function measureWraps(page, config) {
+  const tools = await page.evaluateHandle('({scan: ' + config.scan + '\n, options: ' + config.options + '\n})');
+  try {
+    return await tools.evaluate(({ scan, options }, { selector, anchor }) => {
+      const node = document.querySelector(selector);
+      const target = anchor && document.querySelector(anchor);
+      const property = 'text-wrap-style';
+      const original = node.getAttribute('style');
+      const computed = getComputedStyle(node);
+      try {
+        return options(node, 'wrap', selector).variants.map(({ styles }) => {
+          const style = styles[property];
+          if (!CSS.supports(property, style)) return { style, skipped: 'unsupported' };
+          if (computed.textWrapMode === 'nowrap') return { style, skipped: 'nowrap' };
+          node.style.setProperty(property, style, 'important');
+          if (computed.textWrapStyle !== style) return { style, skipped: 'overridden' };
+          const { lines, lineProfile, height } = scan(node);
+          return {
+            style, lines, lineProfile, height,
+            overflow: Math.max(0, (document.scrollingElement || document.documentElement).scrollWidth - innerWidth),
+            anchorTop: target && target.getClientRects().length ? Math.round(target.getBoundingClientRect().top) : null,
+          };
+        });
+      } finally {
+        if (original === null) node.removeAttribute('style');
+        else node.setAttribute('style', original);
+      }
+    }, { selector: config.selector, anchor: config.anchor });
+  } finally {
+    await tools.dispose();
+  }
+}
+
 // Each capture has its own context so storage, navigation and app state cannot
 // carry from one design or viewport to the next.
 async function compare(browser, config) {
@@ -211,6 +246,7 @@ async function compare(browser, config) {
         bytes += png.length;
         if (bytes > 48 * 1024 * 1024) throw Error('Report too large. Compare fewer viewports.');
         frames.push('data:image/png;base64,' + png.toString('base64'));
+        if (config.wraps) observation.wraps = await measureWraps(page, config);
         if (config.anchor) {
           const base = pages[0]?.samples[samples.length] ?? observation;
           const next = observation.anchor;

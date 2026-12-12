@@ -10,6 +10,16 @@ Find a relationship worth protecting. It might be a pause between contrasting ty
 
 Write a short working constraint before exploring, for example “Keep the change of voice across two lines and let the reader see the opening sentence earlier.” Keep this intent through mobile reflow. Requested changes, content integrity, usability and accessibility take priority.
 
+## Run the reading test
+
+Read the lead aloud and mark the smallest units of meaning. Include the short supporting line people actually need to act. Examples include a name with a qualifier, a determiner with its noun, a number with its unit and a label with its value. Mark where a pause would change the meaning. Check where the last words land at real phone and desktop widths.
+
+- **Test the plain reading first.** In a temporary view remove discretionary breaks, isolated accents and forced casing. Give a short name enough room to read in one breath. Try a wider text column or a modestly smaller display size before allowing it to fragment. Keep the stronger typographic contrast where the language or an existing editorial treatment calls for it.
+- **Compare actual line endings.** Inspect the rendered words, including text split by inline markup. Use [wrap trials](COMPARE.md) or equivalent browser overrides on short titles and supporting sentences. Test natural flow, `pretty` and `balance` with identical size and spacing. Read each version aloud again. Even widths can still separate a phrase. Prefer the clearest grouping. Try adjusting the measure or grouping a short phrase with a wrapping inline block when necessary. Allow it to reflow under enlargement and translation. Avoid global no-wrap, hard-coded breaks and shrinking body text.
+- **Read across the page.** Point to the subject, its caption and the decisive fact or choice in turn. If the eye has to backtrack, bring them together. Identify the single comparison people make most often. Align like values and units on a shared edge with tabular figures where helpful. Keep exceptions recognizable and totals distinct. Check how the last item reads in an incomplete grid.
+
+Apply this test to both compositions. Keep a clear reading path even when the expressive version wins.
+
 ## Build two competing compositions
 
 Render both at the **same** sizes with the actual content. Change the allocation of space between elements, the alignment or the ordering of supporting information. A different accent or a slightly different font size alone is insufficient. Use reversible browser overrides, temporary copies with intact asset paths or an existing component preview. Keep private captures local.
@@ -24,6 +34,8 @@ Choose the right emphasis for the work.
 - **A working interface.** Put the strongest contrast on the values people compare or the state requiring attention. Test fixed digit widths, decimal or time alignment and the rhythm of repeated groups. Distinguish exceptions with a redundant cue. Keep identity in the functional structure, including the selected and empty states. Try the longest value beside the most urgent status.
 - **Other surfaces.** Derive the priority from the visitor's actual decision. Preserve conventions where people need speed. Let the subject shape the composition where recognition matters.
 
+For a task involving a single object, try carrying its distinctive detail through the caption, control or surrounding space while the name reads naturally. Remove a styled initial or italic fragment in a trial. If recognition improves or stays unchanged, put the emphasis on the subject itself. For an expressive title, use the complete word or phrase that deserves emphasis. Keep the treatment of the primary control recognizable across sizes.
+
 ## Challenge the strongest candidate
 
 Before committing to one version, inspect it without the rationale you used to create it. Try to find a plausible misreading and a visual detail that could belong to any unrelated project. Revise the composition to address those specific weaknesses. Compare again at both sizes. Keep an existing strength when the experiment adds noise.
@@ -33,6 +45,8 @@ Before committing to one version, inspect it without the rationale you used to c
 **On an operational surface, force a decision under an exception.** Find an item whose current value, status or availability differs from the normal case. Read the row from the primary comparison column at a glance, then from the exception itself. If either path still invites a wrong decision, make the current value unmistakable, visually demote any superseded one and retain the explanation nearby. Preserve the accessible meaning. Avoid relying on color alone. Model the most important lookup as a recognizable, consistently placed typographic unit. Check repeated single digits, long names, missing values and changed states. One high-priority exception can matter more than the number of rows in view.
 
 **On every surface, inspect normal and quiet states.** Compare with and without focus, hover and long values. Check that only meaningful changes alter the primary hierarchy. Preserve focus indicators and test the settled state after interactions.
+
+Inspect the smallest rendered text in each layout, including short status marks, badges, units and legends. At normal text size, investigate anything below 12 CSS pixels, including inherited sizes. Try a larger role or simplify nearby framing before compressing letter spacing. This is a review trigger, not a universal accessibility cutoff. Check adjacent glyphs, badge gaps and focus outlines at 320 CSS pixels. Separately try doubled text size and increased letter, word and line spacing. Check the chosen state and the longest label again.
 
 ## Decide, combine and verify
 

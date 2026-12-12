@@ -28,7 +28,11 @@ pub fn run(
             std::fs::write(session.path().join("live.html"), DEMO)?;
             (
                 crate::browser::page_url(session.path(), "live.html")?,
-                selector.or(Some("#headline")),
+                selector.or(Some(if focus == "wrap" {
+                    ".deck"
+                } else {
+                    "#headline"
+                })),
             )
         }
     };
@@ -38,7 +42,7 @@ pub fn run(
     let settings = json!({
         "url":url.as_str(), "selector":selector, "once":once,
         "variants":session.path().join("variants.json"),
-        "panel":PANEL, "options":OPTIONS, "focus":focus,
+        "panel":PANEL, "focus":focus,
     });
     launch(root, settings)
 }
@@ -56,6 +60,7 @@ pub fn launch(root: &Path, mut settings: Value) -> Result<()> {
     let node =
         which::which("node").context("WDES requires Node.js and Playwright for browser checks")?;
     settings["scan"] = SCAN.into();
+    settings["options"] = OPTIONS.into();
     settings["typography"] = TYPOGRAPHY.into();
     // Keep user input and embedded JavaScript out of the shell and OS argument limits.
     let mut input = tempfile::tempfile()?;

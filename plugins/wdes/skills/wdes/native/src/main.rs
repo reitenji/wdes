@@ -52,8 +52,8 @@ enum Command {
         /// Open the embedded design specimen with its headline selected.
         #[arg(long)]
         demo: bool,
-        /// Start with typography, spacing or color previews.
-        #[arg(long, default_value = "typeset", value_parser = ["typeset", "layout", "colorize"])]
+        /// Start with typography, text wrapping, spacing or color previews.
+        #[arg(long, default_value = "typeset", value_parser = ["typeset", "wrap", "layout", "colorize"])]
         focus: String,
         /// Select one unique element initially instead of the entire page.
         #[arg(long)]
