@@ -1,5 +1,10 @@
 # WDES plugin changelog
 
+## 4.0.1
+
+- Use the existing display token, transaction cues, structured data and decision copy when ranking an automatic direction.
+- Test a compact spacing alternative when the primary control falls just outside the first screen. Compare its distance from the fold and reject the loss of substantial inline media.
+
 ## 4.0.0
 
 - Render three directions, a combined refinement and a conditional retry. Compare blind screenshots and cross-width measurements, apply eligible styles to static HTML and verify or undo the change.

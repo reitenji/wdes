@@ -14,6 +14,10 @@ Write a short working constraint before exploring, for example “Keep the chang
 
 ## Run the reading test
 
+Trace the decision in DOM order before optimizing the first screen. List what a person must know before acting. Read up to the button and stop. If a price, selected option, consequence or instruction needed to confirm the action comes later, restore that information before the action in the visual and keyboard sequence. An opening action such as “Show details” can precede the details. An acknowledgement such as “I understand” follows the content it confirms. A visible button still fails this test if reaching it skips essential facts.
+
+When a diagram changes scale, read its smallest useful label at the rendered size, especially as a tablet switches to columns. For SVG text, multiply the computed font size by the length of the vertical basis vector from `getScreenCTM()` using `Math.hypot(matrix.c, matrix.d)`. Also inspect paths and raster labels visually. Give the drawing more space or stack the columns when numbers become hard to read. A preserved SVG file alone says nothing about the displayed label size.
+
 Read the lead aloud and mark the smallest units of meaning. Include the short supporting line people actually need to act. Examples include a name with a qualifier, a determiner with its noun, a number with its unit and a label with its value. Mark where a pause would change the meaning. Check where the last words land at real phone and desktop widths.
 
 - **Test the plain reading first.** In a temporary view remove discretionary breaks, isolated accents and forced casing. Give a short name enough room to read in one breath. Try a wider text column or a modestly smaller display size before allowing it to fragment. Keep the stronger typographic contrast where the language or an existing editorial treatment calls for it.
@@ -37,6 +41,14 @@ Choose the right emphasis for the work.
 - **Other surfaces.** Derive the priority from the visitor's actual decision. Preserve conventions where people need speed. Let the subject shape the composition where recognition matters.
 
 **Test identity independently of line length.** For a single object, compare two settings of the same short name in the same space. Try a plain name and a second setting that echoes a distinctive detail of the object or wordmark through one meaningful word. Check the drawing, name and caption as a group. Put related attributes together along an edge of the artwork if that closes a gap in the reading order. Remove isolated decoration that contributes little. Give the purchase or selection controls a common alignment. Try a full-width choice when an inline label crowds the value.
+
+## Test a product or local service
+
+Read the task as a shopper or visitor. Name the fact that determines whether the offer works for them, such as the available time, total cost, portion size or pickup location. Find it at actual phone size before reading the headline. If it takes a search, give that fact optical priority and put it in the same reading group as its unit, relevant condition and action. Retain a quiet route through the alternatives. For sequential instructions, keep each number beside its step and preserve the sequence on mobile.
+
+Render one alternative with the decision group on a contrasting surface and one with a continuous background and a strong typographic axis. Compare both with the illustration visible. Cover the illustration and the brand name. Check whether an existing material, gesture or shape still gives the page an identity at this size. A useful echo might be the shape of a list marker or the spacing of a rule. Use a single restrained motif. Avoid inventing product features, brand claims or controls. Keep the subject large enough to inspect and its details legible.
+
+At the narrowest size, verify that the chosen option and the price or condition still read as one decision. Check selected, unavailable and reset states where they exist. Keep required information above a commitment even when that puts the control below the fold.
 
 ## Challenge the strongest candidate
 
