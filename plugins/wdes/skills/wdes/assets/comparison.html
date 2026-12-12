@@ -151,6 +151,21 @@
           if (s.change.lines) note(p.label + tr(' · Line count change ',' · Satır sayısı değişimi ') + signed(s.change.lines));
           if (!s.anchor.visible) note(p.label + tr(' · Check hidden anchor ',' · Gizli öğeyi kontrol et ') + anchor);
         }
+        for (const [key, trial] of Object.entries(s.textStress || {})) {
+          const parts = [p.label, key === 'root200' ?
+            tr('200% root text', 'Kök yazı boyutu %200') : tr('Text spacing', 'Metin aralıkları'),
+            tr('Root ', 'Kök ') + trial.rootFontSize, tr('Overflow ', 'Taşma ') + trial.overflow + ' px'];
+          for (const [target, name] of [[trial.selection, tr('Selection', 'Seçim')], [trial.anchor, tr('Next element', 'Sonraki öğe')]]) {
+            if (!target) continue;
+            if (!target.visible) parts.push(name + tr(' hidden', ' gizli'));
+            else {
+              parts.push(name + ' ' + target.fontSize + (target.lines ? ' / ' + target.lines + tr(' lines', ' satır') : ''));
+              parts.push(tr('In view ', 'Ekranda ') + target.inViewport + '%');
+              if (target.clipped) parts.push(tr('Check clipping', 'Kırpılmayı incele'));
+            }
+          }
+          note(parts.join(' · '));
+        }
         for (const w of s.wraps || []) {
           const parts = [p.label, w.style];
           if (w.skipped) parts.push(tr('Skipped', 'Atlandı') + ' (' + w.skipped + ')');

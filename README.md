@@ -105,11 +105,14 @@ Başlıkla birlikte sonraki önemli öğeyi de izlemek için `--anchor` ekle. Ö
 ```sh
 wdes-native compare --page once.html --page sonra.html --selector h1 --anchor "#bilet" --out afis.html
 wdes-native compare --page once.html --page sonra.html --selector ".ozet" --wraps --anchor "#bilet" --out satirlar.html
+wdes-native compare --page once.html --page sonra.html --selector h1 --anchor "#bilet" --text-stress --viewports 320x700,768x900 --out okunabilirlik.html
 ```
 
 **Satır sonlarını karşılaştırmak için** `$wdes live wrap` komutunu kullan. Wrap sekmesinde Natural, Pretty ve Balance seçenekleri aynı metni, boyutu ve sütun genişliğini korur. Son satırı ve birlikte okunması gereken kelimeleri gözle kontrol et. Kısa satırlarda veya sabit satır sonlarında üç görünüm aynı olabilir.
 
 `--wraps` ile her ekran görüntüsü alındıktan sonra üç seçenek sırayla ölçülür. Raporun inceleme notlarında satır doluluklarını ve varsa sonraki öğenin konumunu görebilirsin. Deneme bittiğinde sayfanın özgün stili geri gelir.
+
+**Metin büyüdüğünde ne oluyor?** `--text-stress` önce kök yazı boyutunu %200 yapar, ardından özgün boyutta metin aralıklarını genişletir. İki denemenin yatay taşma miktarı raporda ayrı görünür. `--selector` ve `--anchor` eklersen seçili metnin ve sonraki öğenin boyutunu, ekranda kalan yüzdesini ve olası kırpılmayı da inceleyebilirsin. Ekran görüntüleri ilk düzeni gösterir. Sabit piksel boyutlu yazılar büyümeyebilir. Tarayıcı yakınlaştırmasını ayrıca dene.
 
 [Karşılaştırma kılavuzu](plugins/wdes/skills/wdes/references/workflows/COMPARE.md) 2–4 yerel sayfa ve en fazla 8 ekran boyutu destekleyen komutu açıklar. Çevrimdışı HTML raporu tüm sayfanın görüntüsünü içerir. Paylaşmadan önce kişisel verileri kontrol et. Her çalıştırmada yeni bir dosya adı kullan.
 

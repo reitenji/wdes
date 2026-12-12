@@ -20,6 +20,18 @@ wdes-native compare --project . --page before.html --page after.html --label Bef
 
 Read the JSON on standard output alongside the report. Check dimensions, measured line positions, computed styles, overflow and findings. Treat separate typography advice as a prompt to inspect the rendered text. A warning alone gives no reason to remove a deliberate style.
 
+## Test text resizing and spacing
+
+Add `--text-stress` to a matched comparison. Include a short phone viewport and a wider one. When a decision depends on the next action, supply its unique selector as the anchor.
+
+```sh
+wdes-native compare --page before.html --page after.html --selector h1 --anchor "#reserve" --text-stress --viewports 320x700,768x900 --out ../text-review.html
+```
+
+After the original screenshot, the browser tries two temporary styles separately. It sets the root font size to 200%, then returns to normal sizing and requests 1.5 line height, .12em letter spacing, .16em word spacing and 2em space after paragraphs. Look in the review notes and the JSON fields `textStress.root200` and `textStress.spacing`. They show computed root size, document height and horizontal overflow. The selected element and optional anchor also report their actual geometry, type size and possible clipping by their own overflow rules.
+
+Check the effective styles. Fixed sizes, stronger declarations and embedded documents can limit the effect. A trigger for review is a selected element that hides its own overflowing content or a control that becomes unreachable. Inspect the ancestor layout, keyboard path, overlays and any local scrolling in the browser. Reflow related items and relax restrictive heights before reducing text size. Compare again after the fix. Test browser zoom separately.
+
 ## Interpret the change
 
 Compare the lead and the next useful element together. Each sample with an anchor includes `change.lines` for the main selection and `change.anchorTop` in pixels against the first page at this width. Negative means fewer lines or an earlier start. Hidden anchors have no position delta. Inspect `anchor.inViewport` for the approximate percentage of its box inside the viewport. Occluding overlays require a visual check.
