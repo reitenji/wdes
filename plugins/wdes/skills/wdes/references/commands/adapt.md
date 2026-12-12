@@ -11,4 +11,6 @@ Trace one complete task on the widest and narrowest supported surfaces. Resize c
 
 ## Finish the same task
 
+Run [text resizing and spacing trials](../workflows/COMPARE.md#test-text-resizing-and-spacing) on the narrowest supported layout and a wider one. Compare the effective type size and the next action in both trials. Repeat the task with the longest value selected.
+
 Cross the changed breakpoint in both directions mid-entry. Verify retained data, reading order, visible focus, 200% text resizing and applicable reflow at 320 CSS px equivalent. Record widths and actual devices tested separately from emulation. A11Y-009, RWD-006.

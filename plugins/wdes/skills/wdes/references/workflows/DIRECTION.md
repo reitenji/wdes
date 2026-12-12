@@ -52,6 +52,8 @@ Inspect the smallest rendered text in each layout, including short status marks,
 
 ## Decide, combine and verify
 
+During the final layout comparison include [text resizing and spacing trials](COMPARE.md#test-text-resizing-and-spacing) with `--text-stress` or equivalent browser overrides. Check each result independently. If text disappears or a control clips, correct the responsible constraint and verify again at the original size too.
+
 View the captures at normal size and then as thumbnails. Cover the brand name. Check whether the subject and intended character are still recognizable. Read one full paragraph or complete the real primary interaction. Prefer the version that keeps the defining relationship **and** improves the task. Fewer warnings, less scrolling and larger type are each insufficient on their own.
 
 If the stronger composition pushes the anchor away or the faster version loses character, **render a third composition**. Keep the distinctive scale, line shape and art from the first. Borrow grouping and sequencing from the second. Reclaim space from duplicated rows, disconnected captions and optical gaps first. Keep spacing meaningful between unlike groups. Recheck both the protected relationship and the anchor. For a split editorial title, reject a single-line shortcut when a stacked version fits and improves the reading position. On a dense utility screen, reject an oversized heading that displaces essential data.
