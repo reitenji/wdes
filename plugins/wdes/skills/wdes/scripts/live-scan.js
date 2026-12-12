@@ -66,6 +66,15 @@
       (style.overflowY !== 'visible' && node.scrollHeight > node.clientHeight);
   }
 
+  // A raised number can share most of its vertical extent with a much larger
+  // word. Match the smaller fragment to that row, even with different centers.
+  function sameRow(row, y, height) {
+    const distance = Math.abs(row.y - y);
+    if (distance <= 3) return true;
+    const smaller = Math.min(row.height, height);
+    return smaller > 0 && distance <= (row.height + height) / 2 - .65 * smaller;
+  }
+
   // Only the selection gets per-grapheme measurements. Keep the cheaper line
   // count on its own for long passages and layouts without a single measure.
   function lineProfile(centers, initial) {
@@ -99,7 +108,7 @@
         text += node.data;
       }
     }
-    const rows = centers.map(y => ({ y, count: 0, left: Infinity, right: -Infinity }));
+    const rows = centers.map(row => ({ ...row, count: 0, left: Infinity, right: -Infinity }));
     const range = document.createRange();
     const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
     let run = 0;
@@ -116,7 +125,7 @@
         if (initial && box.top === initial.top && box.height === initial.height &&
             box.left >= initial.left - 0.1 && box.right <= initial.right + 0.1) continue;
         const y = box.top + box.height / 2;
-        const row = rows.find(item => Math.abs(item.y - y) <= 3);
+        const row = rows.find(item => sameRow(item, y, box.height));
         if (!row || (current && current !== row)) return;
         if (!current) row.count++;
         current = row;
@@ -258,13 +267,19 @@
           if (dropCap && !initial) initial = box;
           else {
             const y = box.top + box.height / 2;
-            rows.push(local ? local.b * (box.left + box.width / 2) + local.d * y : y);
+            rows.push({ y: local ? local.b * (box.left + box.width / 2) + local.d * y : y,
+              height: local ? 0 : box.height });
           }
         }
       }
       if (count <= 100 && rows.length) {
-        rows.sort((a, b) => a - b);
-        const centers = rows.filter((y, i) => !i || y - rows[i-1] > 3);
+        rows.sort((a, b) => a.y - b.y);
+        const centers = [];
+        for (const row of rows) {
+          const previous = centers.at(-1);
+          if (!previous || !sameRow(previous, row.y, row.height)) centers.push(row);
+          else if (previous.height < row.height) centers[centers.length - 1] = row;
+        }
         result.lines = centers.length;
         const profile = local ? null : lineProfile(centers, initial);
         if (profile) result.lineProfile = profile;
