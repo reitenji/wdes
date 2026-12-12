@@ -63,6 +63,19 @@ async function run() {
       }
       assert.fail('Missing review tab ' + JSON.stringify(events));
     }
+    // The trusted click closes its own tab. Chromium can report that closure
+    // before Playwright finishes acknowledging the input, especially on macOS.
+    // Require both the closed tab and the expected editor outcome in either order.
+    async function confirm(tab, selector, outcome) {
+      const [, result] = await Promise.all([
+        tab.waitForEvent('close', { timeout: 8000 }),
+        event(outcome),
+        tab.locator(selector).click().catch(error => {
+          if (!error.message.includes('Target page, context or browser has been closed')) throw error;
+        }),
+      ]);
+      return result;
+    }
     async function test() {
       await event('ready');
       assert.match(await panel.locator('.variants button').first().textContent(), /Editorial$/);
@@ -73,13 +86,11 @@ async function run() {
       await tab.locator('#save').evaluate(button => button.click());
       await sleep(100);
       assert.equal(source(), html);
-      await tab.locator('#vote').click();
-      assert.equal((await event('remembered')).key, 'typeset:editorial');
+      assert.equal((await confirm(tab, '#vote', 'remembered')).key, 'typeset:editorial');
       assert.equal(source(), html);
       assert.deepEqual(JSON.parse(fs.readFileSync('.wdes/preferences.json', 'utf8')).votes, { 'typeset:editorial': 1 });
       tab = await review('Review');
-      await tab.locator('#save').click();
-      await event('applied');
+      await confirm(tab, '#save', 'applied');
       const first = source();
       assert.match(first, /data-wdes-patch/);
       assert.match(first, /font-size: 33\.5px !important/);
@@ -87,8 +98,7 @@ async function run() {
       assert.equal(await page.locator('#headline').evaluate(node => getComputedStyle(node).fontSize), '33.5px');
       tab = await review('Undo last source edit');
       assert.match(await tab.locator('pre').innerText(), /− #headline \{/);
-      await tab.locator('#save').click();
-      await event('undone');
+      await confirm(tab, '#save', 'undone');
       assert.equal(source(), html);
       await page.locator('style[data-wdes-patch]').waitFor({ state: 'detached' });
       await click('Pick');
@@ -96,8 +106,7 @@ async function run() {
       await click('Compact');
       tab = await review('Review');
       fs.writeFileSync(file, html + 'outside edit');
-      await tab.locator('#save').click();
-      assert.match((await event('rejected')).message, /Source changed/);
+      assert.match((await confirm(tab, '#save', 'rejected')).message, /Source changed/);
       assert.equal(source(), html + 'outside edit');
       await page.close();
       await session;
