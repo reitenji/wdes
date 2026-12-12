@@ -8,6 +8,17 @@ use tempfile::tempdir;
 use wdes_native::audit::audit;
 use wdes_native::evidence::{assess, policy_checks};
 
+#[test]
+#[ignore = "requires Node.js and Playwright"]
+fn screenshot_retries_require_consecutive_matches() {
+    let output = std::process::Command::new("node")
+        .args(["--test", "tests/capture.cjs"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+}
+
 const PAGE: &str = r#"<!doctype html><meta charset="utf-8">
 <main>
   <label>Amount <input id="num"></label>

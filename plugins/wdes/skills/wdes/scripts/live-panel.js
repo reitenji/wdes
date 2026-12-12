@@ -63,6 +63,8 @@
       .sample i { display:block; width:31px; height:31px; border-radius:50%; border:1px solid #ffffff4f }
       .sample i+i { margin-left:-12px }
       .sample em { background:currentColor; border-radius:2px; width:10px; opacity:.85 }
+      .sample.breaks { flex-direction:column; align-items:flex-start; gap:4px; width:50px }
+      .sample.breaks em { height:4px }
       .action button { flex:1; min-height:36px; border-radius:9px }
       #original { border-color:#ffffff2b; color:#dcdee8 }
       #choose { background:var(--blue); color:#141a2b; font-weight:650 }
@@ -86,6 +88,9 @@
       code { display:block; color:#f0bd79; margin-bottom:3px }
       [role=status]:not(:empty) { display:block; padding:0 15px 13px; color:var(--quiet) }
       #start { background:var(--blue); color:#161926; margin:0 14px 14px; width:calc(100% - 28px); min-height:38px }
+      @media (max-height:680px) {
+        section { max-height:52vh }
+      }
       @media (max-width:360px) {
         header { gap:3px; padding-left:10px }
         section { right:6px; bottom:6px; width:calc(100% - 12px) }
@@ -113,6 +118,7 @@
         <div class="preview" hidden>
           <div class="tabs" role="group" aria-label="Preview focus">
             <button data-focus="typeset">Type</button>
+            <button data-focus="wrap">Wrap</button>
             <button data-focus="layout">Layout</button>
             <button data-focus="colorize">Color</button>
             <button data-focus="custom" hidden>Custom</button>
@@ -237,6 +243,24 @@
       unique(proposal.selector) === selected;
   }
 
+  // A bottom dock can hide the very lines a user is comparing on a phone.
+  // Only adjust the page in response to a preview or opening the profile.
+  function revealPreview() {
+    if (!selected?.isConnected || panel.classList.contains('compact')) return;
+    const target = selected.getBoundingClientRect();
+    const dock = panel.getBoundingClientRect();
+    if (target.right <= dock.left || target.left >= dock.right ||
+        target.bottom <= dock.top || target.top >= dock.bottom) return;
+    const top = panel.classList.contains('top');
+    const delta = top ? target.top - dock.bottom - 12 :
+      Math.min(target.top - 12, target.bottom - dock.top + 12);
+    if (top || delta > 0) window.scrollBy({ top: delta, behavior: 'instant' });
+  }
+
+  get('#profile').ontoggle = event => {
+    if (event.target.open) revealPreview();
+  };
+
   function showVariant(variant, button) {
     restore();
     if (!isCurrent()) return refresh();
@@ -254,6 +278,7 @@
       choose.disabled = false;
     }
     refresh();
+    if (variant) revealPreview();
   }
 
   function thumbnail(variant) {
@@ -267,6 +292,14 @@
         const swatch = document.createElement('i');
         swatch.style.backgroundColor = color;
         sample.append(swatch);
+      }
+    } else if (mode === 'wrap') {
+      sample.classList.add('breaks');
+      const widths = { auto: [100, 90, 27], pretty: [91, 74, 52], balance: [78, 75, 72] };
+      for (const width of widths[s['text-wrap-style']]) {
+        const row = document.createElement('em');
+        row.style.width = width + '%';
+        sample.append(row);
       }
     } else if (mode === 'layout' || s.gap || s.padding) {
       const spacing = parseFloat(s.gap || s['padding-inline'] || s.padding || s.margin) || 8;

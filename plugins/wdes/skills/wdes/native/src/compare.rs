@@ -20,6 +20,9 @@ pub struct Args {
     /// Also measure the next reading or action target, relative to the first page.
     #[arg(long, requires = "selector")]
     anchor: Option<String>,
+    /// Measure auto, pretty and balance on the selection after each original capture.
+    #[arg(long, requires = "selector")]
+    wraps: bool,
     /// Up to eight WIDTHxHEIGHT pairs in CSS pixels.
     #[arg(
         long,
@@ -95,7 +98,7 @@ pub fn run(args: Args) -> Result<()> {
     launch(
         &args.project,
         json!({
-            "pages":pages, "viewports":viewports, "selector":args.selector, "anchor":args.anchor,
+            "pages":pages, "viewports":viewports, "selector":args.selector, "anchor":args.anchor, "wraps":args.wraps,
             "once":true,"out":out,"template":include_str!("../../assets/comparison.html"),
         }),
     )

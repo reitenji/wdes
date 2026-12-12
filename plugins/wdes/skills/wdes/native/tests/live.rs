@@ -139,6 +139,42 @@ fn typography_prompts_are_separate_and_do_not_quote_the_page() {
 
 #[test]
 #[ignore = "requires Chromium and Playwright"]
+fn short_paragraph_advice_requires_a_real_isolated_last_word() {
+    let dir = tempfile::tempdir().unwrap();
+    let html = r#"<!doctype html><html lang="en"><title>Wrap review</title>
+      <style>
+        p,h2{font:18px/28px monospace;width:25ch;margin:0}
+        #initial::first-letter{float:left;font-size:36px}
+      </style>
+      <p id="lead">Keep your private plans safe.</p>
+      <p id="split" style="padding:0 8ch">Keep your private plans sa<span>fe.</span></p>
+      <p id="single" style="width:32ch">Keep your private plans safe.</p>
+      <p id="pair" style="width:20ch">Keep your private plans safe.</p>
+      <p id="wide-tail">Keep your private plans confidential.</p>
+      <p id="unbroken" style="overflow-wrap:anywhere">Keep your private plans ABCDEFGHIJKLMNOPQRSTUVWXYZ</p>
+      <p id="manual">Keep your private plans<br>safe.</p>
+      <p id="initial">Keep your private plans safe.</p>
+      <p id="hidden">Keep your private plans <span hidden>quite</span> safe.</p>
+      <p id="vertical" style="writing-mode:vertical-rl;height:25ch">Keep your private plans safe.</p>
+      <p id="offset">Keep your private plans <span style="position:relative;top:4px">safe.</span></p>
+      <p id="clipped" style="height:28px;overflow:hidden">Keep your private plans safe.</p>
+      <p id="label" role="button">Keep your private plans safe.</p>
+      <p id="two" style="width:14ch">Confidential data</p>
+      <h2>Keep your private plans safe.</h2></html>"#;
+    fs::write(dir.path().join("wrap.html"), html).unwrap();
+    let sample = live(dir.path(), "wrap.html", None, true);
+    let notes = sample["advice"].as_array().unwrap();
+    assert_eq!(notes.len(), 2, "{notes:?}");
+    assert_eq!(notes[0]["selector"], "#lead");
+    assert_eq!(notes[1]["selector"], "#split");
+    assert!(notes.iter().all(|note| note["rule"] == "UI-006"));
+    assert!(sample["findings"].as_array().unwrap().is_empty());
+    assert!(!sample.to_string().contains("private plans"));
+    assert!(!sample.to_string().contains("safe."));
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
 fn selected_line_profile_counts_visible_graphemes_and_uses_content_width() {
     let dir = tempfile::tempdir().unwrap();
     let html = r#"<!doctype html><html lang="tr"><meta charset="utf-8">

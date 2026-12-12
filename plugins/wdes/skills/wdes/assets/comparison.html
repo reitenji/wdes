@@ -151,6 +151,17 @@
           if (s.change.lines) note(p.label + tr(' · Line count change ',' · Satır sayısı değişimi ') + signed(s.change.lines));
           if (!s.anchor.visible) note(p.label + tr(' · Check hidden anchor ',' · Gizli öğeyi kontrol et ') + anchor);
         }
+        for (const w of s.wraps || []) {
+          const parts = [p.label, w.style];
+          if (w.skipped) parts.push(tr('Skipped', 'Atlandı') + ' (' + w.skipped + ')');
+          else {
+            parts.push(w.lines ? w.lines + tr(' lines', ' satır') : tr('Unknown lines', 'Satır sayısı bilinmiyor'));
+            if (w.lineProfile) parts.push(tr('Fill ', 'Doluluk ') + w.lineProfile.fill.join('% / ') + '%');
+            if (w.anchorTop != null) parts.push(tr('Next element ', 'Sonraki öğe ') + w.anchorTop + ' px');
+            if (w.overflow) parts.push(tr('Overflow ', 'Taşma ') + w.overflow + ' px');
+          }
+          note(parts.join(' · '));
+        }
         for (const t of p.transitions) {
           note(p.label + ' · ' + t.rule + ' · ' + t.from.width + ' → ' + t.to.width + ' px · ' +
             tr('Element width','Öğe genişliği') + ' ' + t.before + ' → ' + t.after + ' px');

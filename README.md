@@ -8,7 +8,7 @@ Bir öğe seç, aynı sayfa üzerinde tasarım seçeneklerini karşılaştır ve
 
 ![WDES Live ile Dizgi dergisinin başlığı için Compact, Editorial ve Display seçeneklerinin karşılaştırılması](docs/wdes-live.png)
 
-*WDES 3.3 · Türkçe dergi örneği · Editorial seçeneği ve iki satırın ölçüleri*
+*WDES 3.4 · Türkçe dergi örneği · Editorial seçeneği ve iki satırın ölçüleri*
 
 ## Tasarım kararlarını WDES'e bırak
 
@@ -80,6 +80,7 @@ Codex’in hazırladığı seçenekler **Custom** sekmesinde görünür. Tek ba�
 
 ```sh
 wdes-native live --url http://localhost:5173 --focus typeset --selector h1
+wdes-native live --demo --focus wrap
 wdes-native live --project . --url index.html --once
 ```
 
@@ -103,7 +104,12 @@ Başlıkla birlikte sonraki önemli öğeyi de izlemek için `--anchor` ekle. Ö
 
 ```sh
 wdes-native compare --page once.html --page sonra.html --selector h1 --anchor "#bilet" --out afis.html
+wdes-native compare --page once.html --page sonra.html --selector ".ozet" --wraps --anchor "#bilet" --out satirlar.html
 ```
+
+**Satır sonlarını karşılaştırmak için** `$wdes live wrap` komutunu kullan. Wrap sekmesinde Natural, Pretty ve Balance seçenekleri aynı metni, boyutu ve sütun genişliğini korur. Son satırı ve birlikte okunması gereken kelimeleri gözle kontrol et. Kısa satırlarda veya sabit satır sonlarında üç görünüm aynı olabilir.
+
+`--wraps` ile her ekran görüntüsü alındıktan sonra üç seçenek sırayla ölçülür. Raporun inceleme notlarında satır doluluklarını ve varsa sonraki öğenin konumunu görebilirsin. Deneme bittiğinde sayfanın özgün stili geri gelir.
 
 [Karşılaştırma kılavuzu](plugins/wdes/skills/wdes/references/workflows/COMPARE.md) 2–4 yerel sayfa ve en fazla 8 ekran boyutu destekleyen komutu açıklar. Çevrimdışı HTML raporu tüm sayfanın görüntüsünü içerir. Paylaşmadan önce kişisel verileri kontrol et. Her çalıştırmada yeni bir dosya adı kullan.
 

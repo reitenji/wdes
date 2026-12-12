@@ -178,6 +178,12 @@
     ];
   }
 
-  const variants = focus === 'layout' ? layout() : focus === 'colorize' ? colorize() : typeset();
+  function wraps() {
+    return [variant('Natural', { 'text-wrap-style': 'auto' }),
+      variant('Pretty', { 'text-wrap-style': 'pretty' }),
+      variant('Balance', { 'text-wrap-style': 'balance' })];
+  }
+  const variants = focus === 'layout' ? layout() : focus === 'colorize' ? colorize() :
+    focus === 'wrap' ? wraps() : typeset();
   return { selector, variants };
 }

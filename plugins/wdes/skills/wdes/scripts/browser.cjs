@@ -120,17 +120,28 @@ async function inspectControls(page, selectors, data) {
 async function stableScreenshot(page) {
   // Avoid stitching tiles when the document already fits in the viewport.
   // A transient compositor artifact must not become an approved baseline.
-  let previous;
+  let previous, captureError;
   for (let attempt = 0; attempt < 4; attempt++) {
     const fullPage = await page.evaluate(() => {
       const root = document.scrollingElement || document.documentElement;
       return root.scrollWidth > innerWidth || root.scrollHeight > innerHeight;
     });
-    const png = await page.screenshot({ animations: 'disabled', fullPage, type: 'png' });
+    let png;
+    try {
+      png = await page.screenshot({ animations: 'disabled', fullPage, type: 'png' });
+    } catch (error) {
+      // Chromium can miss a frame after layout. A missed frame breaks the pair
+      // and consumes one of the same four attempts. Preserve other failures.
+      if (error?.message?.split(/\r?\n/, 1)[0] !==
+          'page.screenshot: Protocol error (Page.captureScreenshot): Unable to capture screenshot') throw error;
+      captureError = error;
+      previous = undefined;
+      continue;
+    }
     if (previous?.equals(png)) return png;
     previous = png;
   }
-  throw new Error('Could not capture two consecutive identical screenshots in four attempts');
+  throw new Error('Could not capture two consecutive identical screenshots in four attempts', { cause: captureError });
 }
 
 async function measure(browser, { check, url, axe, screenshot }) {
@@ -200,7 +211,8 @@ async function main() {
   }
 }
 
-main().catch(error => {
+module.exports = { stableScreenshot };
+if (!module.parent) main().catch(error => {
   console.error(error);
   process.exitCode = 1;
 });
