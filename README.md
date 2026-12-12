@@ -1,14 +1,34 @@
 # WDES
 
-**Web Design Engineering Standard** · Codex için tasarım ve arayüz denetimi
+**Web Design Engineering Standard** · [English](docs/ENGLISH.md) · [Bağımsız skill paketi](docs/STANDALONE.md)
 
-Bir öğe seç, aynı sayfa üzerinde tasarım seçeneklerini karşılaştır ve seçtiğin değişikliği projenin mevcut bileşenleriyle uygula. WDES, görsel tasarım kararlarını 96 kurallık bir katalog ve tekrarlanabilir tarayıcı testleriyle bir araya getirir.
+Bir ürün fikrini tasarım sistemine dönüştür, mevcut arayüzde seçenekleri dene ve sonucu gerçek tarayıcıda ölç. WDES, Codex için Türkçe ve İngilizce tasarım rehberleri, çevrimdışı bir stüdyo ve Rust ile yazılmış denetim araçları sunar.
 
 [Kurulum](#kurulum) · [Canlı deneme](#canlı-deneme) · [Karşılaştırma](#karşılaştırma) · [15 tasarım komutu](#tasarım-komutları) · [Denetim](#denetim) · [Değişiklikler](CHANGELOG.md)
 
-![WDES Live ile Dizgi dergisinin başlığı için Compact, Editorial ve Display seçeneklerinin karşılaştırılması](docs/wdes-live.png)
+Proje klasöründe [Skills CLI](https://github.com/vercel-labs/skills) ile kurmak için aşağıdaki komutu kullan. Codex eklentisiyle kurulum da [aşağıda](#kurulum).
 
-*WDES 3.4 · Türkçe dergi örneği · Editorial seçeneği ve iki satırın ölçüleri*
+```sh
+npx skills add reitenji/wdes --skill wdes --agent codex
+```
+
+![WDES Studio içinde göl evi rezervasyonunun gün ve saat seçimi, renkleri ve tasarım yönleri](docs/wdes-studio.png)
+
+## İlk tasarımını dene
+
+Codex'te `$wdes studio Bir göl evi için Türkçe rezervasyon ekranı tasarla` yaz. WDES, 16 ürün türü arasından anahtar kelimelere göre bir öneri sunar. Stüdyoda aynı içeriği üç farklı düzende deneyebilir, renkleri ve boşlukları değiştirip sonucu açık ve koyu temada görebilirsin.
+
+Terminalde çalışıyorsan [kurulumdan](#kurulum) sonra şu komutla başla.
+
+```sh
+wdes-native studio "Göl evi rezervasyonu" --lang tr --out ornek
+```
+
+Tarayıcıda `ornek/index.html` dosyasını aç. 9 Haziran'ı seçip dolu günden ilk uygun sefere geç. Eski saatin silindiğini ve yeni bir saat seçilene kadar onayın kapalı kaldığını kontrol et. Bu yerel örnek gerçek rezervasyon yapmaz.
+
+**Dışa aktar** menüsünden CSS değişkenlerini, tasarım notlarını ve `system.json` dosyasını indir. Başlangıç dosyaları da `ornek` klasöründe bulunur. Seçilen tasarımı mevcut bir yerel HTML sayfasında denemek için `wdes-native refine --page index.html --system ornek/system.json --out deneme` çalıştır. Tarayıcıda seçimleri değiştirdiysen indirdiğin JSON yolunu kullan. Kaynak dosyaya yazmak için ayrıca `--apply` gerekir.
+
+[Ürün rehberleri ve kullanım](plugins/wdes/skills/wdes/references/workflows/STUDIO.md) · [Çevrimdışı Studio ve skill paketlerinin yer aldığı başarılı çalıştırmalar](https://github.com/reitenji/wdes/actions/workflows/validate.yml)
 
 ## Tasarım kararlarını WDES'e bırak
 
@@ -90,6 +110,8 @@ Başka bir klasördeki Playwright kurulumunu kullanmak için `NODE_PATH` değiş
 </details>
 
 ## Canlı deneme
+
+![WDES Live ile Dizgi dergisinin başlığı için üç seçeneğin karşılaştırılması](docs/wdes-live.png)
 
 Codex’te **`$wdes live demo`** yaz veya terminalde `wdes-native live --demo` çalıştır. Dergi sayfası başlık seçili olarak açılır.
 

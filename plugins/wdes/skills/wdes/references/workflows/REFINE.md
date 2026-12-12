@@ -13,6 +13,10 @@ Use Node.js for both commands and Playwright with Chromium for rendering. The ou
 
 ## Judge the page
 
+Look for a `contrast` attempt when captions, line numbers or other plain text are hard to read. It moves the foreground toward black or white while retaining its hue as closely as 8-bit RGB allows. It stops at a contrast ratio of 4.5 for text below 24 px or 3 for larger text. The path, text and colors must agree at all four widths. The pass skips links, controls, recognized state labels, hidden text and uncertain backgrounds such as gradients, transparent layers and overlapping boxes. Its checks cover a sample of solid color pairs. Review theme changes, other widths and interactive states separately.
+
+Compare **Low contrast** counts in the review. Each targeted pair must pass after rendering, the count must drop at every width and the usual regression checks must pass. A `contrast-<id>` attempt also retains a stronger layout. Use `--choose contrast` to request just the text color corrections when that candidate is eligible.
+
 When a nearby action extends below the first screen, look for a `fit` attempt. It measures vertical spacing before the action and can reduce excess space or resize a simple illustration within a figure. It leaves the DOM order intact. A rejected fit may trigger a spacing pass using the original typography. Review captions, text embedded in images and any structural selectors before carrying these changes into a reusable component. The media count guards against losing large inline images and SVGs. It cannot tell whether the details of a diagram remain legible.
 
 1. For a standalone page, render the original, three treatments and a combined pass with `refine`. Check the 390 and 1280 screenshots in `trial/blind.html` before reading the rankings. Choose independently on typography, character, and the first task. When available give the randomized views to a second reviewer without labels. Let a stronger original win.

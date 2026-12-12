@@ -335,6 +335,92 @@ fn preserves_authored_action_backgrounds_and_skips_unstable_paths() {
 
 #[test]
 #[ignore = "needs Playwright with Chromium"]
+fn repairs_only_stable_plain_text_and_restores_the_original() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let file = dir.join("a.html");
+    let fixture = r#"<!doctype html><html><head><title>Notes</title>
+    <style>
+    body{background:white;color:black}main{padding:12px}
+    small,sup,span,time{color:#947d64;font:14px/1.6 monospace}
+    div{padding:5px}.paper{background:#ede3cc}.ink{background:#211e23}
+    .gradient{background:linear-gradient(white,#eee)}.fade{opacity:.75}
+    .glass{background:rgba(230,220,210,.7)}.overlay{position:relative}
+    .overlay i{position:absolute;inset:0;background:#000;pointer-events:none}
+    @media(max-width:600px){.mobile{display:none}.variable{background:#ede3cc}}
+    </style></head><body><main>
+    <div class="paper"><sup>01</sup> First line</div>
+    <div class="ink"><time>12 June</time></div>
+    <a href="notes.html"><small>Link</small></a><button><small>Action</small></button>
+    <div class="error"><small>Required</small></div>
+    <div aria-selected="true"><small>Chosen</small></div>
+    <div class="gradient"><small>Gradient</small></div>
+    <div class="fade"><small>Fade</small></div>
+    <div class="glass"><small>Glass</small></div>
+    <div class="overlay"><small>Covered</small><i></i></div>
+    <div class="variable"><small>Varying paper</small></div>
+    <div class="mobile"><small>Sometimes hidden</small></div>
+    <div hidden><small>Never visible</small></div>
+    <div><span>Wide</span></div>
+    <script>if(innerWidth<600)document.querySelector('span').textContent='Narrow'</script>
+    </main></body></html>"#;
+    fs::write(&file, fixture).unwrap();
+    let r = parsed(
+        dir,
+        &[
+            "refine", "--page", "a.html", "--out", "proof", "--choose", "contrast", "--apply",
+        ],
+    );
+    assert_eq!(r["applied"], true);
+    assert_eq!(r["selected"]["id"], "contrast");
+    let css = fs::read_to_string(dir.join("proof/chosen.css")).unwrap();
+    assert_eq!(css.matches("color:").count(), 2, "{css}");
+    assert!(css.contains("sup:nth-child(1) { color:rgb(117, 99, 79) }"));
+    assert!(css.contains("time:nth-child(1)"));
+    assert!(!r.to_string().contains("Varying paper"));
+    for i in 0..4 {
+        let before = &r["attempts"][0]["checks"][i];
+        let after = &r["selected"]["checks"][i];
+        assert_eq!(
+            before["lowContrast"].as_u64().unwrap(),
+            after["lowContrast"].as_u64().unwrap() + 2
+        );
+        assert_eq!(after["visibleText"], before["visibleText"]);
+    }
+    run(dir, &["refine", "--page", "a.html", "--undo"], true);
+    assert_eq!(fs::read_to_string(file).unwrap(), fixture);
+}
+
+#[test]
+#[ignore = "needs Playwright with Chromium"]
+fn contrast_requires_a_measured_improvement_at_every_width() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let fixture = r#"<!doctype html><html><head><title>Issue</title>
+    <style>body{background:white}small{color:#999}
+    @media(max-width:360px){small{color:#999!important}}</style></head>
+    <body><main><small>Issue number</small></main></body></html>"#;
+    fs::write(dir.join("a.html"), fixture).unwrap();
+    let r = parsed(dir, &["refine", "--page", "a.html", "--out", "proof"]);
+    let trial = r["attempts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["id"] == "contrast")
+        .unwrap();
+    assert_eq!(trial["checks"][0]["lowContrast"], 0);
+    assert_eq!(trial["checks"][2]["lowContrast"], 1);
+    assert_eq!(trial["rejected"][0], "320px contrast repair unconfirmed");
+    assert!(r["finalists"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|id| id != "contrast"));
+    assert_eq!(fs::read_to_string(dir.join("a.html")).unwrap(), fixture);
+}
+
+#[test]
+#[ignore = "needs Playwright with Chromium"]
 fn rejects_new_container_clipping_and_fixed_overlay_occlusion() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path();

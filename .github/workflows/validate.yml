@@ -77,6 +77,22 @@ jobs:
           WDES_TEST_REF: ${{ github.ref_name }}
         run: |
           cargo run --release --locked --manifest-path "$MANIFEST" --example smoke_plugin -- --codex "$RUNNER_TEMP/wdes-codex/node_modules/.bin/codex" --source reitenji/wdes --ref "$WDES_TEST_REF"
+      - name: Verify portable skill and generate the offline studio
+        if: runner.os == 'Linux'
+        run: |
+          node --test scripts/export-skill.test.mjs
+          node scripts/export-skill.mjs --out "$RUNNER_TEMP/wdes-portable"
+          "$CARGO_TARGET_DIR/release/wdes-native" studio "Lake house booking" --out "$RUNNER_TEMP/wdes-studio"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: runner.os == 'Linux'
+        with:
+          name: wdes-standalone
+          path: ${{ runner.temp }}/wdes-portable/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: runner.os == 'Linux'
+        with:
+          name: wdes-studio
+          path: ${{ runner.temp }}/wdes-studio/
       - name: Prepare benchmark-only dependencies
         env:
           DETECTOR: ${{ matrix.detector }}

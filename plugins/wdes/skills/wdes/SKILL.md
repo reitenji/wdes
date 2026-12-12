@@ -1,14 +1,16 @@
 ---
 name: wdes
 description: >-
-  Web Design Engineering Standard for web UI and UX. Use for design, redesign, critique, audit, fixes, verification, command help, live browser previews and side-by-side comparisons. Handles WDES init, plan, build, critique, audit, fix, verify, rule, live, generate and compare. Focus on typography (typeset), layout, colorize, clarify, adapt, animate, harden, optimize, polish, simplify, bolder, quieter, onboard, extract or delight. Route natural language requests in the user's language.
+  Design, build, redesign and test web UI and UX. Use WDES for landing pages, dashboards, stores, forms, product flows, responsive typography, design systems, accessibility and browser-based feedback. Turn a product brief into design tokens, make a generic interface distinctive, critique an existing page or verify a change on real screens. Supports live previews, reversible HTML edits and blind comparisons. Respond in the user's language.
 ---
 
 # WDES — Web Design Engineering Standard
 
-Plugin 4.1.0 uses core standard 1.0.0. Paths below are relative to this skill directory. Use the packaged references even when the target repository has no WDES files. Do not copy the entire rule catalog into a product repo by default.
+Plugin 4.2.0 uses core standard 1.0.0. Paths below are relative to this skill directory. Use the packaged references even when the target repository has no WDES files. Do not copy the entire rule catalog into a product repo by default.
 
 ## Choose a command
+
+Start from the visitor's task. For a new product, a design system or a page that feels generic, use [Studio](references/workflows/STUDIO.md) to choose a product-specific direction and define a concrete interaction to check. For a narrow fix, use the matching focus below. Read only relevant references. Use the guidance directly if the native CLI is unavailable. Do not claim tool-based verification without running it.
 
 For bare `$wdes` or `$wdes help`, group the menu by task in the user's language. Lead with one or two relevant next steps based on known context. Include `$wdes live demo` for an interactive introduction. Wait for a task before running tools or editing. For a clear request, start directly with its target, mode and focus.
 
@@ -50,6 +52,7 @@ Examples include `$wdes typeset ArticleHeader`, `$wdes critique layout checkout`
 |---|---|
 | `init` | Read the project and propose a profile; persist it only if asked. |
 | `plan` | Define task hierarchy, design direction, reusable patterns and a scoped implementation plan. |
+| `studio` | [Build a design system](references/workflows/STUDIO.md) from a brief. Compare directions, test the preview and export CSS, JSON or design notes. |
 | `build` | Implement authorized UI with existing conventions and quality gates. |
 | `critique` | Evaluate rendered visual/interaction design, including generic or repetitive AI-generated patterns; no edits by default. |
 | `live` | [Inspect a local page](references/workflows/LIVE.md), compare temporary styles, or explicitly review and apply a local HTML edit. |
