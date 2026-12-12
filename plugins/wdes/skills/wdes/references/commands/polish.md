@@ -1,5 +1,7 @@
 # A final visual and interaction review
 
+For page-level polish follow [Design, render, judge and revise](../workflows/REFINE.md). Inspect the actual candidate screens and test the primary action before deciding. A preset can be a starting point for custom work.
+
 Start from the existing screen and a comparable shipped pattern when available. Capture matching views with the same content, viewport, zoom and theme. Preserve all copy, artwork, credits and behavior within a visual-only brief. If the wrong action dominates the page, resolve that hierarchy with `layout` before tuning details. UI-001, GOV-002.
 
 Run the [reading test](../workflows/DIRECTION.md#run-the-reading-test) before deciding on a visual treatment. Keep related facts, controls and captions together. Check that the first and last elements in each group make sense when viewed on their own.

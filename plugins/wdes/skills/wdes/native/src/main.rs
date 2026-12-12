@@ -1,7 +1,12 @@
 mod compare;
+mod consistency;
 mod guide;
 mod inventory;
+mod journey;
+mod refine;
+mod review;
 mod rules;
+mod visual;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -38,6 +43,20 @@ enum NumberKind {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Render design candidates, compare measurements, combine and verify.
+    Refine(refine::Args),
+    /// Generate art directions from a sector, audience and project preferences.
+    Identity(refine::Brief),
+    /// Generate motion CSS with a reduced-motion fallback.
+    Motion(refine::Motion),
+    /// Remember an explicit design choice, inspect votes or reset this project.
+    Preferences(wdes_native::live::Preferences),
+    /// Inspect recurring visual roles across routes for inconsistent styles.
+    Consistency(consistency::Args),
+    /// Simulate a declared task and capture UX friction at multiple widths.
+    Journey(journey::Args),
+    /// Compare a local page against a Figma frame, PNG or another page.
+    Visual(visual::Args),
     /// Compare local designs at fixed viewport sizes in one offline HTML report.
     Compare(compare::Args),
     /// List focused design workflows or read one offline.
@@ -61,6 +80,12 @@ enum Command {
         /// Print one headless JSON observation and exit.
         #[arg(long)]
         once: bool,
+        /// Review CSS in a separate trusted window and explicitly apply to a local file.
+        #[arg(long, requires="url", conflicts_with_all=["once","undo"])]
+        edit: bool,
+        /// Restore the unchanged page before its last Live edit.
+        #[arg(long, requires="url", conflicts_with_all=["once","edit"])]
+        undo: bool,
     },
     /// Inspect package manifests and locate candidate files in a Git checkout.
     Inventory { project: PathBuf },
@@ -131,6 +156,28 @@ fn number_cases(locale: &str, selector: &str, kind: NumberKind) -> Result<Value>
 fn run(command: Command) -> Result<u8> {
     let export = matches!(command, Command::Sarif { .. });
     let result = match command {
+        Command::Refine(args) => {
+            refine::run(args)?;
+            return Ok(0);
+        }
+        Command::Identity(args) => {
+            refine::identity(args)?;
+            return Ok(0);
+        }
+        Command::Motion(args) => {
+            refine::motion(args)?;
+            return Ok(0);
+        }
+        Command::Preferences(args) => {
+            wdes_native::live::preferences(args)?;
+            return Ok(0);
+        }
+        Command::Visual(args) => return visual::run(args),
+        Command::Journey(args) => return journey::run(args),
+        Command::Consistency(args) => {
+            consistency::run(args)?;
+            return Ok(0);
+        }
         Command::Compare(args) => {
             compare::run(args)?;
             return Ok(0);
@@ -146,8 +193,18 @@ fn run(command: Command) -> Result<u8> {
             focus,
             selector,
             once,
+            edit,
+            undo,
         } => {
-            wdes_native::live::run(&project, url.as_deref(), selector.as_deref(), &focus, once)?;
+            wdes_native::live::run(
+                &project,
+                url.as_deref(),
+                selector.as_deref(),
+                &focus,
+                once,
+                edit,
+                undo,
+            )?;
             return Ok(0);
         }
         Command::Inventory { project } => {

@@ -1,5 +1,7 @@
 # Art direction for an existing or proposed page
 
+For a trusted static page use [Refine](REFINE.md) to render candidates, inspect the blind previews and evaluate the task at multiple widths. Use the steps below for custom direction, including when preset candidates miss the purpose of the page.
+
 Use this workflow for page-level visual work. Complete the choice yourself within the authorized scope. Keep exploratory files outside the deliverable. For a review, use temporary browser styles or existing variants and leave source untouched.
 
 ## Read the page before changing it
