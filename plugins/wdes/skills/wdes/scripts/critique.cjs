@@ -117,9 +117,12 @@ async function sampleControl(page, selector, distinctFrom) {
   const sample = {...await el.evaluate(controlContext),rest,hover:null};
   if (sample.state === 'disabled') return sample;
   try {
-    await el.hover({timeout:750});
+    // Use the review page's normal action timeout. On busy renderers the
+    // pointer event can arrive before Chromium updates the style state.
+    await el.hover();
+    await page.waitForFunction(node=>node.matches(':hover'),el);
     const hover = await el.evaluate(readStyles,'hover');
-    if (hover && await el.evaluate(node=>node.matches(':hover'))) {
+    if (hover) {
       sample.hover = Object.fromEntries(changedKeys(rest,hover).map(k=>[k,hover[k] ?? 'absent']));
     }
   } catch { /* Covered or detached controls have no reliable hover sample. */ }

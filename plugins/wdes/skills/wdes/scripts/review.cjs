@@ -24,6 +24,7 @@ function allowed(candidate, origin) {
 }
 
 function readStyles(node, surfaceState) {
+  if (surfaceState==='hover' && !node.matches(':hover')) return null;
   // A visible control can fade all the way out while still matching :hover.
   if (!node.isConnected || !node.checkVisibility({opacityProperty:surfaceState!=='hover',visibilityProperty:true})) return null;
   const rect = node.getBoundingClientRect();
