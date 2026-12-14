@@ -159,7 +159,12 @@ fn previews_then_confirms_a_finalist_and_undo_preserves_user_changes() {
     ];
     let preview = parsed(dir, &[options.as_slice(), &["trial"]].concat());
     assert_eq!(preview["applied"], false);
-    assert!(preview["attempts"].as_array().unwrap().len() >= 5);
+    let attempts = preview["attempts"].as_array().unwrap();
+    assert_eq!(attempts.len(), 4);
+    assert_eq!(attempts[3]["id"], "combined");
+    assert_eq!(attempts[3]["alias"], "utility-complete");
+    let blind = fs::read_to_string(dir.join("trial/blind.html")).unwrap();
+    assert_eq!(blind.matches("<figure>").count(), 4);
     for f in [
         "index.html",
         "blind.html",
@@ -449,4 +454,76 @@ fn rejects_new_container_clipping_and_fixed_overlay_occlusion() {
     }
     assert_eq!(r["selected"]["checks"][2]["actionClipped"], 0);
     assert_eq!(r["selected"]["checks"][1]["actionOccluded"], 0);
+}
+
+#[test]
+#[ignore = "needs Playwright with Chromium"]
+fn keeps_visible_details_distinct_when_the_count_is_unchanged() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let fixture = r#"<!doctype html><style>
+      body { margin:0; background:white }
+      button { width:150px; height:60px }
+      output { position:absolute; left:10px }
+      #price { top:calc(100px + var(--wdes-radius, 0px) * 200) }
+      #other { top:calc(1300px - var(--wdes-radius, 0px) * 200) }
+    </style><main><button data-task>Pay</button>
+    <output id="price">PrivatePrice9284</output><output id="other">Other</output></main>"#;
+    fs::write(dir.join("a.html"), fixture).unwrap();
+    let r = parsed(
+        dir,
+        &[
+            "refine",
+            "--page",
+            "a.html",
+            "--identity",
+            "utility",
+            "--out",
+            "proof",
+        ],
+    );
+    let original = &r["attempts"][0];
+    let trial = &r["attempts"][1];
+    for i in 0..4 {
+        for row in [original, trial] {
+            assert_eq!(row["checks"][i]["detailCount"], 2);
+            assert_eq!(row["checks"][i]["detailVisible"], 1);
+        }
+    }
+    assert!(trial["rejected"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|reason| reason == "390px lost decision detail"));
+    assert!(!r.to_string().contains("PrivatePrice9284"));
+    assert_eq!(r["eligible"], false);
+}
+
+#[test]
+#[ignore = "needs Playwright with Chromium"]
+fn contrast_follows_application_theme_changes() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let fixture = r#"<!doctype html><html><head><style>
+      body { background:white; color:#999; margin:0 }
+      main { padding:16px }
+      p { margin:0 }
+      [data-wdes-theme=dark] body, [data-theme=dark], .dark {
+        background:#16181c; color:#f5f4ee
+      }
+    </style></head><body><main><p>Caption</p></main></body></html>"#;
+    fs::write(dir.join("a.html"), fixture).unwrap();
+    let r = parsed(
+        dir,
+        &[
+            "refine", "--page", "a.html", "--out", "proof", "--choose", "contrast", "--apply",
+        ],
+    );
+    assert_eq!(r["applied"], true);
+    let output = Command::new("node")
+        .arg("tests/refine-theme.cjs")
+        .arg(dir.join("a.html"))
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
 }
