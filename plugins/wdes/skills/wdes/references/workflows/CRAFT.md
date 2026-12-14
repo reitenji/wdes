@@ -12,7 +12,9 @@
 
 ## Resolve a design choice
 
-Find one strong existing product pattern. Decide where its conventions help and where this task needs a different emphasis. Compare two genuinely different arrangements with the same data, such as a map beside dispatch assignments versus a list with a map on selection. Prefer the arrangement that keeps the critical comparison visible under the hardest realistic condition. Keep approved product decisions intact. GOV-002, GOV-007, UI-001.
+For existing products, [check product fit](CRITIQUE.md#check-product-fit) before choosing a direction and after rendering. For a focused change compare the original with the smallest local variant. Reserve alternative compositions for an open layout decision.
+
+Use the [visual critique lenses](CRITIQUE.md#read-the-relationships) on the starting point and your candidate. Find one strong existing product pattern. Decide where its conventions help and where this task needs a different emphasis. For an open layout decision compare two genuinely different arrangements with the same data, such as a map beside dispatch assignments versus a list with a map on selection. Prefer the arrangement that keeps the critical comparison visible under the hardest realistic condition. Keep approved product decisions intact. GOV-002, GOV-007, UI-001.
 
 For identity and page-level polish use the [art direction workflow](DIRECTION.md). Protect deliberate line breaks, scale relationships, imagery and material cues appropriate to this surface. Improve access to the next action around them. If one version has the right character and another has the better reading order, compose and inspect a third version before deciding.
 

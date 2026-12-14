@@ -6,6 +6,8 @@ Start from the existing screen and a comparable shipped pattern when available. 
 
 Run the [reading test](../workflows/DIRECTION.md#run-the-reading-test) before deciding on a visual treatment. Keep related facts, controls and captions together. Check that the first and last elements in each group make sense when viewed on their own.
 
+[Check product fit](../workflows/CRITIQUE.md#check-product-fit) before choosing the change and again on the full result. Try the closest shipped variant first. Move across a shared edge beside a selected item and return by keyboard. Reject a treatment that creates a false second selection or makes an incidental element dominate the page.
+
 ## Inspect in three passes
 
 For full-page polish, run [Art direction](../workflows/DIRECTION.md) before the detail pass. Render and choose the composition without handing the choice back to the user. Verify the winning version in the actual page. Skip this exploration for narrowly scoped repairs.

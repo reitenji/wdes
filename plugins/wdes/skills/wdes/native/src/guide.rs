@@ -7,8 +7,22 @@ macro_rules! guides {
 }
 
 const GUIDES: &[(&str, &str)] = guides![
-    "typeset", "layout", "colorize", "clarify", "adapt", "animate", "harden", "optimize", "polish",
-    "simplify", "bolder", "quieter", "onboard", "extract", "delight",
+    "typeset",
+    "layout",
+    "colorize",
+    "clarify",
+    "adapt",
+    "animate",
+    "harden",
+    "optimize",
+    "polish",
+    "simplify",
+    "bolder",
+    "quieter",
+    "onboard",
+    "extract",
+    "delight",
+    "reference",
 ];
 
 pub fn show(focus: Option<&str>) -> Result<()> {

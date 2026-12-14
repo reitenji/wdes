@@ -4,6 +4,10 @@ Use an actual page, its first decision and the existing content. Preserve artwor
 
 ## Choose a direction
 
+For an existing product, [check product fit](CRITIQUE.md#check-product-fit) before generating alternatives and before adopting one. Compare a real local variant with the unchanged view first. Skip broad presets for a component repair. A preset winning a blind comparison still needs to work in the surrounding product.
+
+For a reference-led brief, [map the example to local roles](../commands/reference.md) first. Use the closest compatible direction as a starting point. The CLI does not import external DESIGN.md files or URLs as presets. Compare a custom candidate when the defining relationship is absent from the presets.
+
 ```sh
 wdes-native identity --project . --sector publishing --audience "readers with low vision" --accent "#205744"
 wdes-native refine --project . --page index.html --action "#reserve" --sector publishing --out trial

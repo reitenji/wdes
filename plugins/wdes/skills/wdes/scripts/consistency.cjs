@@ -7,23 +7,6 @@ const DEFAULTS = [
   ['select','select'], ['textarea','textarea'],
 ].map(([name,selector])=>({name,selector}));
 
-function readStyles(node) {
-  if (!node.isConnected || !node.checkVisibility({opacityProperty:true,visibilityProperty:true})) return null;
-  const rect = node.getBoundingClientRect();
-  if (!rect.width || !rect.height) return null;
-  const style = getComputedStyle(node);
-  const keys = [
-    'font-family','font-size','font-weight','line-height','letter-spacing','color','background-color',
-    'padding','margin-block','gap','border-radius','border-width','border-color',
-    'outline-style','outline-width','outline-color',
-  ];
-  const values = Object.fromEntries(keys.map(key=>[key,style.getPropertyValue(key)]));
-  // Inactive border and outline colors often just repeat the text color.
-  if (style.outlineStyle === 'none') values['outline-color'] = 'none';
-  if (style.borderWidth === '0px') values['border-color'] = 'none';
-  return values;
-}
-
 async function collect(page, groups) {
   const {targets,truncated} = await page.evaluate(({ groups, custom }) => {
     const still = new CSSStyleSheet();
