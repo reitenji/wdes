@@ -591,7 +591,16 @@ fn critique_samples_element_opacity_and_independent_hover_transforms() {
       button { margin:12px; padding:20px; background:white }
       #trial:hover { opacity:.55; translate:0 -2px; scale:1.1; rotate:1deg }
       #trial:hover::after { content:""; translate:0 3px }
-    </style><button id="trial">Try</button><button id="peer">Other</button><p>Next</p>"#,
+    </style><button id="trial">Try</button><button id="peer">Other</button><p>Next</p>
+    <script>
+      // A short loading mask can outlast the former 750 ms hover deadline.
+      if (innerWidth < 500) {
+        const mask = document.createElement('div');
+        mask.style.cssText = 'position:fixed;inset:0;z-index:1';
+        document.body.append(mask);
+        setTimeout(() => mask.remove(), 1100);
+      }
+    </script>"#,
     )
     .unwrap();
     let data = report(
