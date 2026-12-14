@@ -1,5 +1,6 @@
 mod compare;
 mod consistency;
+mod critique;
 mod feedback;
 mod guide;
 mod inventory;
@@ -55,6 +56,8 @@ enum Command {
     Motion(refine::Motion),
     /// Remember an explicit design choice, inspect votes or reset this project.
     Preferences(wdes_native::live::Preferences),
+    /// Measure a visual relationship and suggest task-specific design trials.
+    Critique(critique::Args),
     /// Inspect recurring visual roles across routes for inconsistent styles.
     Consistency(consistency::Args),
     /// Simulate a declared task and capture UX friction at multiple widths.
@@ -179,6 +182,7 @@ fn run(command: Command) -> Result<u8> {
             return Ok(0);
         }
         Command::Visual(args) => return visual::run(args),
+        Command::Critique(args) => return critique::run(args),
         Command::Journey(args) => return journey::run(args),
         Command::Consistency(args) => {
             consistency::run(args)?;

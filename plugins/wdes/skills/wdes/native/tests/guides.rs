@@ -5,9 +5,23 @@ use std::process::Command;
 
 use serde_json::Value;
 
-const COMMANDS: [&str; 15] = [
-    "typeset", "layout", "colorize", "clarify", "adapt", "animate", "harden", "optimize", "polish",
-    "simplify", "bolder", "quieter", "onboard", "extract", "delight",
+const COMMANDS: [&str; 16] = [
+    "typeset",
+    "layout",
+    "colorize",
+    "clarify",
+    "adapt",
+    "animate",
+    "harden",
+    "optimize",
+    "polish",
+    "simplify",
+    "bolder",
+    "quieter",
+    "onboard",
+    "extract",
+    "delight",
+    "reference",
 ];
 
 fn cli(args: &[&str], expected: i32) -> String {

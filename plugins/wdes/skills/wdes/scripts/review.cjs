@@ -23,6 +23,32 @@ function allowed(candidate, origin) {
     !url.username && !url.password && url.origin === origin.origin && url.protocol === origin.protocol;
 }
 
+function readStyles(node, includeSurface = false) {
+  if (!node.isConnected || !node.checkVisibility({opacityProperty:true,visibilityProperty:true})) return null;
+  const rect = node.getBoundingClientRect();
+  if (!rect.width || !rect.height) return null;
+  const style = getComputedStyle(node);
+  const keys = [
+    'font-family','font-size','font-weight','line-height','letter-spacing','color','background-color',
+    'padding','margin-block','gap','border-radius','border-width','border-color',
+    'outline-style','outline-width','outline-color',
+  ];
+  if (includeSurface) keys.push('box-shadow','transform');
+  const values = Object.fromEntries(keys.map(key=>[key,style.getPropertyValue(key)]));
+  if (includeSurface) {
+    for (const pseudo of ['::before','::after']) {
+      const layer = getComputedStyle(node,pseudo);
+      if (layer.content === 'none' || layer.content === 'normal' || layer.display === 'none') continue;
+      for (const prop of ['opacity','background-color','box-shadow','transform','visibility'])
+        values[pseudo+' '+prop] = layer.getPropertyValue(prop);
+    }
+  }
+  // Inactive border and outline colors often just repeat the text color.
+  if (style.outlineStyle === 'none') values['outline-color'] = 'none';
+  if (style.borderWidth === '0px') values['border-color'] = 'none';
+  return values;
+}
+
 async function withPage(browser, url, viewport, inspect) {
   const origin = new URL(url);
   const context = await browser.newContext({

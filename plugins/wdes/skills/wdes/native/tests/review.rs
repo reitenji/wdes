@@ -321,3 +321,261 @@ fn consistency_samples_real_states_and_counts_pages_once_per_value() {
         assert!(outlier["selector"].as_str().unwrap().contains("button"));
     }
 }
+
+fn critique(root: &Path, intent: &str, lead: &str, support: &str) -> Command {
+    let mut cmd = review(root, "critique");
+    cmd.args(["--intent", intent, "--lead", lead, "--support", support]);
+    cmd
+}
+
+#[test]
+fn critique_rejects_unusable_selectors_before_launch() {
+    let dir = project();
+    reject(&mut critique(dir.path(), "scan", " ", "p"), "selector");
+    reject(&mut critique(dir.path(), "scan", "p", "p"), "distinct");
+    reject(
+        critique(dir.path(), "scan", "h1", "p").args(["--peer", " "]),
+        "selector",
+    );
+    reject(
+        critique(dir.path(), "scan", "h1", "p").args(["--baseline", "a.html"]),
+        "distinct",
+    );
+    reject(
+        &mut critique(dir.path(), "other", "h1", "p"),
+        "invalid value",
+    );
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
+fn critique_separates_responsive_measurements_from_task_specific_trials() {
+    let dir = project();
+    let root = dir.path();
+    let page = format!(
+        r#"<!doctype html><style>
+      body {{margin:0;font:16px/24px sans-serif;color:navy}}
+      header {{display:flex;flex-direction:column;gap:12px}}
+      h1,p {{font:inherit;margin:0}}
+      @media(min-width:700px) {{header {{flex-direction:row}} h1 {{font-weight:700}}}}
+      i {{display:block;background:navy;color:white;height:30px;margin-bottom:8px}}
+    </style><header><h1>Lead</h1><p>Detail</p></header>
+    <i>{PRIVATE}</i><i>Two</i><i style="display:none">Hidden</i><i>Three</i>"#
+    );
+    fs::write(root.join("a.html"), &page).unwrap();
+    let run = |intent| {
+        let mut cmd = critique(root, intent, "h1", "p");
+        let data = report(cmd.args(["--repeat", "i"]), root, 0);
+        assert!(data.get("passed").is_none() && data.get("score").is_none());
+        fs::remove_file(root.join("report.html")).unwrap();
+        data
+    };
+    let scan = run("scan");
+    let narrow = &scan["runs"][0];
+    let wide = &scan["runs"][1];
+    let metrics = &narrow["measurements"];
+    assert_eq!(metrics["lead"]["size"], "16px");
+    assert_eq!(metrics["pair"]["gapY"], 12);
+    assert_eq!(wide["measurements"]["pair"]["gapX"], 12);
+    assert_eq!(metrics["repeat"]["matched"], 4);
+    assert_eq!(metrics["repeat"]["sampled"], 3);
+    assert_eq!(metrics["repeat"]["leadColorFills"], 3);
+    assert_eq!(metrics["repeat"]["verticalGaps"], json!([8, 8]));
+    let has = |row: &Value, lens| {
+        row["trials"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|t| t["lens"] == lens)
+    };
+    assert!(has(narrow, "typography") && !has(wide, "typography"));
+    assert!(has(narrow, "color") && has(narrow, "repetition"));
+    for intent in ["read", "choose"] {
+        let other = run(intent);
+        assert_eq!(*metrics, other["runs"][0]["measurements"]);
+        assert_ne!(narrow["trials"], other["runs"][0]["trials"]);
+    }
+    assert_eq!(fs::read_to_string(root.join("a.html")).unwrap(), page);
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
+fn critique_withholds_trials_for_unresolved_pairs() {
+    let dir = project();
+    let root = dir.path();
+    fs::write(
+        root.join("a.html"),
+        r#"<!doctype html><style>
+      @media(max-width:500px){h1{display:none}}
+    </style><h1>Heading</h1><p>A</p><p>B</p>"#,
+    )
+    .unwrap();
+    let data = report(&mut critique(root, "read", "h1", "p"), root, 0);
+    assert_eq!(data["runs"][0]["measurements"]["lead"]["state"], "hidden");
+    for run in data["runs"].as_array().unwrap() {
+        assert_eq!(run["measurements"]["support"]["matches"], 2);
+        assert!(run["measurements"].get("pair").is_none());
+        assert_eq!(run["trials"], json!([]));
+    }
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
+fn critique_preserves_a_shared_edge_and_limits_repeated_samples() {
+    let dir = project();
+    let root = dir.path();
+    let page = format!(
+        r#"<!doctype html><style>
+        body {{margin:0}} header {{font:24px/32px serif}} main {{font:16px/24px serif}}
+        div {{height:20px;width:70px}}
+        @media(min-width:700px) {{div:nth-child(odd) {{margin-left:20px}}}}
+        </style><header>Section</header><main>Detail</main>{}"#,
+        "<div></div>".repeat(121)
+    );
+    fs::write(root.join("a.html"), page).unwrap();
+    let data = report(
+        critique(root, "scan", "header", "main").args(["--repeat", "div"]),
+        root,
+        0,
+    );
+    let narrow = &data["runs"][0];
+    let wide = &data["runs"][1];
+    let repeat = &narrow["measurements"]["repeat"];
+    assert_eq!(repeat["truncated"], true);
+    assert_eq!(repeat["sampled"], 120);
+    assert_eq!(repeat["inside"], 39);
+    assert_eq!(repeat["sharedEdge"], true);
+    assert_eq!(wide["measurements"]["repeat"]["sharedEdge"], false);
+    assert_ne!(narrow["trials"], wide["trials"]);
+    for t in narrow["trials"].as_array().unwrap() {
+        assert_ne!(t["lens"], "color");
+        assert_ne!(t["lens"], "spacing");
+    }
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
+fn critique_compares_the_local_pattern_and_hover_at_shared_edges() {
+    let dir = project();
+    let root = dir.path();
+    let page = format!(
+        r#"<!doctype html><style>
+      nav {{display:flex}}
+      button {{font:14px sans-serif;background:white;border:0;padding:10px}}
+      button + button {{border-left:1px solid gray}}
+      button:hover {{color:navy}}
+      #trial {{font-size:24px}}
+      #trial:hover {{background:lightblue}}
+      @media(max-width:500px) {{button + button {{border:0}}}}
+    </style><nav><button>First</button><button id="trial">{PRIVATE}</button></nav><p>Details</p>"#
+    );
+    fs::write(root.join("a.html"), &page).unwrap();
+    fs::write(
+        root.join("b.html"),
+        page.replace("id=\"trial\"", "id=\"existing\""),
+    )
+    .unwrap();
+    let data = report(
+        critique(root, "choose", "#trial", "p").args([
+            "--baseline",
+            "b.html",
+            "--peer",
+            "#existing",
+        ]),
+        root,
+        0,
+    );
+    let wide = &data["runs"][1];
+    let comparison = &wide["measurements"]["comparison"];
+    assert_eq!(comparison["rest"]["font-size"]["peer"], "14px");
+    assert_eq!(comparison["rest"]["font-size"]["lead"], "24px");
+    assert_eq!(comparison["lead"]["edges"], json!(["left"]));
+    assert_eq!(
+        comparison["lead"]["hover"]["background-color"],
+        "rgb(173, 216, 230)"
+    );
+    assert!(comparison["peer"]["hover"]
+        .get("background-color")
+        .is_none());
+    let has = |run: &Value, lens: &str| {
+        run["trials"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|t| t["lens"] == lens)
+    };
+    assert!(has(wide, "product pattern") && has(wide, "shared edge"));
+    assert!(!has(&data["runs"][0], "shared edge"));
+    let html = fs::read_to_string(root.join("report.html")).unwrap();
+    assert!(html.contains("24px") && html.contains("14px") && html.contains("Shared edge"));
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
+fn critique_keeps_equivalent_states_and_declines_unreliable_peers() {
+    let dir = project();
+    let root = dir.path();
+    fs::write(
+        root.join("a.html"),
+        r#"<!doctype html><style>
+      div {display:flex} button {border:1px solid gray} button:hover {background:blue}
+    </style><div><button id=a>A</button><button id=b>B</button><button aria-pressed=true>C</button>
+    <button hidden>Hidden</button></div><p>Next</p>"#,
+    )
+    .unwrap();
+    for (peer, state) in [
+        ("#b", "compared"),
+        ("button", "unresolved"),
+        ("#a", "unresolved"),
+        ("[hidden]", "unresolved"),
+        ("[aria-pressed]", "different state"),
+    ] {
+        let data = report(
+            critique(root, "choose", "#a", "p").args(["--peer", peer, "--viewports", "720x600"]),
+            root,
+            0,
+        );
+        let run = &data["runs"][0];
+        assert_eq!(run["measurements"]["comparison"]["state"], state);
+        assert!(run["trials"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|t| !matches!(t["lens"].as_str(), Some("product pattern" | "shared edge"))));
+        fs::remove_file(root.join("report.html")).unwrap();
+    }
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
+fn critique_checks_generated_lines_and_hover_layers_without_copying_content() {
+    let dir = project();
+    let root = dir.path();
+    let page = format!(
+        r#"<!doctype html><style>
+      nav {{display:flex;gap:10px}}
+      button {{position:relative;border:none}}
+      #item::before {{content:"";position:absolute;left:-5px;top:3px;bottom:3px;border-left:1px solid gray}}
+      #item::after {{content:"{PRIVATE}";position:absolute;inset:0;background:navy;opacity:0}}
+      #item:hover::after {{opacity:.5}}
+    </style><nav><button id=peer>First</button><button id=item>Second</button></nav><p>Next</p>"#
+    );
+    fs::write(root.join("a.html"), page).unwrap();
+    let data = report(
+        critique(root, "choose", "#item", "p").args(["--peer", "#peer", "--viewports", "720x600"]),
+        root,
+        0,
+    );
+    let run = &data["runs"][0];
+    let sample = &run["measurements"]["comparison"]["lead"];
+    assert_eq!(sample["hover"]["::after opacity"], "0.5");
+    assert_eq!(sample["lines"], json!(["::before"]));
+    assert!(!fs::read_to_string(root.join("report.html"))
+        .unwrap()
+        .contains("undefined"));
+    assert!(run["trials"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|t| t["lens"] == "shared edge"));
+}

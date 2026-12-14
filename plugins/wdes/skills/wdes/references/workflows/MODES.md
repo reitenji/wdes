@@ -24,11 +24,11 @@ Start from the repo's source of truth, not from a generic UI kit. Establish base
 
 ## critique — visual and experience review
 
-Inspect rendered UI if possible. Follow `CRITIQUE.md`; distinguish observed findings from static-code hypotheses. Describe the user journey, strengths to preserve, visual rhythm and task clarity, then prioritize specific improvements. Ground critique in actual rules and project intent rather than subjective style preference. No edits unless asked.
+Inspect rendered UI if possible. Follow [Visual critique](CRITIQUE.md) and distinguish observed findings from static-code hypotheses. Describe the user journey, strengths to preserve, visual rhythm and task clarity, then prioritize specific improvements. Ground critique in actual rules and project intent rather than subjective style preference. No edits unless asked.
 
 ## audit — evidence-based review
 
-Read relevant rules and `../standard/QUALITY_GATES.md`. Define scope, baseline and environment. Inspect code, actual rendered states and existing safe checks where possible. Each finding includes rule ID, severity, origin, status, exact evidence, affected task/user, recommended smallest appropriate fix and a verification method. Separate confirmed issues from suspected issues. Use actual commands/results, report not-run checks, and distinguish new violations from legacy defects. For large surfaces, group repeated instances but preserve representative evidence. See `AUDIT.md` for the extended prompt. No edits by default.
+Read relevant rules and `../standard/QUALITY_GATES.md`. Define scope, baseline and environment. Inspect code, actual rendered states and existing safe checks where possible. Each finding includes rule ID, severity, origin, status, exact evidence, affected task/user, recommended smallest appropriate fix and a verification method. Separate confirmed issues from suspected issues. Use actual commands/results, report not-run checks, and distinguish new violations from legacy defects. When aesthetics are in scope, add a separate [visual critique](CRITIQUE.md) after the findings. Keep design trials out of gate status and severity. For large surfaces, group repeated instances but preserve representative evidence. See `AUDIT.md` for the extended prompt. No edits by default.
 
 ## fix — focused remediation
 
