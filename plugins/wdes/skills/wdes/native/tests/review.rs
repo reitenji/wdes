@@ -579,3 +579,39 @@ fn critique_checks_generated_lines_and_hover_layers_without_copying_content() {
         .iter()
         .any(|t| t["lens"] == "shared edge"));
 }
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
+fn critique_samples_element_opacity_and_independent_hover_transforms() {
+    let dir = project();
+    let root = dir.path();
+    fs::write(
+        root.join("a.html"),
+        r#"<!doctype html><style>
+      button { margin:12px; padding:20px; background:white }
+      #trial:hover { opacity:.55; translate:0 -2px; scale:1.1; rotate:1deg }
+      #trial:hover::after { content:""; translate:0 3px }
+    </style><button id="trial">Try</button><button id="peer">Other</button><p>Next</p>"#,
+    )
+    .unwrap();
+    let data = report(
+        critique(root, "choose", "#trial", "p").args(["--peer", "#peer"]),
+        root,
+        0,
+    );
+    for run in data["runs"].as_array().unwrap() {
+        let comparison = &run["measurements"]["comparison"];
+        let hover = &comparison["lead"]["hover"];
+        assert_eq!(hover["opacity"], "0.55");
+        assert_eq!(hover["translate"], "0px -2px");
+        assert_eq!(hover["scale"], "1.1");
+        assert_eq!(hover["rotate"], "1deg");
+        assert_eq!(hover["::after translate"], "0px 3px");
+        assert_eq!(comparison["peer"]["hover"], json!({}));
+        assert!(run["trials"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|trial| trial["lens"] == "hover"));
+    }
+}
