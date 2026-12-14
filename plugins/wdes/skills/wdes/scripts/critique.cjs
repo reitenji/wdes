@@ -112,13 +112,13 @@ async function sampleControl(page, selector, distinctFrom) {
   }, {selector,distinctFrom});
   const el = handle.asElement();
   if (!el) return null;
-  const rest = await el.evaluate(readStyles,true);
+  const rest = await el.evaluate(readStyles,'rest');
   if (!rest) return null;
   const sample = {...await el.evaluate(controlContext),rest,hover:null};
   if (sample.state === 'disabled') return sample;
   try {
     await el.hover({timeout:750});
-    const hover = await el.evaluate(readStyles,true);
+    const hover = await el.evaluate(readStyles,'hover');
     if (hover && await el.evaluate(node=>node.matches(':hover'))) {
       sample.hover = Object.fromEntries(changedKeys(rest,hover).map(k=>[k,hover[k] ?? 'absent']));
     }
@@ -168,7 +168,7 @@ function designTrials({lead, support, pair, repeat, comparison}, intent) {
       'Try the existing variant first. Compare ' + key + ' (' + rest[key].lead + ' → ' + rest[key].peer + ') in the whole view.',
       'Keep a deliberate exception if it improves the task without competing with the primary action or hiding a state.');
     const extraSurface = target.hover && peer.hover && Object.keys(target.hover).some(k=>
-      /(?:^| )(background-color|box-shadow|border-radius|border-width|transform|opacity|visibility)$/.test(k) && !(k in peer.hover));
+      /(?:^| )(background-color|box-shadow|border-radius|border-width|transform|translate|scale|rotate|opacity|visibility)$/.test(k) && !(k in peer.hover));
     if (extraSurface) {
       const boundary = target.edges.length || target.lines.length;
       trial(boundary ? 'shared edge' : 'hover',

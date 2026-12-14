@@ -173,7 +173,7 @@ ${motion(profile.motion,profile.duration)}`;
 }
 
 // Runs inside each isolated Chromium page. Return counts, never form values.
-function metrics({action, probe, ink}) {
+function metrics({action, probe, ink, detailIds}) {
   function visible(el) {
     return el?.getClientRects().length && el.checkVisibility({opacityProperty:true,visibilityProperty:true});
   }
@@ -233,7 +233,8 @@ function metrics({action, probe, ink}) {
     const state=/(?:^|[-_\s])(active|current|selected|disabled|invalid|error|alert|warning|danger|success|status|badge|state|pending|failed|valid|checked|highlight|info|live)(?:$|[-_\s])/i;
     for(let a=n;a;a=a.parentElement){
       const t=getComputedStyle(a);
-      if(a.onclick||state.test(a.className+' '+a.id)||a.getAttributeNames().some(k=>/^aria-|^data-(state|status|active|selected|disabled|error|wdes-)/.test(k))||
+      if(a.onclick||state.test(a.className+' '+a.id)||a.getAttributeNames().some(k=>
+        k!=='data-wdes-theme'&&/^aria-|^data-(state|status|active|selected|disabled|error|wdes-)/.test(k))||
         t.opacity!=='1'||t.filter!=='none'||t.backdropFilter!=='none'||t.mixBlendMode!=='normal'||
         t.clipPath!=='none'||t.maskImage!=='none'||t.backgroundImage!=='none'||t.backgroundClip==='text'||
         t.boxShadow!=='none'||t.animationName!=='none'||t.transitionDuration!=='0s'||t.position==='fixed'||
@@ -346,10 +347,14 @@ function metrics({action, probe, ink}) {
         (n.previousElementSibling===cta||n.nextElementSibling===cta))details.add(n);
     }
   }
-  let detailVisible=0,detailClipped=0,detailBelow=0;
+  let detailClipped=0,detailBelow=0;
+  const visibleDetailIds=[];
   for(const n of details){
     const info=inspect(n);
-    if(info.percent===100&&!info.clipped)detailVisible++;
+    if(info.percent===100&&!info.clipped){
+      if(!detailIds.ids.has(n))detailIds.ids.set(n,detailIds.next++);
+      visibleDetailIds.push(detailIds.ids.get(n));
+    }
     detailClipped+=info.clipped;
     detailBelow=Math.max(detailBelow,Math.round(n.getBoundingClientRect().bottom-innerHeight));
   }
@@ -360,14 +365,14 @@ function metrics({action, probe, ink}) {
     actionClipped:state?.clipped||0,actionOccluded:state?.blocked||0,
     actionTooSmall:box&&(box.width<44||box.height<44)?1:0,
     actionWidth:box?Math.floor(box.width):null,actionHeight:box?Math.floor(box.height):null,
-    detailCount:details.size,detailVisible,detailClipped,detailBelow,
+    detailCount:details.size,detailVisible:visibleDetailIds.length,visibleDetailIds,detailClipped,detailBelow,
     actionBelow:box?Math.max(0,Math.round(box.bottom-innerHeight)):0,
     short:controls.filter(n=>!n.matches('[type=radio],[type=checkbox]')&&n.getBoundingClientRect().height<44).length,
     heading:visible(heading)?font(heading):null,visibleText:letters.length,samples};
 }
 
-async function measure(page,action,ink) {
-  const result=await page.evaluate(metrics,{action,ink});
+async function measure(page,action,ink,detailIds) {
+  const result=await page.evaluate(metrics,{action,ink,detailIds});
   const stress=await page.evaluate(()=>{
     const sheet=new CSSStyleSheet(),old=document.adoptedStyleSheets.slice();
     try {
@@ -476,11 +481,26 @@ function challenge(checks,baseline) {
     for(const key of hard)if(s[key]>prev[key])rejected.push(s.width+'px '+key);
     if(s.visibleText<prev.visibleText || (prev.heading && !s.heading) || s.media<prev.media)rejected.push(s.width+'px lost content');
     if(s.actionVisible!==null&&s.actionVisible<prev.actionVisible)rejected.push(s.width+'px action moved');
-    if(s.detailCount<prev.detailCount||s.detailVisible<prev.detailVisible)rejected.push(s.width+'px lost decision detail');
+    const visible=new Set(s.visibleDetailIds);
+    if(s.detailCount<prev.detailCount||prev.visibleDetailIds.some(id=>!visible.has(id)))
+      rejected.push(s.width+'px lost decision detail');
     penalty+=hard.reduce((t,k)=>t+s[k],0)*10+s.tails*3+(100-(s.actionVisible??100))*.16+
       Math.min(600,s.actionBelow)/60+Math.min(8,s.detailCount-s.detailVisible)*2+Math.min(600,s.detailBelow)/120;
   }
   return {rejected,penalty:Math.round(penalty*10)/10};
+}
+
+// The app may switch palettes independently of the OS. Stop the light
+// correction at an alternate theme boundary, including nested components.
+function contrastCSS(repairs) {
+  const alternate=[
+    '.dark','.dark-mode','.theme-dark','.dark-theme','[data-dark="true" i]',
+    ...['wdes-theme','theme','bs-theme','color-scheme','color-mode'].map(key=>
+      '[data-'+key+']:not([data-'+key+'="light" i])'),
+  ].join(',');
+  return '\n@media (prefers-color-scheme: light) {\n'+
+    '@scope (:root:not('+alternate+')) to ('+alternate+') {\n'+
+    repairs.map(r=>r.path+' { color:'+r.color+' }').join('\n')+'\n}\n}';
 }
 
 function report(dir,results) {
@@ -524,6 +544,7 @@ async function main(config) {
   const browser=await chromium.launch({executablePath:process.env.WDES_CHROMIUM||undefined});
   const sizes=[[390,844],[1280,800],[320,700],[768,1024]];
   const pages=[];
+  const detailIds=new Map();
   try {
     for(const [width,height] of sizes){
       const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'});
@@ -532,9 +553,17 @@ async function main(config) {
       await page.goto(config.url);
       if(page.url()!==config.url)throw Error('Unexpected page navigation');
       await page.evaluate(()=>document.fonts.ready);
+      // Seed from DOM order for the independent saved-page check. Within a
+      // preview keep identity across reflows, reordering and node replacement.
+      detailIds.set(page,await page.evaluateHandle(()=>{
+        const ids=new WeakMap(),nodes=document.querySelectorAll('body *');
+        nodes.forEach((node,i)=>ids.set(node,i));
+        return {ids,next:nodes.length};
+      }));
       pages.push(page);
     }
-    const read=async (page,ink)=>({width:page.viewportSize().width,...await measure(page,config.action,ink)});
+    const read=async (page,ink)=>({width:page.viewportSize().width,
+      ...await measure(page,config.action,ink,detailIds.get(page))});
     if(config.mode==='verify'){
       const verified=await Promise.all(pages.map(page=>read(page)));
       if(challenge(verified,config.expected).rejected.length ||
@@ -580,11 +609,10 @@ async function main(config) {
             candidate.rejected.push(s.width+'px contrast repair unconfirmed');
         }
       }else{
-        plans.set(id,observed[0].filter(r=>observed.every(view=>view.some(t=>
+        plans.set(candidate,observed[0].filter(r=>observed.every(view=>view.some(t=>
           t.path===r.path&&t.key===r.key&&t.bg===r.bg&&t.original===r.original&&t.color===r.color))));
       }
-      attempts.push(candidate);styles.set(id,css);
-      if(css)fs.writeFileSync(path.join(config.out,id+'.css'),css,{flag:'wx'});
+      attempts.push(candidate);styles.set(candidate,css);
       return candidate;
     }
     const before=await attempt('original','');
@@ -599,7 +627,14 @@ async function main(config) {
     })[0];
     const chosen=directions[reading];
     const hybrid=style(chosen,'complete',probe,config.votes);
-    const next=await attempt('combined',hybrid);
+    // A locked family or a winning third direction can reproduce the
+    // complete treatment exactly. Keep one set of measurements and images.
+    const same=attempts.find(r=>styles.get(r)===hybrid);
+    const next=same||await attempt('combined',hybrid);
+    if(same){
+      same.alias=same.id;
+      same.id='combined';
+    }
     if(next.rejected.length){
       const smaller={...chosen,scale:Math.min(1,chosen.scale)};
       await attempt('adjusted',style(smaller,'complete',probe,config.votes)+
@@ -631,21 +666,21 @@ async function main(config) {
     // First isolate the color change. Also preserve a winning layout if
     // exactly the same text and colors can be repaired on that treatment.
     for(const base of new Set([before,best])){
-      const repairs=plans.get(base.id).filter(r=>plans.get(before.id).some(t=>
+      const repairs=plans.get(base).filter(r=>plans.get(before).some(t=>
         t.path===r.path&&t.key===r.key&&t.bg===r.bg&&t.original===r.original));
       if(!repairs.length)continue;
-      // The measured colors belong to the light color scheme. A different
-      // theme can invert the surface under precisely the same element.
-      const css=styles.get(base.id)+'\n@media (prefers-color-scheme: light) {\n'+
-        repairs.map(r=>r.path+' { color:'+r.color+' }').join('\n')+'\n}';
+      const css=styles.get(base)+contrastCSS(repairs);
       if(css.length<60000)await attempt(base===before?'contrast':'contrast-'+base.id,css,base,repairs);
     }
     const finalists=attempts.slice(1).filter(eligible);
-    const selected=config.choose?finalists.find(r=>r.id===config.choose):
+    for(const [candidate,css] of styles){
+      if(css)fs.writeFileSync(path.join(config.out,candidate.id+'.css'),css,{flag:'wx'});
+    }
+    const selected=config.choose?finalists.find(r=>r.id===config.choose||r.alias===config.choose):
       finalists.sort(rank)[0]||before;
     if(!selected)throw Error('Unknown candidate or a measured regression. Choose a finalist.');
     const result={eligible:selected!==before,selected,attempts,directions,finalists:finalists.map(f=>f.id)};
-    if(result.eligible)fs.writeFileSync(path.join(config.out,'chosen.css'),styles.get(selected.id),{flag:'wx'});
+    if(result.eligible)fs.writeFileSync(path.join(config.out,'chosen.css'),styles.get(selected),{flag:'wx'});
     report(config.out,result);
     send(result);
   } finally { await browser.close(); }

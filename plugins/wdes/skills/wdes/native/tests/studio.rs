@@ -257,6 +257,12 @@ fn refine_uses_the_exported_style_with_default_brief_options() {
             "proof",
         ],
     );
+    let attempts = report["attempts"].as_array().unwrap();
+    assert_eq!(attempts[3]["id"], "combined");
+    assert_eq!(attempts[3]["alias"], "technical-complete");
+    let blind = fs::read_to_string(dir.join("proof/blind.html")).unwrap();
+    assert_eq!(blind.matches("<figure>").count(), attempts.len());
+    assert!(!blind.contains("technical-complete"));
     let lead = &report["directions"][0];
     assert_eq!(lead["name"], "technical");
     assert_eq!(lead["accent"], "#126543");

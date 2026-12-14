@@ -23,8 +23,9 @@ function allowed(candidate, origin) {
     !url.username && !url.password && url.origin === origin.origin && url.protocol === origin.protocol;
 }
 
-function readStyles(node, includeSurface = false) {
-  if (!node.isConnected || !node.checkVisibility({opacityProperty:true,visibilityProperty:true})) return null;
+function readStyles(node, surfaceState) {
+  // A visible control can fade all the way out while still matching :hover.
+  if (!node.isConnected || !node.checkVisibility({opacityProperty:surfaceState!=='hover',visibilityProperty:true})) return null;
   const rect = node.getBoundingClientRect();
   if (!rect.width || !rect.height) return null;
   const style = getComputedStyle(node);
@@ -33,13 +34,14 @@ function readStyles(node, includeSurface = false) {
     'padding','margin-block','gap','border-radius','border-width','border-color',
     'outline-style','outline-width','outline-color',
   ];
-  if (includeSurface) keys.push('box-shadow','transform');
+  const effects = ['opacity','box-shadow','transform','translate','scale','rotate'];
+  if (surfaceState) keys.push(...effects);
   const values = Object.fromEntries(keys.map(key=>[key,style.getPropertyValue(key)]));
-  if (includeSurface) {
+  if (surfaceState) {
     for (const pseudo of ['::before','::after']) {
       const layer = getComputedStyle(node,pseudo);
       if (layer.content === 'none' || layer.content === 'normal' || layer.display === 'none') continue;
-      for (const prop of ['opacity','background-color','box-shadow','transform','visibility'])
+      for (const prop of ['background-color','visibility',...effects])
         values[pseudo+' '+prop] = layer.getPropertyValue(prop);
     }
   }
