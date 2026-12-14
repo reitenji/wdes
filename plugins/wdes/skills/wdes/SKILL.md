@@ -1,23 +1,32 @@
 ---
 name: wdes
 description: >-
-  Web Design Engineering Standard for web UI and UX. Use for design, redesign, critique, audit, fixes, verification, command help, live browser previews and side-by-side comparisons. Handles WDES init, plan, build, critique, audit, fix, verify, rule, live, generate and compare. Focus on typography (typeset), layout, colorize, clarify, adapt, animate, harden, optimize, polish, simplify, bolder, quieter, onboard, extract or delight. Route natural language requests in the user's language.
+  Design, build, redesign and test web UI and UX. Use WDES for landing pages, dashboards, stores, forms, product flows, responsive typography, design systems, accessibility and browser-based feedback. Turn a product brief into design tokens, make a generic interface distinctive, adapt a visual reference to an existing product, critique a page or verify a change on real screens. Supports live previews, reversible HTML edits and blind comparisons. Respond in the user's language.
 ---
 
 # WDES — Web Design Engineering Standard
 
-Plugin 4.1.0 uses core standard 1.0.0. Paths below are relative to this skill directory. Use the packaged references even when the target repository has no WDES files. Do not copy the entire rule catalog into a product repo by default.
+Plugin 4.3.0 uses core standard 1.0.0. Paths below are relative to this skill directory. Use the packaged references even when the target repository has no WDES files. Do not copy the entire rule catalog into a product repo by default.
 
 ## Choose a command
 
+Start from the visitor's task. For a new product, a design system or a page that feels generic, use [Studio](references/workflows/STUDIO.md) to choose a product-specific direction and define a concrete interaction to check. For a narrow fix, use the matching focus below. Read only relevant references. Use the guidance directly if the native CLI is unavailable. Do not claim tool-based verification without running it.
+
 For bare `$wdes` or `$wdes help`, group the menu by task in the user's language. Lead with one or two relevant next steps based on known context. Include `$wdes live demo` for an interactive introduction. Wait for a task before running tools or editing. For a clear request, start directly with its target, mode and focus.
 
-For a new UI, a redesign or a visual improvement, read [Design judgment](references/workflows/CRAFT.md) before editing. For visual polish, page-level typography, identity or composition, run [Art direction](references/workflows/DIRECTION.md) through its final visual check. Start with the reading test. Render competing compositions, compare their actual line endings and grouping, and implement the stronger solution autonomously when edits are authorized. Keep targeted fixes small. In review or preview mode describe the recommendation without editing the project.
+For any visual change to an existing product, including “try it”, “the hover feels wrong” or “genel tasarıma uymuyor”, [check product fit](references/workflows/CRITIQUE.md#check-product-fit) **before proposing a treatment and again before presenting it**. Locate the user's actual baseline, inspect a same-role product example and try its existing variant first. Review the change with its neighbors in the full view. Revise or drop an unsupported exception yourself within scope.
+
+When adapting a supplied example or seeking design inspiration, use [reference](references/commands/reference.md) alongside the requested mode. For existing work, locate the actual screen or agreed preview first. Choose a compatible reference for the unresolved detail and keep the rest of the design intact. A reference alone does not authorize edits.
+
+For a visual review, including “looks cluttered”, “feels flat” or “görsel olarak değerlendir”, use [Visual critique](references/workflows/CRITIQUE.md). Read the rendered composition before inspecting metrics. Separate the observed relationship, your interpretation and a reversible design trial. Use this pass alongside an audit when visual judgment is in scope. Keep the original measurements, flow outcomes and gate decisions separate.
+
+For a new UI, a redesign or a visual improvement, read [Design judgment](references/workflows/CRAFT.md) before editing. For page-level polish, typography, identity or composition, run [Art direction](references/workflows/DIRECTION.md) through its final visual check. Start with the reading test. Render competing compositions, compare their actual line endings and grouping, and implement the stronger solution autonomously when edits are authorized. Keep targeted fixes small. In review or preview mode describe the recommendation without editing the project.
 
 Read only the linked guides that match the user's intent. A command can stand alone, qualify a mode, or be inferred from a plain-language request. For example, “make the article easier to read” routes to `typeset`, while “make the error message easier to understand” routes to `clarify`. Keep the user's requested scope and language.
 
 | Focus | Use for |
 |---|---|
+| [`reference`](references/commands/reference.md) | Adapt a screenshot, video, design system or component to local roles |
 | [`typeset`](references/commands/typeset.md) | Typography, reading order and line wrapping |
 | [`layout`](references/commands/layout.md) | Spacing, alignment and visual hierarchy |
 | [`colorize`](references/commands/colorize.md) | Palette roles, contrast and states |
@@ -50,8 +59,9 @@ Examples include `$wdes typeset ArticleHeader`, `$wdes critique layout checkout`
 |---|---|
 | `init` | Read the project and propose a profile; persist it only if asked. |
 | `plan` | Define task hierarchy, design direction, reusable patterns and a scoped implementation plan. |
+| `studio` | [Build a design system](references/workflows/STUDIO.md) from a brief. Compare directions, test the preview and export CSS, JSON or design notes. |
 | `build` | Implement authorized UI with existing conventions and quality gates. |
-| `critique` | Evaluate rendered visual/interaction design, including generic or repetitive AI-generated patterns; no edits by default. |
+| `critique` | [Review hierarchy, type, density, color, repetition and composition](references/workflows/CRITIQUE.md) against the actual task. Read-only by default. |
 | `live` | [Inspect a local page](references/workflows/LIVE.md), compare temporary styles, or explicitly review and apply a local HTML edit. |
 | `refine` | [Try and combine designs](references/workflows/REFINE.md), compare screenshots blind, verify and optionally apply or undo. |
 | `identity` | [Rank directions](references/workflows/REFINE.md) using the audience, sector and project preferences. |
@@ -88,7 +98,6 @@ For initial-viewport measurements, site-level workflow coverage and locale-speci
 - Profile template: `references/standard/PROJECT_PROFILE.md`.
 - Evidence and severity: `references/standard/QUALITY_GATES.md`.
 - Source interpretation: `references/standard/SOURCES.md`.
-- Specific visual review techniques: `references/workflows/CRITIQUE.md`.
 - To investigate hard-to-hit controls, confusing choices, compatibility risks or a suspected performance bottleneck, choose a relevant example from [Review principles and verification examples](references/workflows/REVIEW_PRINCIPLES.md).
 
 ## Output discipline

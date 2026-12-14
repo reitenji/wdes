@@ -43,6 +43,9 @@ pub struct Motion {
 pub struct Args {
     #[command(flatten)]
     brief: Brief,
+    /// Studio system.json. Rebuild approved style values from its recipe.
+    #[arg(long, conflicts_with_all = ["undo", "identity", "accent"])]
+    system: Option<PathBuf>,
     /// UTF-8 HTML file relative to the project.
     #[arg(long)]
     page: String,
@@ -213,6 +216,12 @@ pub fn run(args: Args) -> Result<()> {
         updated(&source, "/* check */")?;
     }
     let mut cfg = settings(&args.brief)?;
+    if let Some(system) = args.system {
+        let style = crate::studio::style(&system)?;
+        cfg["identity"] = style["identity"].clone();
+        cfg["accent"] = style["accent"].clone();
+        cfg["studio"] = style;
+    }
     let out = std::path::absolute(args.out.context("Missing output directory")?)?;
     let url = url::Url::from_file_path(path.canonicalize()?)
         .map_err(|_| anyhow::anyhow!("Invalid file location"))?;

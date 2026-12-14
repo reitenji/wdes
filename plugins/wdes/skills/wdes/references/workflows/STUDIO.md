@@ -1,0 +1,39 @@
+# Studio · from a product task to a working design
+
+Start with one decision the visitor must make. Read the actual copy, available art, audience, state transitions and the existing component system. For a new product with no assets, distinguish sample content from facts. A booking calendar, comparison table and essay deserve different reading sequences.
+
+## Select only the relevant material
+
+1. Choose a product from [the bilingual catalog](../studio/products.json). If the CLI is available, use `wdes-native studio "appointment booking"` for JSON or `wdes-native studio --list` for IDs. `--lang tr` selects Turkish notes. Either language works in the query.
+2. Inspect the suggested profile and the matched terms. Keywords are a local heuristic. A tie or a fallback calls for judgment. Identify the goal of the current screen. A store's payment step may fit `checkout` better than `commerce`. Set `--profile checkout` explicitly in that case. For a focused copy, bug or contrast request, skip system generation.
+3. Without the executable, find the relevant record directly in the catalog. Read its task, composition, signature, typography, risk and verification. Apply those ideas in the host framework and use its existing browser tools. No binary is required to reason about the design.
+4. Read the project's design decisions and token names first. If the user supplied a reference, look at its visual hierarchy, typography, rhythm and interaction feedback. Record the specific relationships worth retaining. Translate them to the product and its content. Respect brand marks, ownership and existing components.
+
+## Compare on real content
+
+Generate the workshop only if the user wants an interactive system or the work needs a reusable artifact. Give every export a new output directory.
+
+```sh
+wdes-native studio "randevu" --lang tr --direction signature --out preview
+wdes-native studio --profile dashboard --density compact --accent "#2855a0" --out dashboard
+```
+
+Open `index.html` locally. The examples are fictitious. Change the product, compare three compositions, try the primary control, switch theme and inspect phone width. The initial CLI export includes `DESIGN.md`, `tokens.css` and `system.json`. A browser export downloads the current selection separately. Both themes are in the CSS. Set `data-wdes-theme="dark"` on the root for dark tokens. Test actual foreground pairs in context, including hover, disabled and focus states.
+
+- **Signature** starts from the product's characteristic detail. Make it do useful work, such as distinguishing a selectable item or anchoring a caption.
+- **Focus** gives priority to the decision and its constraints. Keep the label, amount, unit, condition and consequence together. Try this for dense workflows.
+- **Story** introduces the subject through a meaningful example or illustration. Use it when the visitor needs context before acting. Keep the next useful fact in reach on a phone.
+
+Build alternatives with the actual project content, using available photographs, genuine product views, data or an original illustration as appropriate. Check that the defining detail is still recognizable without the logo. On a text-led surface, let typography and structure carry the identity. Repeating the sample illustration-and-copy layout across unrelated pages defeats the purpose of the exercise.
+
+## Carry the choice into the project
+
+Use semantic aliases to map exported values to existing components. Inspect overrides for the current page. Reuse its native states and preserve the current locale, including long labels and number formats. For a trusted static HTML page, run a reversible trial with a Studio export.
+
+```sh
+wdes-native refine --project . --page index.html --system preview/system.json --out trial
+```
+
+This tries the selected identity, accent, heading family and weight, control radius, grouped spacing and transition duration. An explicit motion setting wins. Layout remains content-dependent. The preview is a reference. The command does not inject sample markup, entire palettes or an entire dark theme. It recomputes the recipe locally and rejects mismatched files. Read the selected CSS and evidence. A partial candidate can win when the full treatment regresses. Follow [Refine](REFINE.md) for applying and undoing authorized edits.
+
+Finish with the [art direction check](DIRECTION.md) and a real task. Test an unavailable option, mistaken input or empty result and a recovery path. Compare keyboard and pointer behavior. Use [blind comparison](COMPARE.md) for subjective judgments. Report a preference as a preference, along with the actual browser checks and any limitations.

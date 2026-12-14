@@ -1,14 +1,34 @@
 # WDES
 
-**Web Design Engineering Standard** · Codex için tasarım ve arayüz denetimi
+**Web Design Engineering Standard** · [English](docs/ENGLISH.md) · [Bağımsız skill paketi](docs/STANDALONE.md)
 
-Bir öğe seç, aynı sayfa üzerinde tasarım seçeneklerini karşılaştır ve seçtiğin değişikliği projenin mevcut bileşenleriyle uygula. WDES, görsel tasarım kararlarını 96 kurallık bir katalog ve tekrarlanabilir tarayıcı testleriyle bir araya getirir.
+Bir ürün fikrini tasarım sistemine dönüştür, mevcut arayüzde seçenekleri dene ve sonucu gerçek tarayıcıda ölç. WDES, Codex için Türkçe ve İngilizce tasarım rehberleri, çevrimdışı bir stüdyo ve Rust ile yazılmış denetim araçları sunar.
 
-[Kurulum](#kurulum) · [Canlı deneme](#canlı-deneme) · [Karşılaştırma](#karşılaştırma) · [15 tasarım komutu](#tasarım-komutları) · [Denetim](#denetim) · [Değişiklikler](CHANGELOG.md)
+[Kurulum](#kurulum) · [Canlı deneme](#canlı-deneme) · [Karşılaştırma](#karşılaştırma) · [16 tasarım komutu](#tasarım-komutları) · [Denetim](#denetim) · [Değişiklikler](CHANGELOG.md)
 
-![WDES Live ile Dizgi dergisinin başlığı için Compact, Editorial ve Display seçeneklerinin karşılaştırılması](docs/wdes-live.png)
+Proje klasöründe [Skills CLI](https://github.com/vercel-labs/skills) ile kurmak için aşağıdaki komutu kullan. Codex eklentisiyle kurulum da [aşağıda](#kurulum).
 
-*WDES 3.4 · Türkçe dergi örneği · Editorial seçeneği ve iki satırın ölçüleri*
+```sh
+npx skills add reitenji/wdes --skill wdes --agent codex
+```
+
+![WDES Studio içinde göl evi rezervasyonunun gün ve saat seçimi, renkleri ve tasarım yönleri](docs/wdes-studio.png)
+
+## İlk tasarımını dene
+
+Codex'te `$wdes studio Bir göl evi için Türkçe rezervasyon ekranı tasarla` yaz. WDES, 16 ürün türü arasından anahtar kelimelere göre bir öneri sunar. Stüdyoda aynı içeriği üç farklı düzende deneyebilir, renkleri ve boşlukları değiştirip sonucu açık ve koyu temada görebilirsin.
+
+Terminalde çalışıyorsan [kurulumdan](#kurulum) sonra şu komutla başla.
+
+```sh
+wdes-native studio "Göl evi rezervasyonu" --lang tr --out ornek
+```
+
+Tarayıcıda `ornek/index.html` dosyasını aç. 9 Haziran'ı seçip dolu günden ilk uygun sefere geç. Eski saatin silindiğini ve yeni bir saat seçilene kadar onayın kapalı kaldığını kontrol et. Bu yerel örnek gerçek rezervasyon yapmaz.
+
+**Dışa aktar** menüsünden CSS değişkenlerini, tasarım notlarını ve `system.json` dosyasını indir. Başlangıç dosyaları da `ornek` klasöründe bulunur. Seçilen tasarımı mevcut bir yerel HTML sayfasında denemek için `wdes-native refine --page index.html --system ornek/system.json --out deneme` çalıştır. Tarayıcıda seçimleri değiştirdiysen indirdiğin JSON yolunu kullan. Kaynak dosyaya yazmak için ayrıca `--apply` gerekir.
+
+[Ürün rehberleri ve kullanım](plugins/wdes/skills/wdes/references/workflows/STUDIO.md) · [Çevrimdışı Studio ve skill paketlerinin yer aldığı başarılı çalıştırmalar](https://github.com/reitenji/wdes/actions/workflows/validate.yml)
 
 ## Tasarım kararlarını WDES'e bırak
 
@@ -55,6 +75,33 @@ Tercihleri görmek için `wdes-native preferences`, silmek için `wdes-native pr
 
 Bu depoda [Visual review](.github/workflows/visual.yml) her PR için iki örnek ekranın taban ve önerilen sürümlerini iki genişlikte karşılaştırır. Değişen piksel sayıları iş özetinde, görseller ve HTML raporları `visual-review` arşivindedir. Kendi projen için sayfa yollarını güncelle.
 
+## Görsel eleştiri
+
+`$wdes critique` ile önce kullanıcının neyi fark etmesi ve hangi iki bilgiyi ilişkilendirmesi gerektiğini belirt. Örneğin “Peronu değişen treni bulmak istiyorum. Saatleri karşılaştırmayı zorlaştırmadan değişikliği nasıl belirginleştiririz?” WDES [görsel eleştiri kılavuzunu](plugins/wdes/skills/wdes/references/workflows/CRITIQUE.md) kullanarak hiyerarşi, tipografi, boşluk ve yoğunluk, renk, tekrar ve kompozisyonu bu göreve göre değerlendirir.
+
+Bu kaynak kopyasından derlenen CLI ile [örnek panoyu](examples/departures.html) depo kökünden inceleyebilirsin. Node.js, Playwright ve Chromium gerekir.
+
+```sh
+wdes-native critique --page examples/departures.html --intent scan \
+  --lead '#change' --support '#time' --repeat '.platform' \
+  --viewports 390x844,1280x800 --out ../kalkislar.html
+```
+
+`--intent` için karşılaştırmada `scan`, okumada `read`, karar verirken `choose` kullan. İlk fark edilmesi gereken öğeyi ve onunla ilişkili ikinci öğeyi tekil CSS seçicileriyle belirt. `--repeat` isteğe bağlıdır. HTML ve JSON çıktılarında ölçümler ile denenebilecek değişiklikler ayrıdır. Örneğin dört peron etiketinin zemininde uyarı metniyle aynı rengin kullanılması ölçülebilir. Bunun uyarıyı geri plana itip itmediğini görmek için olağan etiketlerde nötr zemin dene ve peronları karşılaştırmanın hâlâ kolay olup olmadığına bak. Bu öneri denetim sonucunu etkilemez.
+
+### Mevcut ürünle uyum
+
+Var olan bir ekranı iyileştirirken WDES önce kullanıcının değerlendirdiği sürümü bulur ve aynı işi yapan bir ürün bileşenini inceler. Öneriyi sunmadan önce değişikliği komşularıyla ve tüm ekranla birlikte değerlendirir. Yalnızca tasarım incelemesi istendiğinde kaynak dosyaları değiştirmez.
+
+Yerel bir örnekle karşılaştırmak için aynı sayfada `--peer` kullan. Ayrı bir sayfada `--baseline once.html` ile aynı seçiciyi, gerekirse `--peer` ile o sayfadaki farklı bir seçiciyi belirt. Örneğin aşağıdaki komut, peronu değişen trenin saatini komşu trenin saatiyle karşılaştırır.
+
+```sh
+wdes-native critique --page examples/departures.html --intent scan \
+  --lead '#time' --support '#change' --peer 'li:first-child time' --out ../saatler.html
+```
+
+Örnek seçimini işlev ve durum belirler. Araç seçilen öğelerdeki stil farklarını, fare üzerlerine geldiğinde değişen özellikleri ve olası ayırıcıları raporlar. Yan yana iki denetimde ayırıcı ile birlikte yeni bir dolgu belirirse seçili öğenin yanında geçişi gözle kontrol et. Dar ekranda dokunmayı kolaylaştıran bir boşluk farkı korunabilir. Araç animasyonun ara karelerini veya kullanıcının neye dikkat ettiğini ölçmez. Ayrıntılar için [ürünle uyum kontrolüne](plugins/wdes/skills/wdes/references/workflows/CRITIQUE.md#check-product-fit) bak.
+
 ## Kurulum
 
 Codex CLI ile eklentiyi kur, ardından yeni bir Codex oturumunda `$wdes` yaz. Tasarım rehberlerini doğrudan kullanabilirsin.
@@ -90,6 +137,8 @@ Başka bir klasördeki Playwright kurulumunu kullanmak için `NODE_PATH` değiş
 </details>
 
 ## Canlı deneme
+
+![WDES Live ile Dizgi dergisinin başlığı için üç seçeneğin karşılaştırılması](docs/wdes-live.png)
 
 Codex’te **`$wdes live demo`** yaz veya terminalde `wdes-native live --demo` çalıştır. Dergi sayfası başlık seçili olarak açılır.
 
@@ -162,6 +211,7 @@ wdes-native compare --page once.html --page sonra.html --selector h1 --anchor "#
 
 | Komut | Örnek istek |
 |---|---|
+| [`$wdes reference`](plugins/wdes/skills/wdes/references/commands/reference.md) | Referanstaki başlık ve metin ilişkisini mevcut tipografiyle nasıl kurabiliriz? |
 | [`$wdes typeset`](plugins/wdes/skills/wdes/references/commands/typeset.md) | Makale başlıklarının ağırlığını ve satır aralığını düzenle. |
 | [`$wdes layout`](plugins/wdes/skills/wdes/references/commands/layout.md) | Ayarlar formundaki hizaları ve grup boşluklarını düzelt. |
 | [`$wdes colorize`](plugins/wdes/skills/wdes/references/commands/colorize.md) | Seçili sekmeyi mevcut paletle belirginleştir. |
@@ -177,6 +227,8 @@ wdes-native compare --page once.html --page sonra.html --selector h1 --anchor "#
 | [`$wdes onboard`](plugins/wdes/skills/wdes/references/commands/onboard.md) | Boş çalışma alanından ilk belgeye geçişi tasarla. |
 | [`$wdes extract`](plugins/wdes/skills/wdes/references/commands/extract.md) | Tekrarlayan alanları ortak bir bileşene taşı. |
 | [`$wdes delight`](plugins/wdes/skills/wdes/references/commands/delight.md) | İlk yayının tamamlandığını küçük bir ayrıntıyla hissettir. |
+
+`$wdes critique reference` ile bir ekran görüntüsü, video, bağlantı veya DESIGN.md paylaş. Örneğin “Bu örnekte istisnalar nasıl öne çıkıyor? Bizim listede satır yoğunluğunu ve durum renklerini koruyarak neyi deneyebiliriz?” WDES önce mevcut ekranı veya üzerinde anlaşılan önizlemeyi bulur. Aynı içerik ve düzen üzerinde yalnızca ilgili ayrıntıyı dener. Örnekte gözlediği ilişkiyi, projedeki karşılığını ve öneriyi hangi durumda reddedeceğini açıklar. `wdes-native guide reference` çevrimdışı kılavuzu gösterir. Referansı inceleme ve yorumlama işini ajan yapar.
 
 Terminalde `wdes-native guide` komutları listeler. `wdes-native guide typeset` ilgili rehberi çevrimdışı açar.
 

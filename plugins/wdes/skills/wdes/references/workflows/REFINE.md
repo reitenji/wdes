@@ -4,6 +4,10 @@ Use an actual page, its first decision and the existing content. Preserve artwor
 
 ## Choose a direction
 
+For an existing product, [check product fit](CRITIQUE.md#check-product-fit) before generating alternatives and before adopting one. Compare a real local variant with the unchanged view first. Skip broad presets for a component repair. A preset winning a blind comparison still needs to work in the surrounding product.
+
+For a reference-led brief, [map the example to local roles](../commands/reference.md) first. Use the closest compatible direction as a starting point. The CLI does not import external DESIGN.md files or URLs as presets. Compare a custom candidate when the defining relationship is absent from the presets.
+
 ```sh
 wdes-native identity --project . --sector publishing --audience "readers with low vision" --accent "#205744"
 wdes-native refine --project . --page index.html --action "#reserve" --sector publishing --out trial
@@ -12,6 +16,10 @@ wdes-native refine --project . --page index.html --action "#reserve" --sector pu
 Use Node.js for both commands and Playwright with Chromium for rendering. The output directory must be new. Skip optional arguments when the project supplies the context. A brief ranks editorial, utility, technical, craft, expressive and neutral directions. Refine also looks at page subject, numeric density, control density, length, brand color and [saved preferences](MEMORY.md). Explicit `--identity` locks the family across candidates. `--accent` accepts six hex digits after #. Use `--action` for a unique selector to measure. A selector alone never grants permission to change behavior.
 
 ## Judge the page
+
+Look for a `contrast` attempt when captions, line numbers or other plain text are hard to read. It moves the foreground toward black or white while retaining its hue as closely as 8-bit RGB allows. It stops at a contrast ratio of 4.5 for text below 24 px or 3 for larger text. The path, text and colors must agree at all four widths. The pass skips links, controls, recognized state labels, hidden text and uncertain backgrounds such as gradients, transparent layers and overlapping boxes. Its checks cover a sample of solid color pairs. Review theme changes, other widths and interactive states separately.
+
+Compare **Low contrast** counts in the review. Each targeted pair must pass after rendering, the count must drop at every width and the usual regression checks must pass. A `contrast-<id>` attempt also retains a stronger layout. Use `--choose contrast` to request just the text color corrections when that candidate is eligible.
 
 When a nearby action extends below the first screen, look for a `fit` attempt. It measures vertical spacing before the action and can reduce excess space or resize a simple illustration within a figure. It leaves the DOM order intact. A rejected fit may trigger a spacing pass using the original typography. Review captions, text embedded in images and any structural selectors before carrying these changes into a reusable component. The media count guards against losing large inline images and SVGs. It cannot tell whether the details of a diagram remain legible.
 

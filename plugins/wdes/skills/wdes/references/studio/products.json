@@ -1,0 +1,418 @@
+[
+  {
+    "id": "commerce",
+    "identity": "craft",
+    "keywords": ["shop", "storefront", "online store", "ecommerce", "e commerce", "product page", "product catalog", "product listing", "shopping cart", "boutique", "mağaza", "mağazası", "e ticaret", "eticaret", "ürün sayfası", "ürün kataloğu", "ürün listesi", "alışveriş sepeti", "butik"],
+    "accent": "#A43A13",
+    "paper": "#FFFAF2",
+    "ink": "#292119",
+    "tr": {
+      "name": "Çevrim içi mağaza",
+      "task": "Ürünün dokusunu ve boyutunu incele, stokta olan seçeneği doğru fiyatla sepete ekle.",
+      "composition": "Solda ürün fotoğraflarını, sağda fiyatı, seçenekleri ve sepete ekleme düğmesini grupla. Telefonda seçili görselin hemen altında satın alma alanına yer ver.",
+      "signature": "Renk seçilince ana fotoğrafı, yazılı renk adını ve stok bilgisini birlikte güncelle. Yakın planın yanına ölçeği gösteren bir kullanım fotoğrafı koy.",
+      "type": "Ürün adında geniş harfli bir serif, fiyat ve ölçülerde eş genişlikli rakamları olan bir sans serif kullan.",
+      "avoid": "Stokta olmayan bedenleri gizlemek, kullanıcının o bedenin üretilip üretilmediğini anlamasını zorlaştırır.",
+      "test": "Telefonda rengi değiştir, bir beden seç ve sepete ekle. Sepetteki fotoğrafı, seçenekleri ve birim fiyatı ürün sayfasıyla karşılaştır."
+    },
+    "en": {
+      "name": "Online store",
+      "task": "Inspect texture and scale, then add an available variant to the cart at the displayed price.",
+      "composition": "Pair a left-hand gallery with a purchase column for price, options and the cart button. On phones, place the purchase controls directly below the selected image.",
+      "signature": "Change the lead image, written color name and availability together when a swatch is selected. Pair a close-up with a photo that shows the item in use for scale.",
+      "type": "Set product names in a wide serif and prices and measurements in a sans serif with tabular figures.",
+      "avoid": "Hiding sold-out sizes leaves shoppers guessing which sizes the maker offers.",
+      "test": "On a phone, change the color, select a size and add the item. Compare the cart photo, options and unit price with the product page."
+    }
+  },
+  {
+    "id": "menu",
+    "identity": "craft",
+    "keywords": ["restaurant", "cafe", "coffee shop", "bistro", "bakery", "menu", "food menu", "drinks menu", "qr menu", "takeaway", "restoran", "lokanta", "kafe", "kahveci", "pastane", "menü", "yemek menüsü", "içecek menüsü", "qr menü", "karekod menü", "paket servis"],
+    "accent": "#276039",
+    "paper": "#FFFBEA",
+    "ink": "#1D2B1E",
+    "tr": {
+      "name": "Restoran ve kafe menüsü",
+      "task": "Masada telefondan bir kategoriye geç, içeriği kontrol et ve porsiyon fiyatlarını karşılaştır.",
+      "composition": "Kısa bir kategori dizinini yemek gruplarının üstüne yerleştir. Her satırda yemeğin adını ve fiyatını aynı hizaya getir, içindekileri ve alerjenleri altına yaz.",
+      "signature": "Her bölümün başında tek bir tabak fotoğrafı kullan. Küçük ve büyük porsiyon fiyatlarını bölüm boyunca aynı sütunlarda tut.",
+      "type": "Bölüm adlarına belirgin bir serif seç. Yemek adlarını 18 pikselden başlat, fiyatlarda eş genişlikli rakamlar kullan.",
+      "avoid": "Menüyü tek bir görsele gömmek metin aramayı ve büyütmeyi zorlaştırır.",
+      "test": "360 piksel genişlikte son kategoriye atla. Başlığın sabit çubuğun altında kalmadığını, uzun yemek adlarının fiyatı kapatmadığını ve alerjenlerin okunabildiğini kontrol et."
+    },
+    "en": {
+      "name": "Restaurant and café menu",
+      "task": "Jump to a category at the table, check ingredients and compare portion prices on a phone.",
+      "composition": "Place a compact category index above the sections. Align each dish with its price and list ingredients and allergens on the line below.",
+      "signature": "Open each section with a single plated dish. Keep small and large portion prices in consistent columns throughout the section.",
+      "type": "Choose a distinctive serif for section headings. Start dish names at 18 pixels and use tabular figures for prices.",
+      "avoid": "Embedding the whole menu in an image makes searching and enlarging the text difficult.",
+      "test": "At 360 pixels wide, jump to the last category. Check that the heading clears the sticky bar, long dish names leave prices visible and allergens remain legible."
+    }
+  },
+  {
+    "id": "booking",
+    "identity": "utility",
+    "keywords": ["booking", "bookings", "reservation", "reservations", "appointment", "appointments", "availability calendar", "time slots", "schedule a visit", "randevu", "randevusu", "randevu al", "rezervasyon", "rezervasyonu", "müsaitlik takvimi", "uygun saatler"],
+    "accent": "#00635E",
+    "paper": "#F4FCFA",
+    "ink": "#0E2D30",
+    "tr": {
+      "name": "Randevu ve rezervasyon",
+      "task": "Uygun bir gün ve saat bul, süreyi ve ücreti kontrol et, gerekirse onaydan önce seçimini değiştir.",
+      "composition": "Hizmet seçiminin altına takvimi ve seçili günün saatlerini yan yana koy. Telefonda saatler takvimin altında açılsın. Özeti onay düğmesinin hemen üstünde tut.",
+      "signature": "Seçilen günün adını saatlerin başında tekrarla. Dolu bir günde ilk uygun tarihe götüren bir bağlantı sun.",
+      "type": "Takvimde eş genişlikli rakamlar kullan. Özet satırında ayı yazıyla göster ve saat dilimini saatin yanına koy.",
+      "avoid": "Gün değiştiğinde önceki saat seçiminin sessizce korunması yanlış rezervasyona yol açabilir.",
+      "test": "Bir saat seçip dolu bir güne geç. Eski saatin temizlendiğini ve onayın kilitlendiğini doğrula. İlk uygun güne geçip yeni seçimin özete yansıdığını kontrol et."
+    },
+    "en": {
+      "name": "Appointments and reservations",
+      "task": "Find an available time, check duration and cost, and revise the selection before confirming.",
+      "composition": "Place a calendar and the selected day's slots side by side below the service selector. Stack slots below the calendar on phones. Keep the summary just above confirmation.",
+      "signature": "Repeat the selected weekday above its slots. On a fully booked day, offer a direct link to the next available date.",
+      "type": "Use tabular dates in the calendar. Spell out the month in the summary and place the time zone beside the time.",
+      "avoid": "Silently carrying a selected time across dates can lead to an accidental booking.",
+      "test": "Select a slot and switch to a full day. Verify that the old time clears and confirmation is disabled. Jump to the next available day and check the new selection in the summary."
+    }
+  },
+  {
+    "id": "dashboard",
+    "identity": "utility",
+    "keywords": ["dashboard", "dashboards", "analytics", "admin panel", "admin console", "metrics", "reporting", "kpi", "control panel", "gösterge paneli", "yönetim paneli", "kontrol paneli", "analitik", "raporlama", "metrikler", "performans paneli"],
+    "accent": "#1A4CAC",
+    "paper": "#F5F8FF",
+    "ink": "#152339",
+    "tr": {
+      "name": "İzleme ve analiz paneli",
+      "task": "Bir değişimin ne zaman başladığını saptayıp hangi kayıtların sonucu etkilediğini incele.",
+      "composition": "Tarih aralığı ve kapsam filtrelerini üstte topla. Ana eğilim grafiğinin hemen altına aynı döneme ait sıralanabilir kayıt tablosunu koy.",
+      "signature": "Grafikte seçilen dönemi gölgelendir. Tablonun üstünde dönemi ve eşleşen kayıt sayısını göster, seçimi tek hareketle temizlemeye izin ver.",
+      "type": "Tabloda kısa satır başlıkları ve sağa hizalı eş genişlikli rakamlar kullan. Birimleri sütun başlıklarına taşı.",
+      "avoid": "Bağımsız tarih filtreleri, grafik ve tablonun farklı dönemleri göstermesine yol açabilir.",
+      "test": "Tarih aralığını daraltıp bir sütunu sırala. Grafiğin, kayıt sayısının ve tablodaki tarihlerin aynı aralığa uyduğunu doğrula. Seçimi temizleyip toplamı tekrar kontrol et."
+    },
+    "en": {
+      "name": "Monitoring and analytics",
+      "task": "Pinpoint when a change began and inspect the records that contributed to it.",
+      "composition": "Group date and scope filters at the top. Place a sortable table of records from the same period directly beneath the primary trend chart.",
+      "signature": "Shade the selected period on the chart. Show its dates and matching record count above the table with a single action to clear the selection.",
+      "type": "Use compact row labels and right-aligned tabular figures. Put units in column headings.",
+      "avoid": "Independent date controls can quietly put the chart and table on different periods.",
+      "test": "Narrow the date range and sort a column. Check the chart, record count and row dates against that range. Clear the selection and verify the original total."
+    }
+  },
+  {
+    "id": "editorial",
+    "identity": "editorial",
+    "keywords": ["magazine", "journal", "editorial", "publication", "newsroom", "news site", "article", "blog", "longform", "newsletter", "dergi", "dergisi", "editoryal", "gazete", "haber sitesi", "makale", "yazı dizisi", "bülten"],
+    "accent": "#9F232F",
+    "paper": "#FCF8F0",
+    "ink": "#231E17",
+    "tr": {
+      "name": "Dergi ve yazı arşivi",
+      "task": "Öne çıkan yazının konusunu kavra, metni rahatça oku ve aynı dosyadaki diğer yazılara geç.",
+      "composition": "Ana sayfada kapak yazısının yanına kısa bir sayı dizini koy. Yazı sayfasında başlık, spot ve künyeden sonra metni 62–72 karakterlik tek sütunda akıt.",
+      "signature": "Sayı numarasını ve bölüm adını hem dizinde hem yazı başında kullan. Geniş fotoğrafların açıklamalarını metin sütunuyla hizala.",
+      "type": "Gövde metninde 19 piksel serif ve 1,6 satır yüksekliğiyle başla. Künye ve fotoğraf açıklamalarında sade bir sans serif kullan.",
+      "avoid": "Her paragraf arasına giren büyük alıntılar okurun metindeki yerini kaybetmesine neden olur.",
+      "test": "Yazı dizininden uzun bir metin aç. Tarayıcıyı yüzde 200 büyütüp fotoğraf açıklamalarını ve satır sonlarını kontrol et. Geri dönünce dizindeki konumun korunduğunu doğrula."
+    },
+    "en": {
+      "name": "Magazine and article archive",
+      "task": "Understand the lead story, read it comfortably and continue to related pieces in the same issue.",
+      "composition": "Pair the cover story with a short issue index on the front page. Follow the article headline, introduction and byline with a single column measuring 62–72 characters.",
+      "signature": "Repeat the issue number and section name in the index and article opening. Align captions under wide photographs with the reading column.",
+      "type": "Start body copy at 19 pixels in a serif with a line height of 1.6. Use a quiet sans serif for bylines and captions.",
+      "avoid": "Frequent oversized pull quotes can make readers lose their place.",
+      "test": "Open a long piece from the issue index. Zoom to 200 percent and inspect captions and line endings. Navigate back and verify that the index retains its scroll position."
+    }
+  },
+  {
+    "id": "portfolio",
+    "identity": "editorial",
+    "keywords": ["portfolio", "personal site", "personal website", "selected work", "case studies", "photographer", "illustrator", "resume", "cv", "portfolyo", "portföy", "kişisel site", "kişisel web sitesi", "seçili işler", "fotoğrafçı", "illüstratör", "özgeçmiş"],
+    "accent": "#533BC0",
+    "paper": "#F8F7FF",
+    "ink": "#211C2F",
+    "tr": {
+      "name": "Kişisel portfolyo",
+      "task": "Kişinin uzmanlığını ve projedeki payını değerlendir, benzer bir iş için iletişim yolunu bul.",
+      "composition": "Adın ve uzmanlık alanının ardından seçili işleri ad, rol ve yıl bilgileriyle sırala. Proje sayfasında sonucu öne al, katkıyı ve önemli kararları görsellerin yanında anlat.",
+      "signature": "Dizindeki küçük bir ayrıntıyı proje sayfasında tam haliyle göster. Ayrıntının neden önemli olduğunu tek cümlelik bir açıklamayla bağla.",
+      "type": "Proje adlarında güçlü bir grotesk yazı tipi kullan. Rol ve yılı daha küçük, aynı hizada ve normal kalınlıkta tut.",
+      "avoid": "Proje adlarını yalnızca fare üzerine gelince göstermek dokunmatik ekranda işlerin ayırt edilmesini zorlaştırır.",
+      "test": "Dokunmatik görünümde ikinci projeyi aç. Rolün ve iletişim bağlantısının göründüğünü doğrula. Geri dönüp aynı projeye klavyeyle eriş."
+    },
+    "en": {
+      "name": "Personal portfolio",
+      "task": "Assess the person's specialty and contribution to a project, then find a way to contact them about similar work.",
+      "composition": "Follow the name and specialty with selected projects labeled by title, role and year. Lead each project page with the outcome and explain contributions and decisions beside the work.",
+      "signature": "Reveal the full piece behind a cropped detail from the index. Use a one-sentence caption to explain why that detail matters.",
+      "type": "Use a bold grotesque for project names. Set role and year in smaller regular text on a consistent baseline.",
+      "avoid": "Hover-only titles make projects hard to distinguish on touchscreens.",
+      "test": "Open the second project in touch mode. Confirm the role and contact link are visible. Go back and reach the same project by keyboard."
+    }
+  },
+  {
+    "id": "learning",
+    "identity": "utility",
+    "keywords": ["course", "courses", "lesson", "lessons", "learning platform", "elearning", "e learning", "classroom", "quiz", "lms", "kurs", "kursu", "ders", "dersler", "eğitim platformu", "uzaktan eğitim", "öğrenme", "sınıf", "kısa sınav"],
+    "accent": "#006490",
+    "paper": "#F3FBFF",
+    "ink": "#123246",
+    "tr": {
+      "name": "Kurs ve ders ortamı",
+      "task": "Kaldığın derse dön, örneği uygula ve hangi noktayı tekrar çalışman gerektiğini öğren.",
+      "composition": "Solda bölüm dizini, ortada ders anlatımı ve altında tek bir uygulama alanı kullan. Telefonda dizini, etkin dersin adını gösteren bir düğmeyle aç.",
+      "signature": "Yanıtın altına kısa bir gerekçe ve ilgili örneğe dönüş bağlantısı ekle. Dizinde tamamlanan ve devam eden dersleri yazıyla belirt.",
+      "type": "Anlatımı 18 piksel, geniş iç boşluklu bir sans serif ile diz. Soru numaralarını ve işlem adımlarını ayrı satırlarda belirginleştir.",
+      "avoid": "Yanlış cevapta tüm alıştırmayı sıfırlamak öğrencinin hatasını incelemesini engeller.",
+      "test": "Yanlış bir cevap ver, açıklamadan örneğe dön ve tekrar dene. Sayfayı yenileyip son tamamlanan dersin ve devam bağlantısının doğru olduğunu kontrol et."
+    },
+    "en": {
+      "name": "Courses and lessons",
+      "task": "Resume a lesson, try the example and find out which concept needs more practice.",
+      "composition": "Put the outline on the left and a central lesson above one exercise area. On phones, open the outline from a button labeled with the current lesson.",
+      "signature": "Follow each answer with a short explanation and a link back to the relevant example. Label completed and current lessons in words in the outline.",
+      "type": "Set explanations in an 18-pixel sans serif with open counters. Give question numbers and procedural steps distinct lines.",
+      "avoid": "Resetting the entire exercise after a wrong answer prevents learners from inspecting their mistake.",
+      "test": "Submit a wrong answer, follow the explanation back to the example and retry. Reload and check that the last completed lesson and resume link agree."
+    }
+  },
+  {
+    "id": "saas",
+    "identity": "technical",
+    "keywords": ["saas", "software landing page", "saas marketing", "product marketing", "software product", "product demo", "free trial", "pricing page", "subscription plans", "yazılım tanıtımı", "ürün tanıtımı", "ürün demosu", "ücretsiz deneme", "fiyatlandırma", "abonelik planları"],
+    "accent": "#434ABF",
+    "paper": "#F7F8FD",
+    "ink": "#191C38",
+    "tr": {
+      "name": "Yazılım tanıtımı ve planlar",
+      "task": "Ürünün günlük bir işi nasıl çözdüğünü gör, kullanım sınırlarını karşılaştır ve uygun deneme planını seç.",
+      "composition": "Açılışta kısa bir vaat ve deneme düğmesinin yanına ürünün çalışır bir örneğini koy. Altında aynı iş akışının adımlarını, ardından plan karşılaştırmasını göster.",
+      "signature": "Örnekte tek bir girdiyi düzenlenebilir yap. Değişikliğin çıktıya nasıl yansıdığını ürünün kendi arayüzü içinde göster.",
+      "type": "İki satıra sığan başlıkta sıkı aralıklı bir sans serif kullan. Plan ücretlerini büyük, fatura dönemini hemen yanında okunur boyutta tut.",
+      "avoid": "Yıllık peşin tutarı gizleyen aylık fiyat gösterimi planların gerçek maliyetini belirsizleştirir.",
+      "test": "Örnek girdiyi değiştirip çıktıyı kontrol et. Aylık ve yıllık ödeme arasında geçiş yap. Seçilen planın adı, dönemi ve ödenecek tutarı kayıt adımında doğrula."
+    },
+    "en": {
+      "name": "Software marketing and plans",
+      "task": "See how the product handles a daily task, compare usage limits and choose a suitable trial plan.",
+      "composition": "Pair a short promise and trial button with a working product example. Continue with the steps of that same workflow, then compare plans.",
+      "signature": "Make one input in the example editable. Show its effect on the output inside the product interface.",
+      "type": "Use a tightly spaced sans serif for a two-line headline. Set plan prices large with a legible billing period immediately alongside.",
+      "avoid": "A monthly equivalent that conceals the upfront annual charge makes plans difficult to compare.",
+      "test": "Edit the example input and check the result. Switch between monthly and annual billing. Verify the selected plan name, period and amount due at signup."
+    }
+  },
+  {
+    "id": "public-service",
+    "identity": "neutral",
+    "keywords": ["public service", "government", "municipal", "municipality", "city council", "civic", "citizen portal", "permit application", "public services", "kamu hizmeti", "kamu hizmetleri", "belediye", "belediyesi", "vatandaş portalı", "e devlet", "ruhsat başvurusu"],
+    "accent": "#19506E",
+    "paper": "#FFFFFF",
+    "ink": "#102C3D",
+    "tr": {
+      "name": "Kamu hizmetleri ve başvuru",
+      "task": "Başvuru koşullarını ve gerekli belgeleri öğren, formu doldur ve göndermeden önce bilgilerini gözden geçir.",
+      "composition": "Hizmet adının altında kimlerin başvurabileceğini, belgeleri, ücreti ve işlem süresini sırala. Formu konu başlıklarına böl ve son adımda düzenlenebilir bir özet göster.",
+      "signature": "Eksik alanları sayfanın başında bağlantılı bir listede topla. Her bağlantı odağı ilgili alana taşısın ve aynı açıklama alanın yanında da görünsün.",
+      "type": "Form etiketlerinde 18 piksel, kolay ayırt edilen harflere sahip bir sans serif kullan. Başlıkları cümle düzeninde yaz.",
+      "avoid": "Etiket yerine alan içinde kaybolan örnek metin kullanmak bilgilerin sonradan kontrolünü zorlaştırır.",
+      "test": "Klavyeyle iki zorunlu alanı boş bırakarak ilerle. Hata listesinden ikinci alana git, düzelt ve önceki yanıtların korunduğunu doğrula. Gönderimden önce dur."
+    },
+    "en": {
+      "name": "Public services and applications",
+      "task": "Check eligibility and required documents, complete an application and review the answers before submission.",
+      "composition": "List eligibility, documents, cost and processing time under the service name. Divide the form by topic and finish with an editable review page.",
+      "signature": "Collect missing fields in a linked list at the top. Move focus to each field from its link and repeat the same guidance beside the field.",
+      "type": "Use an 18-pixel sans serif with distinct letterforms for labels. Set headings in sentence case.",
+      "avoid": "Labels that disappear as users type make answers difficult to review.",
+      "test": "Use the keyboard to proceed with two required fields blank. Follow the second error link, fix the field and check that earlier answers remain. Stop before submission."
+    }
+  },
+  {
+    "id": "event",
+    "identity": "expressive",
+    "keywords": ["event", "events", "festival", "conference", "concert", "meetup", "summit", "lineup", "ticketing", "speaker schedule", "etkinlik", "etkinliği", "festivali", "konferans", "konser", "buluşma", "zirve", "bilet", "konuşmacılar"],
+    "accent": "#AD184F",
+    "paper": "#FFF5F9",
+    "ink": "#321222",
+    "tr": {
+      "name": "Etkinlik ve program",
+      "task": "Tarih ve mekânı doğrula, çakışan oturumları ayırt et ve doğru güne ait bileti bul.",
+      "composition": "Afişin yanında tarih, mekân ve bilet bağlantısını birlikte göster. Altında gün seçimi ve saat sıralı program yer alsın. Dar ekranda sahne adını her oturuma ekle.",
+      "signature": "Her sahneye afişten alınan ayrı bir desen ve kısa bir ad ver. Aynı desen ve adı programla mekân planında tekrarla.",
+      "type": "Etkinlik adında iri ve dar bir başlık yazı tipi, saatlerde eş genişlikli rakamlar, oturum adlarında normal genişlikte bir sans serif kullan.",
+      "avoid": "Tarihi yalnızca afişin içine yerleştirmek küçük ekranda ve ekran okuyucuyla erişimi sınırlar.",
+      "test": "Telefonda ikinci güne geçip aynı saatteki iki oturumun sahnelerini karşılaştır. Bilet seçimine ilerleyip günün ve mekânın korunduğunu doğrula."
+    },
+    "en": {
+      "name": "Event and program",
+      "task": "Confirm the date and venue, spot overlapping sessions and find a ticket for the right day.",
+      "composition": "Group the date, venue and ticket link beside the poster. Follow with a day picker and a chronological schedule. Label every session with its stage on narrow screens.",
+      "signature": "Assign each stage a short name and a distinct pattern drawn from the poster. Repeat both in the schedule and venue map.",
+      "type": "Use large condensed lettering for the event name, tabular figures for times and a regular-width sans serif for session titles.",
+      "avoid": "Dates embedded only in poster artwork are difficult to access on small screens and with screen readers.",
+      "test": "On a phone, open day two and compare the stages for two simultaneous sessions. Continue to ticket selection and verify that the day and venue carry through."
+    }
+  },
+  {
+    "id": "support",
+    "identity": "neutral",
+    "keywords": ["help center", "help centre", "customer support", "support portal", "helpdesk", "help desk", "knowledge base", "troubleshooting", "faq", "yardım merkezi", "müşteri desteği", "destek merkezi", "destek talebi", "bilgi bankası", "sorun giderme", "sık sorulan sorular", "sss"],
+    "accent": "#57661E",
+    "paper": "#F9FBEF",
+    "ink": "#202811",
+    "tr": {
+      "name": "Yardım ve destek merkezi",
+      "task": "Karşılaştığın belirtiyi kendi sözcüklerinle ara, çözümü dene ve gerekirse aynı konuyla destek talebine geç.",
+      "composition": "Aramayı en üste, sık karşılaşılan sorunları altına yerleştir. Çözüm sayfasında kapsamı, numaralı adımları ve her adımın beklenen sonucunu göster.",
+      "signature": "Sonuç bulunamadığında aranan ifadeyi düzenlenebilir bırak. Destek formuna geçildiğinde bu ifadeyi değiştirilebilir konu önerisi olarak kullan.",
+      "type": "Çözüm başlıklarını belirtiyi anlatan kısa cümlelerle yaz. Menü adlarını yarı kalın, hata metinlerini satıra sığabilen eş aralıklı bir yazı tipiyle göster.",
+      "avoid": "Sıfır sonuçtan sonra aramayı temizlemek kullanıcıyı aynı sorunu tekrar yazmaya zorlar.",
+      "test": "Sonuç vermeyen bir ifade ara, bir kelimeyi düzelt ve destek formunu aç. Konunun son aramayı içerdiğini doğrula. Formu göndermeden geri dön."
+    },
+    "en": {
+      "name": "Help and support center",
+      "task": "Search for a symptom in your own words, try a fix and carry the issue into a support request if needed.",
+      "composition": "Put search first and frequent issues below. On a solution page, state who it applies to, then show numbered steps with the expected result of each.",
+      "signature": "Keep an unsuccessful query editable. When the support form opens, offer the query as an editable subject suggestion.",
+      "type": "Write headings as short descriptions of symptoms. Set menu labels in semibold and error text in a monospace face that wraps.",
+      "avoid": "Clearing a search after zero results forces people to describe the same issue again.",
+      "test": "Search for a phrase with no results, correct one word and open the support form. Check that the subject reflects the latest query. Go back without sending."
+    }
+  },
+  {
+    "id": "checkout",
+    "identity": "utility",
+    "keywords": ["checkout", "payment page", "payment form", "order review", "shipping address", "billing details", "order summary", "ödeme", "ödeme sayfası", "ödeme formu", "sipariş özeti", "siparişi tamamla", "teslimat adresi", "fatura bilgileri"],
+    "accent": "#13573B",
+    "paper": "#F6FBF7",
+    "ink": "#192E26",
+    "tr": {
+      "name": "Sipariş ve ödeme",
+      "task": "Teslimat seçeneğini değiştir, tüm ücretleri incele ve ödemeyi onaylamadan önce son tutarı doğrula.",
+      "composition": "Adres, teslimat ve ödeme alanlarını tek sütunda sırala. Masaüstünde sipariş dökümünü yana koy. Telefonda toplamı son düğmenin hemen üstünde açıkça göster.",
+      "signature": "Teslimat değiştiğinde kargo satırını ve toplamı birlikte güncelle. Yeni tutarı ekran okuyucuya bir kez duyur.",
+      "type": "Tutarları sağa hizalı eş genişlikli rakamlarla diz. Genel toplamı ara toplamdan bir kademe büyük ve kalın göster.",
+      "avoid": "Ek ücretleri son düğmenin altında göstermek işlem öncesinde gözden kaçmalarına neden olabilir.",
+      "test": "Deneme verileriyle kargoyu değiştir. Ürünler, indirim, vergi ve kargo toplamını kontrol et. Adresi düzenleyip seçimlerin korunduğunu doğrula. Ödeme başlatmadan dur."
+    },
+    "en": {
+      "name": "Order review and checkout",
+      "task": "Change delivery options, inspect every charge and verify the final amount before authorizing payment.",
+      "composition": "Stack address, delivery and payment fields in a single column. Put the order breakdown alongside on desktop. On phones, keep the total visible immediately above the final button.",
+      "signature": "Update the shipping line and total together when delivery changes. Announce the new total once to screen readers.",
+      "type": "Right-align tabular amounts. Set the grand total one size larger and one weight heavier than the subtotal.",
+      "avoid": "Fees below the final button are easy to miss before committing to an order.",
+      "test": "Use sample data to switch shipping methods. Check the arithmetic for items, discount, tax and shipping. Edit the address and verify retained selections. Stop before initiating payment."
+    }
+  },
+  {
+    "id": "docs",
+    "identity": "technical",
+    "keywords": ["docs", "documentation", "api reference", "developer portal", "developer guide", "sdk", "quickstart", "code examples", "developer docs", "dokümantasyon", "dokümanlar", "belgeler", "geliştirici portalı", "geliştirici rehberi", "api belgeleri", "hızlı başlangıç", "kod örnekleri"],
+    "accent": "#6535A6",
+    "paper": "#FAF8FE",
+    "ink": "#252132",
+    "tr": {
+      "name": "Geliştirici belgeleri",
+      "task": "Kullandığın sürüme ait örneği bul, doğru dilde kopyala ve beklenen çıktıyla karşılaştır.",
+      "composition": "Solda sürüm seçimi ve konu ağacı, ortada açıklama ve örnekler, sağda sayfa içi bağlantılar bulunsun. Dar ekranda konu ağacını açılır bir dizine taşı.",
+      "signature": "Örnek girdiyle beklenen çıktıyı art arda göster. Dil seçimini sayfadaki ilişkili örnekler arasında koru ve kopyalama düğmesini ilgili kod bloğuna bağla.",
+      "type": "Açıklamalarda 17 piksel sans serif, kodda sıfır ve O harfini ayıran 15 piksel eş aralıklı bir yazı tipi kullan.",
+      "avoid": "Kopyalanan örneğe satır numarası veya komut istemi işaretleri eklemek çalıştırma hatalarına yol açar.",
+      "test": "Sürümü ve dili değiştirip bir bölüm bağlantısını yeni sekmede aç. Doğru başlığın ve örneğin geldiğini kontrol et. Kopyalanan kodu düz metin alanına yapıştırıp karşılaştır."
+    },
+    "en": {
+      "name": "Developer documentation",
+      "task": "Find a version-specific example, copy it in the right language and compare the expected output.",
+      "composition": "Use a left rail for version and topic navigation, a central column for explanation and examples, and a right rail for section links. Collapse the topic tree on narrow screens.",
+      "signature": "Pair sample input with its expected output in sequence. Share language selection across related examples and bind each copy button to its own block.",
+      "type": "Use a 17-pixel sans serif for explanations and a 15-pixel monospace face with distinct zero and capital O for code.",
+      "avoid": "Including line numbers or shell prompts in copied text can break an example.",
+      "test": "Switch versions and languages, then open a section link in a new tab. Check the destination heading and example. Paste the copied code into a plain text field and compare."
+    }
+  },
+  {
+    "id": "studio",
+    "identity": "expressive",
+    "keywords": ["creative studio", "design studio", "studio", "agency", "creative agency", "branding agency", "production company", "architecture firm", "ajans", "ajansı", "stüdyo", "stüdyosu", "tasarım stüdyosu", "yaratıcı ajans", "mimarlık ofisi", "prodüksiyon şirketi"],
+    "accent": "#BB2C0E",
+    "paper": "#FFF8F5",
+    "ink": "#291A1B",
+    "tr": {
+      "name": "Yaratıcı stüdyo ve ajans",
+      "task": "Ekibin hangi işleri üstlendiğini anla, ilgili bir müşteri projesini incele ve proje talebini başlat.",
+      "composition": "Bir ana işin görseliyle aç, hemen altına hizmet dizinini koy. Her hizmeti örnek bir müşteri işiyle eşleştir. Sayfayı proje talebi bağlantısıyla bitir.",
+      "signature": "Seçilen hizmet için aynı projeden bir süreç karesi ve teslim edilen işi yan yana göster. Müşteriyi, ekibin rolünü ve teslim kapsamını görünür tut.",
+      "type": "Stüdyo adında karakterli bir başlık yazı tipi kullan. Hizmet adları ve proje künyeleri için aynı sans serif ailesinin iki kalınlığını seç.",
+      "avoid": "Atlanamayan açılış filmi, ziyaretçinin hizmetleri ve iletişim yolunu bulmasını geciktirir.",
+      "test": "Hareket azaltma ayarı açıkken klavyeyle bir hizmet seç, ilgili işi aç ve proje talebine geç. Seçilen hizmetin forma doğru aktarıldığını kontrol et."
+    },
+    "en": {
+      "name": "Creative studio and agency",
+      "task": "Understand what the team delivers, inspect a relevant client project and start a project inquiry.",
+      "composition": "Open with one lead project image followed by a service index. Pair each service with a client example. End with a project inquiry link.",
+      "signature": "For the selected service, pair a process image with the finished deliverable from the same project. Keep the client, team role and scope visible.",
+      "type": "Give the studio name a distinctive display face. Use two weights of one sans serif family for service names and project credits.",
+      "avoid": "An unskippable opening film delays access to services and contact information.",
+      "test": "Enable reduced motion, choose a service by keyboard, open its project and follow the inquiry link. Verify that the form carries the selected service."
+    }
+  },
+  {
+    "id": "directory",
+    "identity": "utility",
+    "keywords": ["directory", "local directory", "business listings", "property listings", "real estate", "store locator", "location finder", "map search", "property search", "firma rehberi", "işletme rehberi", "emlak", "emlak ilanları", "ilan sitesi", "mağaza bulucu", "şube bulucu", "haritada ara"],
+    "accent": "#8A4A19",
+    "paper": "#FBF8F2",
+    "ink": "#2C251A",
+    "tr": {
+      "name": "Konum ve ilan rehberi",
+      "task": "Bir bölgede koşullarına uyan sonuçları bul, konumlarını karşılaştır ve seçtiğin kaydın ayrıntılarını aç.",
+      "composition": "Bölge ve filtreleri sonuç sayısıyla birlikte üste yerleştir. Altta liste ve haritayı yan yana göster. Telefonda görünüm değiştirirken seçimi ve filtreleri koru.",
+      "signature": "Liste satırıyla harita işaretçisine aynı sıra numarasını ver. Harita taşındığında yeni alanı aramak için açık bir düğme göster.",
+      "type": "Yer adlarını yarı kalın, adresleri normal kalınlıkta diz. Mesafe ve fiyatları karşılaştırılabilir tek bir sütunda sağa hizala.",
+      "avoid": "Haritanın her hareketinde listeyi yeniden sıralamak kullanıcının incelediği kaydı kaybetmesine yol açar.",
+      "test": "İki filtre seçip üçüncü sonucu aç. Harita görünümünde numarayı doğrula, haritayı kaydır ve yeniden aramadan listeye dön. Seçimin ve sıralamanın korunduğunu kontrol et."
+    },
+    "en": {
+      "name": "Location and listing directory",
+      "task": "Find local matches, compare their positions and open the details of a chosen result.",
+      "composition": "Group area, filters and result count above a split list and map. On phones, preserve selection and filters when switching views.",
+      "signature": "Give each list row and its map marker the same number. After a pan, offer an explicit button to search the new area.",
+      "type": "Set place names in semibold and addresses in regular weight. Right-align distances or prices in one consistent comparison column.",
+      "avoid": "Reordering results on every map movement can displace the record someone is inspecting.",
+      "test": "Apply two filters and open the third result. Verify its number on the map, pan and return to the list without searching again. Check that selection and order persist."
+    }
+  },
+  {
+    "id": "general",
+    "identity": "neutral",
+    "keywords": [],
+    "accent": "#245F70",
+    "paper": "#FAFAF9",
+    "ink": "#1C272B",
+    "tr": {
+      "name": "Genel amaçlı sayfa",
+      "task": "Sayfanın ne sunduğunu anla, bir örneği incele ve seçtiğin işlemin sonucunu gör.",
+      "composition": "Başlığın altına kısa bir açıklama ve ana işlemi yerleştir. Ardından tek bir somut örnek göster. Koşulları ve ikincil bağlantıları ilgili bölümün sonunda topla.",
+      "signature": "Örnekteki öğenin adını işlem düğmesinde ve sonuç başlığında tekrarla. Böylece kullanıcı hangi öğe üzerinde işlem yaptığını izleyebilir.",
+      "type": "Tek bir sans serif ailesiyle başla. Gövdeyi 17 piksel, bölüm başlıklarını 24 piksel ve sayfa başlığını 36 piksel olarak dene.",
+      "avoid": "Aynı görsel ağırlıktaki belirsiz bağlantılar bir sonraki adımı seçmeyi zorlaştırır.",
+      "test": "Dar ekranda klavyeyle ana işleme ulaş. İşlemi deneme verileriyle açıp sonuç başlığını doğrula. Geri dönünce odağın başlangıç öğesine geldiğini kontrol et."
+    },
+    "en": {
+      "name": "General-purpose page",
+      "task": "Understand the offer, inspect one example and see the outcome of the chosen action.",
+      "composition": "Follow the heading with a short explanation and the main action. Show one concrete example next. Group conditions and secondary links at the end of the relevant section.",
+      "signature": "Repeat the example item's name in the action label and result heading so the reader can follow the same item through the flow.",
+      "type": "Start with one sans serif family. Try 17 pixels for body text, 24 for section headings and 36 for the page title.",
+      "avoid": "Vague links with identical visual weight make the next step hard to choose.",
+      "test": "Reach the main action by keyboard on a narrow screen. Try it with sample data and verify the result heading. Go back and check that focus returns to the starting control."
+    }
+  }
+]

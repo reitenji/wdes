@@ -1,5 +1,17 @@
 # WDES plugin changelog
 
+## 4.3.0
+
+- Combine the Studio work prepared for 4.2.0 with visual critique in one release.
+- Add `wdes-native critique` with task-specific layout and typography measurements, repeated-element sampling and design trials separate from audit results.
+- Compare a proposed element with a product example on the same page or a local baseline. Report style and hover differences, including potential conflicts with shared borders and generated separators.
+- Add a reference guide and a product-fit review before proposing and after rendering visual changes.
+
+- Add a bilingual Studio with 16 product profiles, three composition options, original illustrations, light and dark themes, and local CSS, JSON and Markdown exports.
+- Accept Studio settings in `refine --system`. Rebuild style values from the recipe and measure candidates before applying a change.
+- Try a scoped text contrast correction on verified solid surfaces in the measured light color scheme. Keep the original content and undo path.
+- Export a portable skill with SHA-256 checksums and publish the bundle and an offline Studio example as CI artifacts.
+
 ## 4.1.0
 
 - Add offline two-page blind comparisons with randomized order, independent criteria, ties, skips and separate post-reveal revisions.

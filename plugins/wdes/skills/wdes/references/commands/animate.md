@@ -2,6 +2,8 @@
 
 For reusable CSS with loading, entry and feedback states see [Motion](../workflows/REFINE.md#motion).
 
+For an existing interface, [check product fit](../workflows/CRITIQUE.md#check-product-fit). Observe how an equivalent control separates hover, focus and selection. Cross a boundary beside a selected neighbor in both directions. Inspect the midpoint for moving fills cutting through rules or hiding focus. Keep immediate feedback when it is clearer.
+
 Name the event and what users might lose track of, such as the destination of a moved row or the source of an opening panel. Capture the start and end states. If the change is already clear, keep it immediate and inspect the feedback with `clarify`. UI-012.
 
 ## Choreograph one transition
