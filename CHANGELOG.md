@@ -1,5 +1,12 @@
 # WDES plugin changelog
 
+## 4.3.1
+
+- Reject a refinement that moves a previously visible decision detail off screen, even when another detail takes its place.
+- Keep light-theme contrast repairs inside supported theme boundaries when the application switches palettes.
+- Show identical complete and combined treatments once in blind comparisons. Keep the previous candidate ID as a `--choose` alias.
+- Measure opacity, translate, scale and rotate on controls and generated layers. Wait for hover to take effect before sampling.
+
 ## 4.3.0
 
 - Combine the Studio work prepared for 4.2.0 with visual critique in one release.
