@@ -1,6 +1,6 @@
 # Initial viewport, site coverage and number inputs
 
-These optional browser checks work with a local HTTP test server. The browser driver uses Chromium with the Playwright version installed by the host. Use fresh browser contexts, project-approved test data and a route-specific readiness selector. A loading heading shared by every route gives misleading results. For changing data, choose a stable profile, clock or visible ready state before comparing runs.
+Use a local HTTP test server or a project-relative HTML fixture. For a file, pair `"url":"pages/settings.html"` with `"route":"/pages/settings.html"`. The driver checks that the requested file opened before crediting the route. The browser driver uses Chromium with the Playwright version installed by the host. Use fresh browser contexts, project-approved test data and a route-specific readiness selector. A loading heading shared by every route gives misleading results. For changing data, choose a stable profile, clock or visible ready state before comparing runs.
 
 ## Start with a task
 

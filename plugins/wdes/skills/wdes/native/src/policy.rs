@@ -19,6 +19,19 @@ pub fn policy_checks(policy: &Value) -> Result<Vec<(&str, &Value)>> {
     Ok(validate(policy)?.checks)
 }
 
+pub(crate) fn timeout(check: &Value) -> Result<u64> {
+    check
+        .get("timeout")
+        .map_or(Some(45), Value::as_u64)
+        .filter(|n| (1..=600).contains(n))
+        .with_context(|| {
+            format!(
+                "{}: timeout must be an integer from 1 to 600 seconds",
+                check["id"]
+            )
+        })
+}
+
 pub fn validate(policy: &Value) -> Result<Policy<'_>> {
     ensure!(
         nonempty(&policy["project"]) && nonempty(&policy["scope"]),
@@ -80,7 +93,29 @@ pub fn validate(policy: &Value) -> Result<Policy<'_>> {
                 ) && nonempty(&check["target"]),
                 "{id}: known type and explicit target required"
             );
-            if check["type"] == "browser" {
+            timeout(check)?;
+            let browser = check["type"] == "browser";
+            for (suffix, written) in [
+                ("review", check["type"] == "review"),
+                (
+                    "axe",
+                    browser
+                        && check["axe_rules"]
+                            .as_array()
+                            .is_some_and(|rules| !rules.is_empty()),
+                ),
+                (
+                    "timing",
+                    browser && check.get("dom_ready_budget_ms").is_some(),
+                ),
+                ("screen", browser && check.get("snapshot").is_some()),
+            ] {
+                ensure!(
+                    !written || names.insert(format!("{id}-{suffix}").to_ascii_lowercase()),
+                    "{gate}: artifact {id}-{suffix}.json conflicts with a check ID"
+                );
+            }
+            if browser {
                 if let Some(targets) = check.get("first_screen") {
                     validate_targets(targets)?;
                 }

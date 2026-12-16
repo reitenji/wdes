@@ -65,8 +65,22 @@ pub fn execute(
         use std::os::unix::process::CommandExt;
         command.process_group(0);
     }
+    ensure!(!crate::audit::cancelled(), "Audit cancelled");
     let mut child = command.spawn()?;
-    let status = child.wait_timeout(Duration::from_secs(ctx.timeout));
+    let deadline = std::time::Instant::now() + Duration::from_secs(ctx.timeout);
+    let status = loop {
+        if crate::audit::cancelled() {
+            break Err(std::io::Error::new(
+                std::io::ErrorKind::Interrupted,
+                "Audit cancelled",
+            ));
+        }
+        let remaining = deadline.saturating_duration_since(std::time::Instant::now());
+        match child.wait_timeout(remaining.min(Duration::from_millis(100))) {
+            Ok(None) if !remaining.is_zero() => continue,
+            result => break result,
+        }
+    };
     let timed_out = matches!(status, Ok(None));
     let status = match status {
         Ok(Some(status)) => status,
@@ -241,6 +255,12 @@ fn architecture(check: &Value, root: &Path, ctx: &mut Context<'_>) -> Result<Eng
         }
         patterns.push(Pattern::new(&pattern)?);
     }
+    let staging = ctx
+        .bundle
+        .parent()
+        .context("Missing staging directory")?
+        .canonicalize()?;
+    let generated = staging.strip_prefix(root).ok();
     let mut changed = BTreeSet::new();
     for (name, args) in [
         (
@@ -248,6 +268,7 @@ fn architecture(check: &Value, root: &Path, ctx: &mut Context<'_>) -> Result<Eng
             vec![
                 "git",
                 "diff",
+                "--relative",
                 "--no-renames",
                 "--name-only",
                 "-z",
@@ -267,6 +288,10 @@ fn architecture(check: &Value, root: &Path, ctx: &mut Context<'_>) -> Result<Eng
             .split('\0')
             .filter(|p| !p.is_empty())
         {
+            if name == "untracked" && generated.is_some_and(|dir| Path::new(path).starts_with(dir))
+            {
+                continue;
+            }
             if patterns.iter().any(|p| p.matches(path)) {
                 changed.insert(path.to_owned());
             }

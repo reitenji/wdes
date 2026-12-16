@@ -13,6 +13,29 @@ use crate::evidence::{assess, policy_checks};
 use crate::util::{canonical, digest, write_json};
 use crate::STANDARD;
 
+static CANCELLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Install only in the audit CLI, never in a library caller's process.
+#[cfg(unix)]
+pub fn listen_for_cancellation() -> Result<()> {
+    extern "C" fn cancel(_: libc::c_int) {
+        CANCELLED.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+    for signal in [libc::SIGINT, libc::SIGTERM, libc::SIGHUP] {
+        // SAFETY: the handler only stores a lock-free atomic flag. Cleanup runs in execute.
+        if unsafe { libc::signal(signal, cancel as *const () as libc::sighandler_t) }
+            == libc::SIG_ERR
+        {
+            return Err(std::io::Error::last_os_error().into());
+        }
+    }
+    Ok(())
+}
+
+pub(crate) fn cancelled() -> bool {
+    CANCELLED.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 fn files(dir: &Path) -> Result<BTreeSet<PathBuf>> {
     fs::read_dir(dir)?.map(|entry| Ok(entry?.path())).collect()
 }
@@ -25,18 +48,13 @@ fn execute_check(
     allow_commands: bool,
 ) -> Result<Value> {
     let id = check["id"].as_str().context("Missing check ID")?;
-    let timeout = check
-        .get("timeout")
-        .map_or(Some(45), Value::as_u64)
-        .filter(|n| (1..=600).contains(n))
-        .with_context(|| format!("{id}: timeout must be 1–600 seconds"))?;
     let mut ctx = Context {
         id,
         bundle,
         commands: Vec::new(),
         gaps: Vec::new(),
         allow_commands,
-        timeout,
+        timeout: crate::policy::timeout(check)?,
         measurements: None,
     };
     let before = files(bundle)?;
@@ -110,6 +128,7 @@ pub fn audit(
     fs::create_dir(&bundle)?;
     let mut rows = Vec::new();
     for (gate, check) in checks {
+        ensure!(!cancelled(), "Audit cancelled");
         rows.push(execute_check(
             &project,
             &bundle,
@@ -118,6 +137,7 @@ pub fn audit(
             allow_commands,
         )?);
     }
+    ensure!(!cancelled(), "Audit cancelled");
     let revision = Command::new("git")
         .args(["rev-parse", "HEAD"])
         .current_dir(&project)
@@ -136,6 +156,7 @@ pub fn audit(
     let result = assess(&bundle, policy, baseline)?;
     write_json(&bundle.join("assessment.json"), &result)?;
     ensure!(!out.try_exists()?, "Evidence directory already exists");
+    ensure!(!cancelled(), "Audit cancelled");
     fs::rename(&bundle, &out).context("Cannot publish evidence")?;
     Ok(result)
 }

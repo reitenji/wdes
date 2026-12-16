@@ -113,7 +113,8 @@ async function inspectControls(page, selectors, data) {
       nodeId: nodeIds[0], fetchRelatives: false,
     });
     if (!nodes.length) data.gaps.push('Missing accessibility tree node for ' + selector);
-    else if (nodes[0].ignored || !nodes[0].name?.value?.trim()) data.unnamed.push(selector);
+    else if (nodes[0].ignored) data.gaps.push('Control not exposed in this state: ' + selector);
+    else if (!nodes[0].name?.value?.trim()) data.unnamed.push(selector);
   }
 }
 
@@ -154,7 +155,14 @@ async function measure(browser, { check, url, axe, screenshot }) {
   const response = await page.goto(url, { waitUntil: 'load', timeout: 15000 });
   if (response && !response.ok()) throw new Error('Page returned HTTP ' + response.status());
   if (check.ready) await page.locator(check.ready).waitFor({ state: 'visible' });
-  const measurements = { opened_path: new URL(page.url()).pathname };
+  const opened = new URL(page.url());
+  const requested = new URL(url);
+  const measurements = { opened_path: opened.pathname };
+  // Coverage uses the project-relative route only when the requested fixture actually opened.
+  if (requested.protocol === 'file:' && check.route) {
+    measurements.opened_path = opened.protocol === 'file:' && opened.host === requested.host &&
+      opened.pathname === requested.pathname ? check.route : null;
+  }
   const data = {
     version: version + '/' + browser.version(), measurements, failures: [], gaps: [], unnamed: [],
   };
