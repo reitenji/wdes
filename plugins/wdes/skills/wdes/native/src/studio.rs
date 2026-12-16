@@ -352,7 +352,10 @@ fn markdown(system: &Value) -> String {
         } else {
             &notes[key]
         };
-        out.push_str(&format!("\n## {title}\n\n{}\n", value.as_str().unwrap()))
+        out.push_str(&format!("\n## {title}\n\n{}\n", value.as_str().unwrap()));
+        if key == "layout" && *value != notes["composition"] {
+            out.push_str(&format!("\n{}\n", notes["composition"].as_str().unwrap()));
+        }
     }
     out.push_str("\n## CSS\n\n```css\n");
     out.push_str(&css(system));

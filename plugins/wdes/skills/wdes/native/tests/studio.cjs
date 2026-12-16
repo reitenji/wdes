@@ -29,15 +29,64 @@ async function run(){
             const mock=document.querySelector('#sample');
             const art=mock.querySelector('.picture svg');
             const cta=mock.querySelector('.commit');
-            if(!art||art.getBoundingClientRect().width<80||document.documentElement.scrollWidth>innerWidth||
-                mock.scrollWidth>mock.clientWidth+1||cta.offsetHeight<44) failures.push([i,button.innerText]);
+            const tooSmall=Array.from(mock.querySelectorAll('button')).some(b=>b.offsetWidth<44||b.offsetHeight<44);
+            if(tooSmall||!art||art.getBoundingClientRect().width<80||document.documentElement.scrollWidth>innerWidth||
+                mock.scrollWidth>mock.clientWidth+1||!cta) failures.push([i,button.innerText]);
           }
         }
         return failures;
       });
       assert.deepEqual(problems,[]);
     }
-    await page.locator('#product').selectOption({label:'Randevu ve rezervasyon'});
+    await page.setViewportSize({width:320,height:844});
+    const enlarged=await page.addStyleTag({content:'html{font-size:200%}'});
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await enlarged.evaluate(style=>style.remove());
+    await page.setViewportSize({width:390,height:844});
+    const product=page.locator('#product');
+    await page.locator('#directions button').last().focus();
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'theme');
+    await page.locator('#directions button').first().click();
+    await product.selectOption({label:'İzleme ve analiz paneli'});
+    await page.getByRole('button',{name:'Hafta'}).press('Enter');
+    const bars=page.locator('.picture svg rect');
+    assert.equal(await bars.count(),7);
+    assert.match(await page.locator('.fact').innerText(),/56 kWh/);
+    const readings=page.locator('#example tbody td:last-child');
+    assert.equal((await readings.allTextContents()).reduce((n,x)=>n+Number(x),0),56);
+    await page.locator('#example th button').press('Enter');
+    assert.equal(await readings.first().textContent(),'12');
+    await page.getByRole('button',{name:'Gün',exact:true}).click();
+    assert.equal(await readings.count(),4);
+    assert.equal(await bars.count(),4);
+    await product.selectOption({label:'Sipariş ve ödeme'});
+    await page.locator('.commit').click();
+    await page.locator('.choices button').last().press('Enter');
+    assert.match(await page.locator('.fact').innerText(),/1.350 TL/);
+    assert.equal(await page.locator('.commit').getAttribute('aria-pressed'),'false');
+    await product.selectOption({label:'Restoran ve kafe menüsü'});
+    await page.locator('.choices button').last().click();
+    assert.match(await page.locator('.fact').innerText(),/süt/);
+    await product.selectOption({label:'Geliştirici belgeleri'});
+    await page.locator('.choices button').last().press('Enter');
+    assert.match(await page.locator('#example code').innerText(),/204 No Content/);
+    await product.selectOption({label:'Kurs ve ders ortamı'});
+    await page.getByRole('button',{name:'Satürn'}).press('Enter');
+    await page.locator('.commit').press('Enter');
+    assert.match(await page.locator('.fact').innerText(),/Doğru/);
+    await product.selectOption({label:'Etkinlik ve program'});
+    await page.locator('#theme').click();
+    if(process.env.WDES_AXE_JS){
+      await page.addScriptTag({content:fs.readFileSync(process.env.WDES_AXE_JS,'utf8')});
+      const contrast=await page.evaluate(async()=>(
+        await axe.run(document.querySelector('#example'),{runOnly:['color-contrast']})
+      ).violations.map(v=>v.nodes.map(n=>n.target)));
+      assert.deepEqual(contrast,[]);
+    }
+    await page.locator('#theme').click();
+    await page.setViewportSize({width:1280,height:844});
+    await product.selectOption({label:'Randevu ve rezervasyon'});
     await page.locator('#directions button').first().click();
     await page.locator('#theme').click();
     await page.locator('#narrow').click();
@@ -72,6 +121,7 @@ async function run(){
     }
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('#files').isVisible(),false);
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'export');
     assert.deepEqual(errors,[]);
   }finally{await browser.close()}
 }

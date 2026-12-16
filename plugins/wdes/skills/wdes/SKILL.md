@@ -12,6 +12,8 @@ Plugin 4.3.2 uses core standard 1.0.0. Paths below are relative to this skill di
 
 Start from the visitor's task. For a new product, a design system or a page that feels generic, use [Studio](references/workflows/STUDIO.md) to choose a product-specific direction and define a concrete interaction to check. For a narrow fix, use the matching focus below. Read only relevant references. Use the guidance directly if the native CLI is unavailable. Do not claim tool-based verification without running it.
 
+For a new composition, decide what the visitor needs to compare, inspect or understand first. Give that material the strongest position. Apply the [sector checks](references/workflows/STUDIO.md#test-the-decision) to the actual output. If swapping the logo and headline would make the layout serve a different task equally well, revisit the content structure before polishing it.
+
 For bare `$wdes` or `$wdes help`, group the menu by task in the user's language. Lead with one or two relevant next steps based on known context. Include `$wdes live demo` for an interactive introduction. Wait for a task before running tools or editing. For a clear request, start directly with its target, mode and focus.
 
 For any visual change to an existing product, including “try it”, “the hover feels wrong” or “genel tasarıma uymuyor”, [check product fit](references/workflows/CRITIQUE.md#check-product-fit) **before proposing a treatment and again before presenting it**. Locate the user's actual baseline, inspect a same-role product example and try its existing variant first. Review the change with its neighbors in the full view. Revise or drop an unsupported exception yourself within scope.

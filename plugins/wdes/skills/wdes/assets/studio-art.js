@@ -75,7 +75,7 @@ function studioArt(id) {
     art = ground(shade('plaster',['#e9c395','#f7dfbb','#f3d5ac'],1,.4)) +
       path('M0 0H314L0 253ZM372 0H419L0 334V295Z','#ab714f','opacity=".32"') +
       path('M0 249L480 224V360H0Z','#e4b883') +
-      path('M236 309L0 309V251L209 264Z','#ad714e') +
+      '<g class="vase">' + path('M236 309L-120 309V251L209 264Z','#ad714e') +
       ellipse(224,304,91,11,'#935735') +
       path(form,shade('clay',['#93694a','#d6b18a','#f6e2c2','#fff2d7','#f2d8b7'],1,0)) +
       clip('surface',path(form,'white'),
@@ -84,7 +84,7 @@ function studioArt(id) {
         many(220,()=>circle(133+rnd(219),74+rnd(240),.4+rnd(3)/4,'#835b40')) +
         path('M110 50H214Q226 113 201 147Q130 203 196 320H114Z','#492815','opacity=".16"')) +
       line('M198 92Q235 104 279 92','#275556',6) +
-      ellipse(239,69,42,8,'#fff1d2') + ellipse(239,69,35,5,'#8d5f3b');
+      ellipse(239,69,42,8,'#fff1d2') + ellipse(239,69,35,5,'#8d5f3b') + '</g>';
   } else if (id === 'menu') {
     const herb = (x,y,angle) => group(`translate(${x} ${y}) rotate(${angle})`,
       path('M0 0Q-31 -16 0 -43Q29 -27 0 0','#276035') +
@@ -124,7 +124,7 @@ function studioArt(id) {
           box(191,122,123,83,'#aec89a') + box(397,220,129,85,'#aec89a') +
           line('M-50 285C150 438 278 225 630 275','#75b9c6',44) +
           line('M27 119H324V258H527','#8b4722',6)) +
-        path('M240 190Q191 133 191 111A49 49 0 1 1 289 111Q289 133 240 190Z','#ca482e') + circle(240,110,19,ivory);
+        '<g class="pin">' + path('M240 190Q191 133 191 111A49 49 0 1 1 289 111Q289 133 240 190Z','#ca482e') + circle(240,110,19,ivory) + '</g>';
     } else if (id === 'public-service') {
       art = ground('#9bbec0') + circle(310,128,75,'#ffdf88') +
         box(0,262,480,100,'#688b84') + box(108,140,264,151,dark) +
@@ -142,18 +142,19 @@ function studioArt(id) {
         path('M365 125L240 190V311L365 249Z','#dd8c43') +
         path('M161 102L191 87 316 151V203L286 218V166Z','#fff1c9') +
         circle(169,221,24,'#265949')+line('M157 219l9 11 16 -20',ivory,5);
-    } else if (id === 'dashboard' || id === 'saas' || id === 'docs') {
-      const blue = id==='docs'?'#a58cfe':id==='saas'?'#837bfb':'#4cb6f8';
+    } else if (id === 'saas' || id === 'docs') {
+      const blue = id==='docs'?'#a58cfe':'#837bfb';
       art = ground('#111e38') +
         many(27,i=>line(`M0 ${i*20}h480M${i*20} 0v360`,'#8ca2ce',.6,.28));
-      if(id==='dashboard') {
-        art += many(16,i=>{const h=i*10+32+rnd(69); return box(39+i*26,292-h,13,h,blue);}) +
-          line('M34 211L89 202 165 153 229 168 305 102 350 125 432 61','#ffe198',4) + circle(305,102,9,'#ffe198');
-      } else if(id==='docs') {
+      if(id==='docs') {
         art += many(4,i=>group(`translate(0 ${65-i*43})`,path('M72 181L240 92 408 181 240 270Z',i===3?blue:'#293663',`stroke="${blue}" stroke-width="2"`))) +
           line('M201 100L165 118 201 136M279 100L315 118 279 136M257 93L223 144',ivory,7);
       } else {
-        art += many(52,i=>line(`M-5 ${140+i*4}C135 ${-95+i*7} 160 ${465-i*4} 291 ${180-i*2}S448 ${190+i*3} 500 ${97+i*3}`,i%6?blue:'#93e2ff',1.6));
+        // Five calendars share the highlighted time slot.
+        art += many(5,i=>group(`translate(${52+i*77} 76)`,
+          circle(32,0,15,i%2?blue:'#93e2ff')+
+          many(5,j=>box(0,30+j*37,64,32,j===2?'#92eadb':(i+j)%3?'#2e3a60':blue))))+
+          line('M230 195l7 7 13-15',dark,5);
       }
     } else if (id === 'learning') {
       art = ground(dark)+many(110,()=>circle(rnd(480),rnd(360),.5+rnd(2),ivory)) +
