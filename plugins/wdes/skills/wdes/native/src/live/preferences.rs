@@ -94,13 +94,20 @@ pub fn preferences(args: Preferences) -> Result<()> {
     // A lock prevents competing CLI or Live sessions from silently losing votes.
     let _lock = if writing && (!args.vote.is_empty() || dir.exists()) {
         fs::create_dir_all(dir)?;
-        Some(
-            tempfile::Builder::new()
-                .prefix(".preferences.lock")
-                .rand_bytes(0)
-                .tempfile_in(dir)
-                .context("Preferences are locked. Check for another WDES session.")?,
-        )
+        // Lock the stable directory, since saving replaces the preferences file.
+        // The OS releases the lock even if the writer dies without running Drop.
+        #[cfg(unix)]
+        let lock = fs::File::open(dir)?;
+        #[cfg(not(unix))]
+        let lock = fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(dir.join(".preferences.lock"))?;
+        lock.try_lock()
+            .context("Preferences are locked. Check for another WDES session.")?;
+        Some(lock)
     } else {
         None
     };

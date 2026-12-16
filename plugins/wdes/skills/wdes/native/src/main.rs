@@ -251,13 +251,17 @@ fn run(command: Command) -> Result<u8> {
             out,
             run_commands,
             scope,
-        } => audit(
-            &project,
-            &read_json(&scope.policy)?,
-            &out,
-            scope.baseline.as_deref(),
-            run_commands,
-        )?,
+        } => {
+            #[cfg(unix)]
+            wdes_native::audit::listen_for_cancellation()?;
+            audit(
+                &project,
+                &read_json(&scope.policy)?,
+                &out,
+                scope.baseline.as_deref(),
+                run_commands,
+            )?
+        }
         Command::Assess { bundle, scope } | Command::Sarif { bundle, scope } => assess(
             &bundle,
             &read_json(&scope.policy)?,

@@ -91,9 +91,9 @@ pub fn run(
     };
     let settings = json!({
         "url":url.as_str(), "selector":selector, "once":once,
-        "variants":session.path().join("variants.json"),
+        "variants":serde_json::to_value(session.path().join("variants.json"))?,
         "writeFile":writable, "undo":undo, "preferences":preferences,
-        "binary":std::env::current_exe()?,
+        "binary":serde_json::to_value(std::env::current_exe()?)?,
         "panel":PANEL, "focus":focus,
     });
     launch(root, settings)

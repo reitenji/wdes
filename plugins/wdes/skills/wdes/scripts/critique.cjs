@@ -116,16 +116,23 @@ async function sampleControl(page, selector, distinctFrom) {
   if (!rest) return null;
   const sample = {...await el.evaluate(controlContext),rest,hover:null};
   if (sample.state === 'disabled') return sample;
+  const entry = await el.evaluateHandle(readStyles,'watch');
+  const timeout = 2000;
+  const deadline = performance.now() + timeout;
+  let hover;
   try {
-    // Use the review page's normal action timeout. On busy renderers the
-    // pointer event can arrive before Chromium updates the style state.
-    await el.hover();
-    await page.waitForFunction(node=>node.matches(':hover'),el);
-    const hover = await el.evaluate(readStyles,'hover');
-    if (hover) {
-      sample.hover = Object.fromEntries(changedKeys(rest,hover).map(k=>[k,hover[k] ?? 'absent']));
-    }
-  } catch { /* Covered or detached controls have no reliable hover sample. */ }
+    await el.hover({timeout});
+    // Chromium can update :hover after the pointer event. Share one budget.
+    const remaining = Math.ceil(deadline - performance.now());
+    if (remaining > 0) await page.waitForFunction(node=>node.matches(':hover'),el,{timeout:remaining});
+    hover = await el.evaluate(readStyles,'hover');
+  } catch { /* The control may be covered, detached or moving. */ }
+  if (!hover) {
+    hover = await entry.evaluate(state=>state.hover).catch(()=>null);
+    sample.hoverNote = hover ? 'Measured on pointer entry only. Hover did not settle.' :
+      `No hover sample within ${timeout/1000} seconds. Check for occlusion or movement.`;
+  }
+  if (hover) sample.hover = Object.fromEntries(changedKeys(rest,hover).map(k=>[k,hover[k] ?? 'absent']));
   return sample;
 }
 
@@ -136,7 +143,7 @@ function compareControls(lead,peer) {
   for (const key of changedKeys(lead.rest,peer.rest)) {
     rest[key] = {lead:lead.rest[key] ?? 'absent',peer:peer.rest[key] ?? 'absent'};
   }
-  const summary = ({edges,lines,hover}) => ({edges,lines,hover});
+  const summary = ({edges,lines,hover,hoverNote}) => ({edges,lines,hover,hoverNote});
   return {state:'compared',controlState:lead.state,rest,lead:summary(lead),peer:summary(peer)};
 }
 
@@ -154,7 +161,8 @@ function comparisonNote(c) {
     const changes = s.hover ? Object.entries(s.hover).map(([k,v])=>k+' '+v).join(', ') || 'no sampled change' : 'unavailable';
     html += '<p><strong>' + name + '</strong> · bordered edges touching siblings · ' +
       (s.edges.join(', ') || 'none detected') +
-      (s.lines.length ? ' · possible rule on ' + s.lines.join(', ') : '') + ' · hover · ' + escape(changes) + '</p>';
+      (s.lines.length ? ' · possible rule on ' + s.lines.join(', ') : '') + ' · hover · ' + escape(changes) +
+      (s.hoverNote ? ' · ' + escape(s.hoverNote) : '') + '</p>';
   }
   return html + '<p>Mouse samples use reduced motion with transitions suppressed. Check the actual transition, focus and touch separately.</p>';
 }
@@ -170,7 +178,7 @@ function designTrials({lead, support, pair, repeat, comparison}, intent) {
     if (key) trial('product pattern',
       'Try the existing variant first. Compare ' + key + ' (' + rest[key].lead + ' → ' + rest[key].peer + ') in the whole view.',
       'Keep a deliberate exception if it improves the task without competing with the primary action or hiding a state.');
-    const extraSurface = target.hover && peer.hover && Object.keys(target.hover).some(k=>
+    const extraSurface = target.hover && peer.hover && !target.hoverNote && !peer.hoverNote && Object.keys(target.hover).some(k=>
       /(?:^| )(background-color|box-shadow|border-radius|border-width|transform|translate|scale|rotate|opacity|visibility)$/.test(k) && !(k in peer.hover));
     if (extraSurface) {
       const boundary = target.edges.length || target.lines.length;

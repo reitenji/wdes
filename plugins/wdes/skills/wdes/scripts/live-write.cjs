@@ -2,7 +2,7 @@
 
 // The inspected document can propose a change. It never receives a filesystem
 // binding, a reference to the review context or the user's approval event.
-function createLiveEditor(config, parseVariants) {
+function createLiveEditor(config, parseVariants, sameTarget) {
   const fs = require('node:fs');
   const path = require('node:path');
   const { fileURLToPath } = require('node:url');
@@ -138,7 +138,7 @@ function createLiveEditor(config, parseVariants) {
           }
         });
       }, { patch, source, key });
-      if (page.isClosed() || page.url() !== config.url) throw Error('Live page changed. Reopen Live.');
+      if (page.isClosed() || !sameTarget(page.url(), new URL(config.url))) throw Error('Live page changed. Reopen Live.');
       if (action === 'save') return commit(patch);
       if (action === 'vote' && key) {
         const result = require('node:child_process').execFileSync(config.binary, ['preferences', '--vote', key],

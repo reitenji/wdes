@@ -24,11 +24,19 @@ function allowed(candidate, origin) {
 }
 
 function readStyles(node, surfaceState) {
+  if (surfaceState==='watch') {
+    // A shrinking control can lose hit testing before Playwright finishes hover().
+    const entry = {};
+    node.addEventListener('pointerenter', event => {
+      if (event.isTrusted) entry.hover = readStyles(node,'hover');
+    }, {once:true});
+    return entry;
+  }
   if (surfaceState==='hover' && !node.matches(':hover')) return null;
-  // A visible control can fade all the way out while still matching :hover.
+  // A visible control can fade or shrink to zero while still matching :hover.
   if (!node.isConnected || !node.checkVisibility({opacityProperty:surfaceState!=='hover',visibilityProperty:true})) return null;
   const rect = node.getBoundingClientRect();
-  if (!rect.width || !rect.height) return null;
+  if (surfaceState!=='hover' && (!rect.width || !rect.height)) return null;
   const style = getComputedStyle(node);
   const keys = [
     'font-family','font-size','font-weight','line-height','letter-spacing','color','background-color',

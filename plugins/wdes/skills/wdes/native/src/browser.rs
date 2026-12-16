@@ -12,14 +12,14 @@ use crate::util::{digest, inside, nonempty, read_json, write_json};
 const BRIDGE: &str = include_str!("../../scripts/browser.cjs");
 const AXE_SHA: &str = "fb83a4378d978ecb7d2dae48a3a3778a84c971ac692f3afd45d714fba89c0f0d";
 
+pub(crate) fn is_local_server(url: &Url) -> bool {
+    matches!(url.scheme(), "http" | "https")
+        && matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"))
+}
+
 pub(crate) fn page_url(root: &Path, source: &str) -> Result<Url> {
     match Url::parse(source) {
-        Ok(url)
-            if matches!(url.scheme(), "http" | "https")
-                && matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]")) =>
-        {
-            Ok(url)
-        }
+        Ok(url) if is_local_server(&url) => Ok(url),
         Err(url::ParseError::RelativeUrlWithoutBase) => {
             let file = inside(root, source)?;
             ensure!(file.is_file(), "Missing page fixture");
@@ -468,7 +468,7 @@ pub fn browser_check(
         .get("snapshot")
         .map(|_| ctx.bundle.join(format!("{}-screen.png", ctx.id)));
     let request = serde_json::to_vec(&json!({
-        "check": check, "url": url.as_str(), "axe": axe, "screenshot": screenshot
+        "check": check, "url": url.as_str(), "axe": axe, "screenshot": serde_json::to_value(&screenshot)?
     }))?;
     let argv = ["node".to_owned(), "-e".to_owned(), BRIDGE.to_owned()];
     let (code, path) = execute(&argv, root, ctx, "browser", Some(&request))?;

@@ -28,8 +28,14 @@ pub(crate) fn viewport(value: &Value) -> Result<[u64; 2]> {
 
 fn matches_route(source: &str, route: &str) -> bool {
     match Url::parse(source) {
-        Ok(url) => url.path() == route,
-        Err(_) => source.split(['?', '#']).next() == Some(route),
+        Ok(url) => crate::browser::is_local_server(&url) && url.path() == route,
+        Err(url::ParseError::RelativeUrlWithoutBase) => {
+            let file = source.strip_prefix("./").unwrap_or(source);
+            route.strip_prefix('/') == Some(file)
+                && !file.contains(['\\', '\0'])
+                && file.split('/').all(|part| !matches!(part, "" | "." | ".."))
+        }
+        Err(_) => false,
     }
 }
 

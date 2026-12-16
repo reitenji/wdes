@@ -61,7 +61,7 @@ impl Options {
             out.parent().is_some_and(|p| p.is_dir()),
             "Missing report directory"
         );
-        let config = json!({"mode":mode,"checks":checks,"out":out,"viewports":viewports,
+        let config = json!({"mode":mode,"checks":checks,"out":serde_json::to_value(&out)?,"viewports":viewports,
             "pages":urls.iter().map(|u|u.as_str()).collect::<Vec<_>>(),"template":REPORT});
         // Pass the flow through a pipe. Keep values off disk and out of the command line.
         let node =

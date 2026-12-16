@@ -290,6 +290,6 @@ Mevcut bir hook zincirine isteğe bağlı olarak [staged politika denetimini](ex
 
 ## Sürüm ve kapsam
 
-WDES 3.1.0, standart 1.0.0 ve kanıt biçimi 2 kullanır. Katalog kimlikleri ve v1 rapor biçimi korunur. `wdes-native rules validate-report` komutu raporun yapısını doğrular. Yayın kararı için `wdes-native assess` kanıt paketini yeniden değerlendirir. Görsel eleştiri, tasarım kararı, manuel erişilebilirlik incelemesi ve saha performansı ayrıca değerlendirilir.
+WDES 4.3.2, standart 1.0.0 ve kanıt biçimi 2 kullanır. Katalog kimlikleri ve v1 rapor biçimi korunur. `wdes-native rules validate-report` komutu raporun yapısını doğrular. Yayın kararı için `wdes-native assess` kanıt paketini yeniden değerlendirir. Görsel eleştiri, tasarım kararı, manuel erişilebilirlik incelemesi ve saha performansı ayrıca değerlendirilir.
 
 [Değişiklikler](CHANGELOG.md) · [Mimari karar](docs/ADR-001.md) · [Araç seçimi](docs/ADAPTERS.md)

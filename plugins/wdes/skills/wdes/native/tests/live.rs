@@ -32,7 +32,7 @@ fn live(root: &Path, url: &str, selector: Option<&str>, ok: bool) -> Value {
     );
     if !ok {
         assert!(output.stdout.is_empty());
-        return Value::Null;
+        return serde_json::from_slice(&output.stderr).unwrap_or(Value::Null);
     }
     let raw = String::from_utf8(output.stdout).unwrap();
     assert!(!raw.contains("private form input") && !raw.contains("Private copy"));
@@ -74,14 +74,24 @@ fn reject_non_local_targets_before_browser_start() {
     let project = dir.path().join("project");
     fs::create_dir(&project).unwrap();
     fs::write(dir.path().join("outside.html"), FIXTURE).unwrap();
-    for url in [
-        "../outside.html",
-        "file:///outside.html",
-        "https://example.org",
-        "http://user:password@localhost/",
-        "http://localhost.example.org/",
+    let local_only = "Use a project file or local development server";
+    for (url, expected) in [
+        ("../outside.html", "Path outside root"),
+        ("file:///outside.html", local_only),
+        ("https://example.org", local_only),
+        (
+            "http://user:password@localhost/",
+            "Use a local URL without credentials",
+        ),
+        ("http://localhost.example.org/", local_only),
     ] {
-        live(&project, url, None, false);
+        let error = live(&project, url, None, false);
+        assert!(
+            error["error"]
+                .as_str()
+                .is_some_and(|e| e.starts_with(expected)),
+            "{url}: {error}"
+        );
     }
 }
 
@@ -246,13 +256,31 @@ fn review_and_undo_live_source_edit() {
 fn restrict_source_edits_to_project_html() {
     let dir = tempfile::tempdir().unwrap();
     fs::write(dir.path().join("style.css"), "h1{}").unwrap();
-    for args in [
-        &["--demo", "--edit"][..],
-        &["--url", "http://localhost:3000", "--edit"],
-        &["--url", "style.css", "--edit"],
-        &["--url", "../index.html", "--undo"],
-        &["--url", "index.html", "--edit", "--undo"],
-        &["--url", "index.html", "--edit", "--once"],
+    for (args, expected) in [
+        (
+            &["--demo", "--edit"][..],
+            "Editing requires a local HTML file",
+        ),
+        (
+            &["--url", "http://localhost:3000", "--edit"],
+            "Use a project-relative HTML file",
+        ),
+        (
+            &["--url", "style.css", "--edit"],
+            "Use a project-relative HTML file",
+        ),
+        (
+            &["--url", "../index.html", "--undo"],
+            "Use a project-relative HTML file",
+        ),
+        (
+            &["--url", "index.html", "--edit", "--undo"],
+            "cannot be used with",
+        ),
+        (
+            &["--url", "index.html", "--edit", "--once"],
+            "cannot be used with",
+        ),
     ] {
         let output = Command::new(env!("CARGO_BIN_EXE_wdes-native"))
             .args(["live", "--project"])
@@ -260,6 +288,10 @@ fn restrict_source_edits_to_project_html() {
             .args(args)
             .output()
             .unwrap();
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains(expected),
+            "{output:?}"
+        );
         assert_eq!(output.status.code(), Some(2), "{output:?}");
     }
 }
@@ -334,4 +366,56 @@ fn reject_linked_project_state() {
         .unwrap();
     assert_eq!(output.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&output.stderr).contains("symlinks"));
+}
+
+#[test]
+#[cfg(unix)]
+fn preference_lock_expires_with_the_writer() {
+    let project = tempfile::tempdir().unwrap();
+    let state = project.path().join(".wdes");
+    fs::create_dir(&state).unwrap();
+    fs::write(state.join(".preferences.lock"), "").unwrap();
+    let vote = || {
+        Command::new(env!("CARGO_BIN_EXE_wdes-native"))
+            .current_dir(project.path())
+            .args(["preferences", "--vote", "wrap:pretty"])
+            .output()
+            .unwrap()
+    };
+    assert!(vote().status.success());
+    let active = fs::File::open(&state).unwrap();
+    active.try_lock().unwrap();
+    let busy = vote();
+    assert!(!busy.status.success());
+    assert!(String::from_utf8_lossy(&busy.stderr).contains("Preferences are locked"));
+    drop(active);
+    assert!(vote().status.success());
+    assert_eq!(
+        wdes_native::live::preference_scores(project.path()).unwrap()["wrap:pretty"],
+        2
+    );
+}
+
+#[test]
+#[ignore = "requires a local fixture server"]
+fn fixture_server_recovers_after_missing_file() {
+    use std::io::{Read, Write};
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("fixture.html");
+    let url = support::serve(&file, 0);
+    let request = || {
+        let mut stream =
+            std::net::TcpStream::connect(url.strip_prefix("http://").unwrap()).unwrap();
+        stream
+            .write_all(
+                b"GET /fixture.html HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",
+            )
+            .unwrap();
+        let mut reply = String::new();
+        stream.read_to_string(&mut reply).unwrap();
+        reply
+    };
+    assert!(request().starts_with("HTTP/1.1 500"));
+    fs::write(file, "recovered").unwrap();
+    assert!(request().ends_with("recovered"));
 }

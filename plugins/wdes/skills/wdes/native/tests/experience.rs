@@ -91,6 +91,30 @@ fn matrix_requires_declared_routes_viewports_and_flows() {
 
 #[test]
 #[ignore = "requires Chromium and Playwright"]
+fn ignored_controls_are_gaps_and_only_exposed_unnamed_controls_are_findings() -> Result<()> {
+    let temp = tempdir()?;
+    let root = temp.path();
+    let file = root.join("a.html");
+    fs::write(
+        &file,
+        format!("{PAGE}<button id='close' hidden aria-label='Close'></button><button id='empty'></button>"),
+    )?;
+    let mut check = browser(&support::serve(&file, 0));
+    check["named_controls"] = json!(["#save", "#close", "#empty"]);
+    let out = root.join("controls");
+    audit(root, &plan(&[check]), &out, None, false)?;
+    let record: Value = serde_json::from_slice(&fs::read(out.join("page.json"))?)?;
+    assert_eq!(record["state"], "incomplete");
+    assert!(record["detail"].as_str().unwrap().contains("#close"));
+    let findings = record["findings"].as_array().unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0]["rule"], "A11Y-002");
+    assert_eq!(findings[0]["anchor"], r##"["#empty"]"##);
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
 fn geometry_coverage_and_reassessment() -> Result<()> {
     let temp = tempdir()?;
     let root = temp.path();
