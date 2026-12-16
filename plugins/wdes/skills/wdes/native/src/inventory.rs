@@ -25,7 +25,6 @@ fn names(manifest: &Map<String, Value>, field: &str) -> Result<Vec<String>, Stri
                     .ok_or_else(|| format!("{field}: expected a name"))
             })
             .collect(),
-        Some(Value::String(text)) => Ok(text.chars().map(|c| c.to_string()).collect()),
         _ => Err(format!("{field}: expected a collection of names")),
     }
 }
@@ -87,12 +86,14 @@ pub fn run(project: &Path) -> Result<(), String> {
     };
     for path in paths {
         let file = Path::new(path);
-        if file.file_name().is_some_and(|name| name == "package.json")
-            && !file.iter().any(|component| component == "node_modules")
-        {
+        if file.iter().any(|component| component == "node_modules") {
+            continue;
+        }
+        if file.file_name().is_some_and(|name| name == "package.json") {
             inventory.packages.insert(path, read_package(&root, path)?);
         }
-        let lower = path.to_lowercase();
+        // Match directory boundaries at the project root as well as in subdirectories.
+        let lower = format!("/{}", path.to_lowercase());
         for ((_, terms), entries) in CATEGORIES.iter().zip(&mut inventory.candidates) {
             if entries.len() < 60 && terms.iter().any(|&term| lower.contains(term)) {
                 entries.push(path);

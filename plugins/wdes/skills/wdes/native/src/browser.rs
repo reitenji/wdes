@@ -81,7 +81,6 @@ fn validate(check: &Value) -> Result<()> {
         "named_controls requires selectors"
     );
     let steps = optional_array(check, "steps")?;
-    let mut asserted = false;
     for step in steps {
         ensure!(nonempty(&step["selector"]), "Browser steps need a selector");
         match step["action"].as_str() {
@@ -94,14 +93,15 @@ fn validate(check: &Value) -> Result<()> {
                     step["action"] == "expect_visible" || step["value"].is_string(),
                     "Missing expected value"
                 );
-                asserted = true;
             }
             _ => bail!("Unknown browser action"),
         }
     }
     ensure!(
-        steps.is_empty() || asserted,
-        "Browser flows need an explicit outcome assertion"
+        steps.last().is_none_or(|step| step["action"]
+            .as_str()
+            .is_some_and(|a| a.starts_with("expect_"))),
+        "Browser flows must end with an explicit outcome assertion"
     );
     if let Some(budget) = check.get("dom_ready_budget_ms") {
         ensure!(
@@ -121,7 +121,7 @@ fn validate(check: &Value) -> Result<()> {
         );
     }
     ensure!(
-        asserted
+        !steps.is_empty()
             || check["reflow"] == true
             || !rules.is_empty()
             || !controls.is_empty()
@@ -507,6 +507,18 @@ pub fn browser_check(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_assertion_before_an_action_cannot_verify_its_outcome() {
+        let visible = json!({"action":"expect_visible","selector":"#save"});
+        let click = json!({"action":"click","selector":"#save"});
+        let mut check = json!({"viewport":[320,600],"steps":[visible,click]});
+        assert!(validate(&check).is_err());
+        check["steps"] = json!([visible, click, visible]);
+        assert!(validate(&check).is_ok());
+        check["steps"] = json!([visible]);
+        assert!(validate(&check).is_ok());
+    }
 
     #[test]
     fn browser_anchors_keep_schema_two_format() {

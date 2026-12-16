@@ -91,6 +91,28 @@ fn matrix_requires_declared_routes_viewports_and_flows() {
 
 #[test]
 #[ignore = "requires Chromium and Playwright"]
+fn incomplete_current_check_does_not_inherit_a_baseline_exception() -> Result<()> {
+    let temp = tempdir()?;
+    let root = temp.path();
+    let file = root.join("a.html");
+    fs::write(&file, PAGE)?;
+    let mut check = browser(".");
+    check["named_controls"] = json!(["#save"]);
+    check["first_screen"] = json!([{"id":"below","selector":"#below","required":true}]);
+    let mut policy = plan(&[check]);
+    policy["allow_existing_noncritical"] = json!(true);
+    let base = root.join("base");
+    let first = audit(root, &policy, &base, None, false)?;
+    assert_eq!(first["decision"], "blocked");
+    fs::write(&file, PAGE.replace("id=\"save\"", "id=\"other\""))?;
+    let result = audit(root, &policy, &root.join("changed"), Some(&base), false)?;
+    assert_eq!(result["findings"][0]["origin"], "unknown");
+    assert_eq!(result["decision"], "blocked");
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
 fn ignored_controls_are_gaps_and_only_exposed_unnamed_controls_are_findings() -> Result<()> {
     let temp = tempdir()?;
     let root = temp.path();

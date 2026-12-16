@@ -75,6 +75,20 @@ fn budget_origin_and_reassessment_use_the_verified_baseline() -> Result<()> {
 }
 
 #[test]
+fn reassessment_rejects_a_changed_or_missing_bundled_policy() -> Result<()> {
+    let f = Fixture::new()?;
+    let (_, bundle) = f.run("run", None, false)?;
+    let path = bundle.join("policy.json");
+    let mut changed = f.policy.clone();
+    changed["scope"] = json!("unrelated");
+    fs::write(&path, serde_json::to_vec(&changed)?)?;
+    assert!(assess(&bundle, &f.policy, None).is_err());
+    fs::remove_file(path)?;
+    assert!(assess(&bundle, &f.policy, None).is_err());
+    Ok(())
+}
+
+#[test]
 fn rejects_missing_records_changed_policies_and_overwrites() -> Result<()> {
     let mut f = Fixture::new()?;
     let (_, bundle) = f.run("run", None, false)?;
@@ -302,6 +316,12 @@ fn architecture_includes_staged_and_untracked_files() -> Result<()> {
         .map(|v| &v["location"])
         .collect();
     assert_eq!(changed, ["app.css", "routes/nested/new.js"]);
+    // The staged edit will still ship even when the worktree matches HEAD again.
+    fs::write(f.project.join("app.css"), ".ok {}\n")?;
+    f.check()["protected"] = json!(["app.css"]);
+    let (staged, _) = f.run("staged", None, false)?;
+    assert_eq!(staged["decision"], "blocked");
+    assert_eq!(staged["findings"][0]["location"], "app.css");
     Ok(())
 }
 
@@ -315,6 +335,7 @@ fn scope_escape_and_unverified_scanners_cannot_pass() -> Result<()> {
         ("absolute", json!([outside])),
         ("absent", json!(["absent.js"])),
         ("repeat", json!(["app.css", "app.css"])),
+        ("alias", json!(["app.css", "./app.css"])),
     ] {
         f.check()["files"] = files;
         assert_eq!(

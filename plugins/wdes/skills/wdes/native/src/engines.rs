@@ -140,8 +140,8 @@ fn file_list<'a>(root: &Path, check: &'a Value) -> Result<Vec<Source<'a>>> {
     let mut seen = HashSet::new();
     let mut files = Vec::new();
     for name in strings(&check["files"])? {
-        ensure!(seen.insert(name), "Repeated file: {name}");
         let path = inside(root, name)?;
+        ensure!(seen.insert(path.clone()), "Repeated file: {name}");
         ensure!(path.is_file(), "Missing file: {name}");
         files.push(Source { name, path });
     }
@@ -262,20 +262,25 @@ fn architecture(check: &Value, root: &Path, ctx: &mut Context<'_>) -> Result<Eng
         .canonicalize()?;
     let generated = staging.strip_prefix(root).ok();
     let mut changed = BTreeSet::new();
-    for (name, args) in [
-        (
+    // A worktree edit can mask a different version already staged for commit.
+    let diff = |cached: bool| {
+        let mut args = vec![
+            "git",
             "diff",
-            vec![
-                "git",
-                "diff",
-                "--relative",
-                "--no-renames",
-                "--name-only",
-                "-z",
-                base,
-                "--",
-            ],
-        ),
+            "--relative",
+            "--no-renames",
+            "--name-only",
+            "-z",
+        ];
+        if cached {
+            args.push("--cached");
+        }
+        args.extend([base, "--"]);
+        args
+    };
+    for (name, args) in [
+        ("diff", diff(false)),
+        ("staged", diff(true)),
         (
             "untracked",
             vec!["git", "ls-files", "--others", "--exclude-standard", "-z"],
@@ -309,7 +314,7 @@ fn architecture(check: &Value, root: &Path, ctx: &mut Context<'_>) -> Result<Eng
             )
         })
         .collect();
-    Ok(("WDES git scope".into(), "1".into(), findings))
+    Ok(("WDES git scope".into(), "2".into(), findings))
 }
 
 fn budget(check: &Value, root: &Path, ctx: &mut Context<'_>, target: &str) -> Result<EngineOutput> {
