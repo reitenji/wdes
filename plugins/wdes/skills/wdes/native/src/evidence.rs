@@ -25,9 +25,11 @@ fn load_records<'a>(
     config: &str,
 ) -> Result<Vec<Record<'a>>> {
     let run = read_json(&inside(bundle, "run.json")?)?;
+    let bundled_policy = read_json(&inside(bundle, "policy.json")?)?;
     ensure!(
         run["schema"] == 2
             && run["policy"] == config
+            && canonical(&bundled_policy) == config
             && run["project"] == policy["project"]
             && run
                 .get("scope")
@@ -257,11 +259,12 @@ impl Group<'_> {
         let comparable = self.sources.iter().all(|source| {
             let current = &source.record.data;
             let name = current["id"].as_str().unwrap_or_default();
-            previous.get(name).is_some_and(|prior| {
-                prior["state"] == "complete"
-                    && prior["version"] == current["version"]
-                    && prior["tool"] == current["tool"]
-            })
+            current["state"] == "complete"
+                && previous.get(name).is_some_and(|prior| {
+                    prior["state"] == "complete"
+                        && prior["version"] == current["version"]
+                        && prior["tool"] == current["tool"]
+                })
         });
         if !comparable {
             return "unknown";
