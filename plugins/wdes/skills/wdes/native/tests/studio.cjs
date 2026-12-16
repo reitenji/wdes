@@ -43,6 +43,8 @@ async function run(){
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await enlarged.evaluate(style=>style.remove());
     await page.setViewportSize({width:390,height:844});
+    // The media query listener moves the settings after the preview on the next render.
+    await page.locator('main > #settings').waitFor({state:'attached'});
     const product=page.locator('#product');
     await page.locator('#directions button').last().focus();
     await page.keyboard.press('Tab');
