@@ -111,8 +111,11 @@
       @media (max-height:680px) {
         section { max-height:52vh }
       }
-      @media (max-width:360px) {
+      @media (max-width:400px) {
         header { gap:3px; padding-left:10px }
+        header:has(#assistant:not([hidden])) .mark { display:none }
+      }
+      @media (max-width:360px) {
         section { right:6px; bottom:6px; width:calc(100% - 12px) }
         .preview { padding:0 10px 10px }
         .tabs button { font-size:11px; padding:0 2px }

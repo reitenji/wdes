@@ -62,9 +62,13 @@ async function run() {
       assert.equal((await next('ready')).variants, config.variants);
       assert.equal((await next('selected')).findings.length, 4);
       const panel = page.locator('[data-wdes-live]');
+      const initialSize = page.viewportSize();
+      await page.setViewportSize({ width: 320, height: 844 });
       await panel.locator('#assistant').click();
+      assert(await panel.locator('section').evaluate(el => el.scrollWidth === el.clientWidth));
       assert.match(await panel.locator('#connect-prompt').inputValue(), new RegExp(id));
       await panel.locator('#assistant').click();
+      await page.setViewportSize(initialSize);
       const click = name => panel.getByRole('button', { name, exact: true }).click();
       await click('Pick');
       await page.locator('#small').click();
