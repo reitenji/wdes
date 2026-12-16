@@ -1,110 +1,46 @@
 # WDES
 
-**Web Design Engineering Standard** · [English](docs/ENGLISH.md) · [Bağımsız skill paketi](docs/STANDALONE.md)
+**Web Design Engineering Standard** · [Türkçe](README.tr.md) · [Installation](#installation) · [Portable skill](docs/STANDALONE.md) · [Changelog](CHANGELOG.md)
 
-Bir ürün fikrini tasarım sistemine dönüştür, mevcut arayüzde seçenekleri dene ve sonucu gerçek tarayıcıda ölç. WDES, Codex için Türkçe ve İngilizce tasarım rehberleri, çevrimdışı bir stüdyo ve Rust ile yazılmış denetim araçları sunar.
+Design a web interface around a real task, compare alternatives and test the chosen design in a browser. WDES combines a Codex skill, an offline design studio and a Rust CLI for visual review and repeatable checks.
 
-[Kurulum](#kurulum) · [Canlı deneme](#canlı-deneme) · [Karşılaştırma](#karşılaştırma) · [16 tasarım komutu](#tasarım-komutları) · [Denetim](#denetim) · [Değişiklikler](CHANGELOG.md)
-
-Proje klasöründe [Skills CLI](https://github.com/vercel-labs/skills) ile kurmak için aşağıdaki komutu kullan. Codex eklentisiyle kurulum da [aşağıda](#kurulum).
+Try it in your project with the [Skills CLI](https://github.com/vercel-labs/skills).
 
 ```sh
 npx skills add reitenji/wdes --skill wdes --agent codex
 ```
 
-![WDES Studio içinde göl evi rezervasyonunun gün ve saat seçimi, renkleri ve tasarım yönleri](docs/wdes-studio.png)
+![WDES Studio showing the arrival date and boat times for a lake house, with three layouts and editable colors](docs/wdes-studio-en.png)
 
-## İlk tasarımını dene
+## Try a design
 
-Codex'te `$wdes studio Bir göl evi için Türkçe rezervasyon ekranı tasarla` yaz. WDES, 16 ürün türü arasından anahtar kelimelere göre bir öneri sunar. Stüdyoda aynı içeriği üç farklı düzende deneyebilir, renkleri ve boşlukları değiştirip sonucu açık ve koyu temada görebilirsin.
+Ask Codex to `$wdes studio Design a booking page for a lakeside cabin`. The skill works from the visitor's task and the components already in your project. You can also [install the optional CLI](#installation) to generate an interactive example.
 
-Terminalde çalışıyorsan [kurulumdan](#kurulum) sonra şu komutla başla.
+```sh
+wdes-native studio "Lake house booking" --out cabin
+```
+
+Open `cabin/index.html`. Pick 9 June, when no boats are available. Move to the next opening. The old time should clear and confirmation should stay disabled until you select a new departure.
+
+Studio covers 16 product types. Compare **Signature**, **Focus** and **Story** with the same content. Try a meal with different allergens, sort meter readings after changing periods, or switch delivery dates and check the total. The examples use fictional data and run offline.
+
+- Run `wdes-native studio --list` to see the product IDs. Use `--profile dashboard` to override keyword matching.
+- Adjust the accent, spacing, theme and preview width. Export the current selection as `tokens.css`, `system.json` and `DESIGN.md`. Use a fresh directory for each CLI export.
+- For a trusted local HTML file, run `wdes-native refine --page index.html --system cabin/system.json --out trial`. Inspect the result at phone and desktop widths. Applying a change requires `--apply` with a new output directory. See [refinement and undo](plugins/wdes/skills/wdes/references/workflows/REFINE.md).
+
+### Language
+
+WDES replies in your language and keeps the product's own locale. Studio, the built-in magazine demo and the visual comparison report default to English. Choose Turkish with `--lang tr`. The flag changes the generated content, leaving the page under review alone.
 
 ```sh
 wdes-native studio "Göl evi rezervasyonu" --lang tr --out ornek
+wdes-native live --demo --lang tr
+wdes-native visual --reference frame.png --page index.html --lang tr --out fark
 ```
 
-Tarayıcıda `ornek/index.html` dosyasını aç. 9 Haziran'ı seçip dolu günden ilk uygun sefere geç. Eski saatin silindiğini ve yeni bir saat seçilene kadar onayın kapalı kaldığını kontrol et. Bu yerel örnek gerçek rezervasyon yapmaz.
+## Installation
 
-**Dışa aktar** menüsünden CSS değişkenlerini, tasarım notlarını ve `system.json` dosyasını indir. Başlangıç dosyaları da `ornek` klasöründe bulunur. Seçilen tasarımı mevcut bir yerel HTML sayfasında denemek için `wdes-native refine --page index.html --system ornek/system.json --out deneme` çalıştır. Tarayıcıda seçimleri değiştirdiysen indirdiğin JSON yolunu kullan. Kaynak dosyaya yazmak için ayrıca `--apply` gerekir.
-
-[Ürün rehberleri ve kullanım](plugins/wdes/skills/wdes/references/workflows/STUDIO.md) · [Çevrimdışı Studio ve skill paketlerinin yer aldığı başarılı çalıştırmalar](https://github.com/reitenji/wdes/actions/workflows/validate.yml)
-
-## Tasarım kararlarını WDES'e bırak
-
-Codex’te sayfayı ve amacı belirt.
-
-```text
-$wdes polish index.html
-Sayfanın görsel kimliğini güçlendir. Metinleri, çizimleri ve işlevleri koru.
-Mobil ve masaüstü düzenini iyileştir, sonucu tarayıcıda doğrula.
-```
-
-WDES önce sayfaya karakterini veren ilişkiyi bulur. Bir dergide başlığın iki satırı arasındaki vurgu, sefer panosunda ise saatlerin hizası önemli olabilir. İki düzeni gerçek içerikle dener. Biri kimliği daha iyi koruyor, diğeri kullanımı kolaylaştırıyorsa güçlü yanlarını üçüncü bir düzende birleştirir. Düzenleme istediğinde seçtiği çözümü kaynağa uygular ve tekrar kontrol eder.
-
-Codex [tasarım akışını](plugins/wdes/skills/wdes/references/workflows/DIRECTION.md) gerçek ekran görüntüleri üzerinden yürütür. WDES 4 ayrıca statik HTML'de tasarım seçenekleri üretir, ölçer ve açıkça istendiğinde kaynağa uygular.
-
-## WDES 4 ile dene
-
-Kurulumdan sonra güvendiğin yerel bir projede çalış. Aşağıdaki komutlar için Node.js, tarayıcı kullananlar için ayrıca Playwright ve Chromium gerekir. Her rapor için yeni bir çıktı yolu kullan.
-
-```sh
-wdes-native identity --project . --sector dergi --audience "mobil okuyucular"
-wdes-native refine --page index.html --action "#abone" --sector dergi --out deneme
-```
-
-`#abone` yerine sayfandaki ana işlemi seç. Önce `deneme/blind.html` ile seçeneklere isimsiz bak, sonra `deneme/index.html` ile ölçümleri incele. Üç seçenek, birleşik düzen ve gerekirse bir düzeltme denenir. Metin büyütme, yatay taşma, görünürlük ve satır sonları 320, 390, 768 ve 1280 pikselde sınanır. Başarılı ölçümler estetik kaliteyi garanti etmez.
-
-```sh
-wdes-native refine --page index.html --action "#abone" --sector dergi --out uygulama --apply
-wdes-native refine --page index.html --undo
-```
-
-[Otomatik uygulama ve geri alma](plugins/wdes/skills/wdes/references/workflows/REFINE.md) yalnızca tek bir açık `</head>` etiketi olan statik UTF-8 HTML dosyasında çalışır. Kaydedilen sayfa yeniden ölçülür. Arada düzenlenen bir dosyanın üzerine geri alma işlemi yazmaz. React ve benzeri projelerde Codex seçilen görünümü ilgili bileşene taşır.
-
-| Amaç | Başlangıç komutu |
-|---|---|
-| [Live'da CSS farkını incele, onayla veya geri al](plugins/wdes/skills/wdes/references/workflows/LIVE.md) | `wdes-native live --url index.html --edit` veya `--undo` |
-| [Proje tercihini kaydet](plugins/wdes/skills/wdes/references/workflows/MEMORY.md) | `wdes-native preferences --vote identity:editorial` |
-| [Giriş, etkileşim ve yükleme hareketleri üret](plugins/wdes/skills/wdes/references/workflows/REFINE.md#motion) | `wdes-native motion --motion calm --out feedback.css` |
-| [Tıklama, klavye ve sonuç kontrolünü dene](plugins/wdes/skills/wdes/references/workflows/JOURNEY.md) | `wdes-native journey --page index.html --flow task.json --out task.html` |
-| [Birden fazla sayfadaki bileşenleri karşılaştır](plugins/wdes/skills/wdes/references/workflows/CONSISTENCY.md) | `wdes-native consistency --page index.html --page detail.html --out drift.html` |
-| [Figma, PNG veya HTML ile farkı ölç](plugins/wdes/skills/wdes/references/workflows/VISUAL.md) | `wdes-native visual --page index.html --reference frame.png --viewport 390x844 --out fark` |
-
-Tercihleri görmek için `wdes-native preferences`, silmek için `wdes-native preferences --reset` çalıştır. Yalnızca açıkça verilen oyların sayısı projedeki `.wdes/preferences.json` dosyasına kaydedilir. Figma bağlantısı için `--reference frame.png` yerine `--figma "<kare bağlantısı>"` ve ortamda `FIGMA_TOKEN` kullan. Erişim anahtarını dosyalara ekleme.
-
-Bu depoda [Visual review](.github/workflows/visual.yml) her PR için iki örnek ekranın taban ve önerilen sürümlerini iki genişlikte karşılaştırır. Değişen piksel sayıları iş özetinde, görseller ve HTML raporları `visual-review` arşivindedir. Kendi projen için sayfa yollarını güncelle.
-
-## Görsel eleştiri
-
-`$wdes critique` ile önce kullanıcının neyi fark etmesi ve hangi iki bilgiyi ilişkilendirmesi gerektiğini belirt. Örneğin “Peronu değişen treni bulmak istiyorum. Saatleri karşılaştırmayı zorlaştırmadan değişikliği nasıl belirginleştiririz?” WDES [görsel eleştiri kılavuzunu](plugins/wdes/skills/wdes/references/workflows/CRITIQUE.md) kullanarak hiyerarşi, tipografi, boşluk ve yoğunluk, renk, tekrar ve kompozisyonu bu göreve göre değerlendirir.
-
-Bu kaynak kopyasından derlenen CLI ile [örnek panoyu](examples/departures.html) depo kökünden inceleyebilirsin. Node.js, Playwright ve Chromium gerekir.
-
-```sh
-wdes-native critique --page examples/departures.html --intent scan \
-  --lead '#change' --support '#time' --repeat '.platform' \
-  --viewports 390x844,1280x800 --out ../kalkislar.html
-```
-
-`--intent` için karşılaştırmada `scan`, okumada `read`, karar verirken `choose` kullan. İlk fark edilmesi gereken öğeyi ve onunla ilişkili ikinci öğeyi tekil CSS seçicileriyle belirt. `--repeat` isteğe bağlıdır. HTML ve JSON çıktılarında ölçümler ile denenebilecek değişiklikler ayrıdır. Örneğin dört peron etiketinin zemininde uyarı metniyle aynı rengin kullanılması ölçülebilir. Bunun uyarıyı geri plana itip itmediğini görmek için olağan etiketlerde nötr zemin dene ve peronları karşılaştırmanın hâlâ kolay olup olmadığına bak. Bu öneri denetim sonucunu etkilemez.
-
-### Mevcut ürünle uyum
-
-Var olan bir ekranı iyileştirirken WDES önce kullanıcının değerlendirdiği sürümü bulur ve aynı işi yapan bir ürün bileşenini inceler. Öneriyi sunmadan önce değişikliği komşularıyla ve tüm ekranla birlikte değerlendirir. Yalnızca tasarım incelemesi istendiğinde kaynak dosyaları değiştirmez.
-
-Yerel bir örnekle karşılaştırmak için aynı sayfada `--peer` kullan. Ayrı bir sayfada `--baseline once.html` ile aynı seçiciyi, gerekirse `--peer` ile o sayfadaki farklı bir seçiciyi belirt. Örneğin aşağıdaki komut, peronu değişen trenin saatini komşu trenin saatiyle karşılaştırır.
-
-```sh
-wdes-native critique --page examples/departures.html --intent scan \
-  --lead '#time' --support '#change' --peer 'li:first-child time' --out ../saatler.html
-```
-
-Örnek seçimini işlev ve durum belirler. Araç seçilen öğelerdeki stil farklarını, fare üzerlerine geldiğinde değişen özellikleri ve olası ayırıcıları raporlar. Yan yana iki denetimde ayırıcı ile birlikte yeni bir dolgu belirirse seçili öğenin yanında geçişi gözle kontrol et. Dar ekranda dokunmayı kolaylaştıran bir boşluk farkı korunabilir. Araç animasyonun ara karelerini veya kullanıcının neye dikkat ettiğini ölçmez. Ayrıntılar için [ürünle uyum kontrolüne](plugins/wdes/skills/wdes/references/workflows/CRITIQUE.md#check-product-fit) bak.
-
-## Kurulum
-
-Codex CLI ile eklentiyi kur, ardından yeni bir Codex oturumunda `$wdes` yaz. Tasarım rehberlerini doğrudan kullanabilirsin.
+The written skill works without a native binary. Choose the Skills CLI above, the [portable package](docs/STANDALONE.md) or the Codex marketplace plugin. For the plugin, run these commands and start a new Codex session.
 
 ```sh
 codex plugin marketplace add reitenji/wdes --ref main
@@ -112,19 +48,14 @@ codex plugin add wdes@wdes-marketplace
 codex plugin list --marketplace wdes-marketplace
 ```
 
-Canlı önizleme ve otomatik denetimler için Git ve güncel Rust araç zinciriyle komut satırı aracını kur.
+Install the optional CLI with Git and stable Rust. The CLI bundles its guides, catalog, previews and browser scripts at build time. Update it when you update the plugin.
 
 ```sh
 cargo install --locked --git https://github.com/reitenji/wdes --branch main wdes-native
 wdes-native --version
 ```
 
-<details>
-<summary>Yerel kopyadan kurulum ve tarayıcı gereksinimleri</summary>
-
-Depo kökünde `cargo install --locked --path plugins/wdes/skills/wdes/native` çalıştır. Yerel eklentiyi denemek için marketplace komutunda `reitenji/wdes --ref main` yerine depo klasörünün tam yolunu ver. Katalog, rehberler, demo ve tarayıcı bağlantısı derleme sırasında uygulamaya eklenir. Yeni sürüme geçerken CLI’ı da güncelle.
-
-Canlı mod Node.js, Playwright ve Chromium kullanır. Projende Playwright zaten kuruluysa onu kullan. Yoksa ayrı bir deneme klasöründe aşağıdaki komutları çalıştır.
+Live inspection, browser measurements and screenshot comparisons need Node.js, Playwright and Chromium. Reuse an existing installation or run the following in a separate test directory.
 
 ```sh
 npm install --no-save --package-lock=false playwright@1.56.0
@@ -132,130 +63,45 @@ npx playwright install chromium
 wdes-native live --demo
 ```
 
-Başka bir klasördeki Playwright kurulumunu kullanmak için `NODE_PATH` değişkenine o kurulumun `node_modules` yolunu ver. Yerel Chrome veya Edge için `WDES_CHROMIUM` değişkenine uygulamanın çalıştırılabilir dosya yolunu ver. CSS token denetimi ayrıca PostCSS kullanır. Ayrıntılar [denetim kılavuzunda](plugins/wdes/skills/wdes/references/workflows/ENGINE.md).
+Set `NODE_PATH` to a separate installation’s `node_modules` directory if needed. Set `WDES_CHROMIUM` to a local Chrome or Edge executable to reuse that browser. See the [audit guide](plugins/wdes/skills/wdes/references/workflows/ENGINE.md) for optional checks such as CSS token analysis.
 
-</details>
+## Review real work
 
-## Canlı deneme
+| Goal | Example |
+| --- | --- |
+| [Inspect and preview a change](plugins/wdes/skills/wdes/references/workflows/LIVE.md) | `wdes-native live --url http://localhost:5173 --selector h1 --focus typeset` |
+| [Check product fit](plugins/wdes/skills/wdes/references/workflows/CRITIQUE.md) | `$wdes critique checkout` |
+| [Compare without version labels](plugins/wdes/skills/wdes/references/workflows/FEEDBACK.md) | `wdes-native compare --page before.html --page after.html --blind --out vote.html` |
+| [Measure visual differences](plugins/wdes/skills/wdes/references/workflows/VISUAL.md) | `wdes-native visual --reference frame.png --page index.html --viewport 390x844 --out review` |
+| [Test a journey](plugins/wdes/skills/wdes/references/workflows/JOURNEY.md) | `wdes-native journey --page index.html --flow task.json --out task.html` |
+| [Check consistency](plugins/wdes/skills/wdes/references/workflows/CONSISTENCY.md) | `wdes-native consistency --page index.html --page detail.html --out drift.html` |
+| [Review preferences](plugins/wdes/skills/wdes/references/workflows/MEMORY.md) | `wdes-native preferences` |
+| [Try motion](plugins/wdes/skills/wdes/references/workflows/REFINE.md#motion) | `wdes-native motion --motion calm --out feedback.css` |
 
-![WDES Live ile Dizgi dergisinin başlığı için üç seçeneğin karşılaştırılması](docs/wdes-live.png)
-
-Codex’te **`$wdes live demo`** yaz veya terminalde `wdes-native live --demo` çalıştır. Dergi sayfası başlık seçili olarak açılır.
-
-1. **Type**, **Layout** veya **Color** sekmesini aç. Her biri seçilen öğenin stiline göre üç seçenek sunar.
-2. Bir seçeneğe tıkla. Sağ ve sol oklarla diğerlerini karşılaştır. **Original** veya Esc ilk stile döner.
-3. **Choose** tercihini oturuma iletir. Projede kalıcı değişiklik istiyorsan Codex’e seçimi hangi bileşene uygulayacağını söyle.
-
-Kendi sayfanda **Pick** ile bir öğe seçebilir veya Codex’ten belirli bir öğeye özel seçenekler isteyebilirsin.
-
-```text
-$wdes live layout http://localhost:5173
-Kartların arasındaki boşlukları karşılaştıralım.
-
-$wdes generate http://localhost:5173
-Makale başlığı için mevcut yazı ailesiyle iki farklı düzen hazırla.
-```
-
-Codex’in hazırladığı seçenekler **Custom** sekmesinde görünür. Tek başına çalışan CLI, sayfa üzerinde yerel öneriler üretir ve oturumun [JSON dosyası](plugins/wdes/skills/wdes/references/workflows/LIVE.md) üzerinden özel seçenekler alır.
+For an example you can reproduce in this repository, inspect a departure board. Compare the change notice, departure time and repeated platform labels. Open the report to judge whether the important change is visible at both sizes.
 
 ```sh
-wdes-native live --url http://localhost:5173 --focus typeset --selector h1
-wdes-native live --demo --focus wrap
-wdes-native live --project . --url index.html --once
+wdes-native critique --page examples/departures.html --intent scan \
+  --lead '#change' --support '#time' --repeat '.platform' \
+  --viewports 390x844,1280x800 --out ../departures.html
 ```
 
-Canlı panel olası erişilebilir ad, hedef boyutu, alternatif metin ve yatay taşma sorunlarını gösterir. 12 pikselin altındaki metinleri ve tek sözcükle biten kısa son satırları ayrıca incelemeni önerir. `--once` çıktısında bu öneriler `advice` alanındadır. Kapsamlı inceleme için [denetim](#denetim) çalıştır.
+## Design commands
 
-**Line widths** ile seçtiğin metnin satırlarını karşılaştır. WDES her satırın kaç karakterden oluştuğunu, genişliğini ve metin alanının yüzde kaçını doldurduğunu gösterir. Büyük başlangıç harfleri ve CSS ile eklenen içerik ölçüme dahil olmayabilir. Karmaşık veya uzun metinlerde ayrıntılı ölçüm atlanır.
+Enter `$wdes` to see the menu. Use `wdes-native guide` for the offline guide. Name a command or describe the outcome in your own words.
 
-## Karşılaştırma
+| Goal | Commands |
+| --- | --- |
+| Adapt a reference and organize a page | `reference`, `layout`, `typeset`, `colorize` |
+| Help people understand the next step | `clarify`, `simplify`, `onboard` |
+| Adjust character and motion | `bolder`, `quieter`, `animate`, `delight` |
+| Prepare the implementation for use | `adapt`, `harden`, `optimize`, `extract`, `polish` |
 
-**İsimleri gizleyerek oy vermek için** iki yerel sayfayı aynı ekran boyutlarında hazırla. Her değerlendiren aynı HTML dosyasını kendi tarayıcısında açsın. A ve B sırası rastgele belirlenir. Tipografi, görsel karakter, ana görevin anlaşılırlığı ve genel tercih ayrı ayrı oylanır. İsimleri açtıktan sonra değiştirdiğin oylar ilk turdan ayrı tutulur.
+For example, `$wdes typeset Fix the cramped mobile title in ProductHeader` targets typography and wrapping. `$wdes clarify Explain how to recover from a declined payment` targets the message. [Browse all command guides](plugins/wdes/skills/wdes/references/commands).
 
-```sh
-wdes-native compare --project . --page once.html --page sonra.html --label Önce --label Sonra --blind --viewports 390x844,1280x780 --out ../tur.html
-wdes-native feedback oy1.json oy2.json --out ../tercihler.html
-```
+## Audit
 
-İkinci komut, aynı turdan indirilen iki JSON dosyasını örnek olarak kullanır. Aynı kaydın kopyaları bir kez sayılır. Eşitlikler ve atlanan ölçütler ayrı gösterilir. İsimler HTML kaynağında bulunabilir. Dosya sayısından kaç farklı kişinin oy verdiği anlaşılamaz. İnsan ve yapay zekâ oylarını ayrı dosya gruplarıyla değerlendir. [Değerlendirme kılavuzu](plugins/wdes/skills/wdes/references/workflows/FEEDBACK.md)
-
-Codex’te `$wdes compare once.html sonra.html` yaz. Aynı sayfanın iki sürümüne yan yana bakabilir veya sürgüyü hareket ettirerek aralarındaki farkları görebilirsin. Ekran boyutunu değiştirdiğinde iki taraf da aynı ölçüye geçer.
-
-Terminalde ilk paragrafın kaç satır tuttuğunu ve nerede başladığını karşılaştırmak için her sayfada tek bir öğe seçen bir CSS seçici kullan.
-
-```sh
-wdes-native compare --page once.html --page sonra.html --label Önce --label Sonra --selector "article p:first-of-type" --viewports 390x844,940x920,941x920,1280x780 --out inceleme.html
-```
-
-Dizgi örneğinde ekran 940 pikselden 941 piksele çıkınca ilk paragrafın genişliği 400 pikselden 274 piksele düşüyordu. Yatay taşma olmadığı için bunu yalnızca taşma kontrolüyle yakalamak mümkün değildi. Yeni düzen bu iki genişlikte 408 ve 409 piksel ölçüldü.
-
-Başlıkla birlikte sonraki önemli öğeyi de izlemek için `--anchor` ekle. Örneğin bir etkinlik sayfasında başlığın satır sayısı ve bilet düğmesinin üst konumu ilk sayfaya göre karşılaştırılır. İki seçicinin de her sürümde farklı birer öğeyi bulması gerekir.
-
-```sh
-wdes-native compare --page once.html --page sonra.html --selector h1 --anchor "#bilet" --out afis.html
-wdes-native compare --page once.html --page sonra.html --selector ".ozet" --wraps --anchor "#bilet" --out satirlar.html
-wdes-native compare --page once.html --page sonra.html --selector h1 --anchor "#bilet" --text-stress --viewports 320x700,768x900 --out okunabilirlik.html
-```
-
-**Satır sonlarını karşılaştırmak için** `$wdes live wrap` komutunu kullan. Wrap sekmesinde Natural, Pretty ve Balance seçenekleri aynı metni, boyutu ve sütun genişliğini korur. Son satırı ve birlikte okunması gereken kelimeleri gözle kontrol et. Kısa satırlarda veya sabit satır sonlarında üç görünüm aynı olabilir.
-
-`--wraps` ile her ekran görüntüsü alındıktan sonra üç seçenek sırayla ölçülür. Raporun inceleme notlarında satır doluluklarını ve varsa sonraki öğenin konumunu görebilirsin. Deneme bittiğinde sayfanın özgün stili geri gelir.
-
-**Metin büyüdüğünde ne oluyor?** `--text-stress` önce kök yazı boyutunu %200 yapar, ardından özgün boyutta metin aralıklarını genişletir. İki denemenin yatay taşma miktarı raporda ayrı görünür. `--selector` ve `--anchor` eklersen seçili metnin ve sonraki öğenin boyutunu, ekranda kalan yüzdesini ve olası kırpılmayı da inceleyebilirsin. Ekran görüntüleri ilk düzeni gösterir. Sabit piksel boyutlu yazılar büyümeyebilir. Tarayıcı yakınlaştırmasını ayrıca dene.
-
-[Karşılaştırma kılavuzu](plugins/wdes/skills/wdes/references/workflows/COMPARE.md) 2–4 yerel sayfa ve en fazla 8 ekran boyutu destekleyen komutu açıklar. Çevrimdışı HTML raporu tüm sayfanın görüntüsünü içerir. Paylaşmadan önce kişisel verileri kontrol et. Her çalıştırmada yeni bir dosya adı kullan.
-
-## Tasarım komutları
-
-`$wdes` menüyü açar. Komutu doğrudan yazabilir veya yapmak istediğin değişikliği tarif edebilirsin. Örneğin “Başlığı daha rahat okunur yap” isteğini `typeset`, “Başlık ne yaptığımızı daha iyi anlatsın” isteğini `clarify` karşılar.
-
-| Komut | Örnek istek |
-|---|---|
-| [`$wdes reference`](plugins/wdes/skills/wdes/references/commands/reference.md) | Referanstaki başlık ve metin ilişkisini mevcut tipografiyle nasıl kurabiliriz? |
-| [`$wdes typeset`](plugins/wdes/skills/wdes/references/commands/typeset.md) | Makale başlıklarının ağırlığını ve satır aralığını düzenle. |
-| [`$wdes layout`](plugins/wdes/skills/wdes/references/commands/layout.md) | Ayarlar formundaki hizaları ve grup boşluklarını düzelt. |
-| [`$wdes colorize`](plugins/wdes/skills/wdes/references/commands/colorize.md) | Seçili sekmeyi mevcut paletle belirginleştir. |
-| [`$wdes clarify`](plugins/wdes/skills/wdes/references/commands/clarify.md) | Ödeme hatasında kullanıcının ne yapacağını açıkla. |
-| [`$wdes adapt`](plugins/wdes/skills/wdes/references/commands/adapt.md) | Filtreleri dar ekran ve dokunmatik kullanım için uyarla. |
-| [`$wdes animate`](plugins/wdes/skills/wdes/references/commands/animate.md) | Menünün açılışına azaltılmış hareket tercihini gözeten bir geçiş ekle. |
-| [`$wdes harden`](plugins/wdes/skills/wdes/references/commands/harden.md) | Listeyi boş veri, hata ve uzun çevirilerle sınayıp düzelt. |
-| [`$wdes optimize`](plugins/wdes/skills/wdes/references/commands/optimize.md) | Arama alanındaki yazma gecikmesini ölç ve azalt. |
-| [`$wdes polish`](plugins/wdes/skills/wdes/references/commands/polish.md) | Yayından önce buton durumlarını ve görsel tutarlılığı iyileştir. |
-| [`$wdes simplify`](plugins/wdes/skills/wdes/references/commands/simplify.md) | Kayıt akışını gerekli seçenekleri koruyarak sadeleştir. |
-| [`$wdes bolder`](plugins/wdes/skills/wdes/references/commands/bolder.md) | Ana sayfada ürünün ayırt edici özelliğini öne çıkar. |
-| [`$wdes quieter`](plugins/wdes/skills/wdes/references/commands/quieter.md) | Birbiriyle yarışan vurgu renklerini azalt. |
-| [`$wdes onboard`](plugins/wdes/skills/wdes/references/commands/onboard.md) | Boş çalışma alanından ilk belgeye geçişi tasarla. |
-| [`$wdes extract`](plugins/wdes/skills/wdes/references/commands/extract.md) | Tekrarlayan alanları ortak bir bileşene taşı. |
-| [`$wdes delight`](plugins/wdes/skills/wdes/references/commands/delight.md) | İlk yayının tamamlandığını küçük bir ayrıntıyla hissettir. |
-
-`$wdes critique reference` ile bir ekran görüntüsü, video, bağlantı veya DESIGN.md paylaş. Örneğin “Bu örnekte istisnalar nasıl öne çıkıyor? Bizim listede satır yoğunluğunu ve durum renklerini koruyarak neyi deneyebiliriz?” WDES önce mevcut ekranı veya üzerinde anlaşılan önizlemeyi bulur. Aynı içerik ve düzen üzerinde yalnızca ilgili ayrıntıyı dener. Örnekte gözlediği ilişkiyi, projedeki karşılığını ve öneriyi hangi durumda reddedeceğini açıklar. `wdes-native guide reference` çevrimdışı kılavuzu gösterir. Referansı inceleme ve yorumlama işini ajan yapar.
-
-Terminalde `wdes-native guide` komutları listeler. `wdes-native guide typeset` ilgili rehberi çevrimdışı açar.
-
-## Denetim
-
-```text
-$wdes audit — Ayarlar ekranını 320 pikselde ve masaüstünde denetle.
-Kaydetme işlemini klavyeyle doğrula. Bulguları ve çalışmayan kontrolleri göster.
-```
-
-Bir iş akışını belirli bir tasarım komutuyla birleştirebilirsin. Örneğin `$wdes critique layout` yerleşimi inceler, `$wdes fix layout` istenen kapsamda değişiklik yapar.
-
-| İstek | WDES’in yaptığı iş |
-|---|---|
-| `init` | Projedeki bileşenleri, token’ları, talimatları ve testleri bulup profil önerir. |
-| `plan` / `build` | Mevcut tasarım diline ve davranış sözleşmelerine göre planlar veya uygular. |
-| `critique` | Ekranın görsel hiyerarşisini, kullanım akışını ve içeriğini somut örneklerle değerlendirir. |
-| `audit` / `verify` | Seçilen sayfa veya değişiklik için kontrolleri çalıştırır, kanıtları ve eksikleri gösterir. |
-| `fix` / `rule` | Onaylanan bulguları düzeltir veya katalogdan ilgili kuralı açıklar. |
-| `live` | Yerel sayfayı tarayıcıda denetler, seçilen öğede geçici stil seçeneklerini gösterir. |
-| `generate` | Adını verdiğin öğe için projeye özel alternatifleri tarayıcıda karşılaştırır. |
-
-[İnceleme örnekleri](plugins/wdes/skills/wdes/references/workflows/REVIEW_PRINCIPLES.md) yedi ilkeyi somut kullanıcı görevleriyle eşleştirir. Örneğin sıkışık bir tabloda yanlış düğmeye basma riskini Fitts Yasası ile inceleyip tıklanabilir alanları ölçebilirsin.
-
-### Örnek politika
-
-Depo kökünde çalıştırılan bu örnek ayarlar sayfasının kaynak dosyası boyutunu ölçer. Diğer altı kontrolün kapsam dışı gerekçeleri sonuçta görünür.
+From a Git checkout of this repository, run the [minimal policy](examples/minimal-policy.json) and inspect the evidence.
 
 ```sh
 wdes-native check-policy examples/minimal-policy.json
@@ -264,32 +110,19 @@ wdes-native assess ../wdes-first-run --policy examples/minimal-policy.json
 wdes-native sarif ../wdes-first-run --policy examples/minimal-policy.json
 ```
 
-Her çalıştırmada yeni bir çıktı klasörü kullan. Projeye özel politikayı `.wdes/policy.json` altında tutabilirsin. Tarayıcı, proje komutu, tasarım token’ı, görsel regresyon ve sürüm karşılaştırması örnekleri [denetim kılavuzunda](plugins/wdes/skills/wdes/references/workflows/ENGINE.md).
+For your product, choose the relevant routes, actions, viewports and expected results. Keep untested cases visible. A pixel count measures how much changed. It cannot tell you which design communicates better. Automated checks also leave room for manual accessibility testing and real-user performance data.
 
-| Sonuç | Anlamı |
-|---|---|
-| `eligible_for_scoped_review` · 0 | Tanımlanan kapsamda yayın incelemesine geçilebilir. |
-| `blocked` · 1 | Politika en az bir doğrulanmış bulguyu engelleyici saydı. |
-| `insufficient_evidence` · 2 | Gerekli kontrol çalışamadı, kanıt eksik veya doğrulama başarısız. |
-
-## Geliştirme ve doğrulama
-
-Özellik dalları için PR hedefi `develop`, sürüm PR’ları için hedef `main` dalıdır. [Katkı ve dal kuralları](CONTRIBUTING.md)
-
-GitHub Actions her PR’da ve `develop` ile `main` güncellemelerinde Linux x64, macOS 26 Intel ve macOS 26 Apple Silicon üzerinde çalışır. Her mimaride Rust derlemesi, eklenti kurulumu, tarayıcı kontrolleri ve benchmark tamamlandığında zorunlu `validate` kontrolü geçer.
+## Development
 
 ```sh
+cargo install --locked --path plugins/wdes/skills/wdes/native
 cargo test --locked --manifest-path plugins/wdes/skills/wdes/native/Cargo.toml
-cargo run --release --locked --manifest-path plugins/wdes/skills/wdes/native/Cargo.toml --example smoke_plugin
+node --test scripts/export-skill.test.mjs
 wdes-native rules validate
 ```
 
-Smoke testi geçici bir Codex ortamı oluşturur, marketplace’i ekler, eklentiyi kurar ve kurulu kopyadan örnek denetimi çalıştırır. GitHub Actions gerçek Chrome, axe-core ve SHA-256 ile sabitlenmiş Impeccable motorunda benchmark çalıştırır. Ham sonuçlar, ekran görüntüleri ve ölçümler Actions çıktısında yer alır. Ayrıntılar [benchmark kılavuzunda](benchmarks/README.md).
+Feature pull requests target `develop`. Promote to `main` through a separate pull request. [Contributing](CONTRIBUTING.md) describes the checks. The [visual workflow](.github/workflows/visual.yml) compares two fixtures at phone and desktop sizes and publishes the images in the workflow artifacts.
 
-Mevcut bir hook zincirine isteğe bağlı olarak [staged politika denetimini](examples/pre-commit) ekleyebilirsin. Bu örnek, Git indeksine alınan politika dosyasını okur. Var olan hook ve proje ayarları kurulumun dışındadır.
+WDES 4.3.2, core standard 1.0.0 and evidence format 2 cover 96 catalog rules. Use `rules validate-report` to check report structure and `assess` to evaluate an evidence bundle.
 
-## Sürüm ve kapsam
-
-WDES 4.3.2, standart 1.0.0 ve kanıt biçimi 2 kullanır. Katalog kimlikleri ve v1 rapor biçimi korunur. `wdes-native rules validate-report` komutu raporun yapısını doğrular. Yayın kararı için `wdes-native assess` kanıt paketini yeniden değerlendirir. Görsel eleştiri, tasarım kararı, manuel erişilebilirlik incelemesi ve saha performansı ayrıca değerlendirilir.
-
-[Değişiklikler](CHANGELOG.md) · [Mimari karar](docs/ADR-001.md) · [Araç seçimi](docs/ADAPTERS.md)
+[Architecture](docs/ADR-001.md) · [Adapters](docs/ADAPTERS.md) · [Studio guide](plugins/wdes/skills/wdes/references/workflows/STUDIO.md)

@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="tr">
+<html lang="{{lang}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'">
-  <title>WDES · Görsel inceleme</title>
+  <title>WDES · {{title}}</title>
   <style>
     :root {font:16px/1.5 system-ui,sans-serif;color:#18201d;background:#f7f7f2}
     * {box-sizing:border-box}
@@ -27,19 +27,19 @@
   </style>
 </head>
 <body>
-  <header><h1>WDES · Görsel inceleme</h1><span>{{state}}</span></header>
-  <section aria-label="Ölçümler">
-    <p><strong>%{{percent}}</strong>Değişen alan</p>
-    <p><strong>{{count}}</strong>Farklı piksel</p>
-    <p><strong>{{width}} × {{height}}</strong>Görüntü boyutu</p>
-    <p><strong>{{tolerance}} / 255</strong>RGB kanal toleransı</p>
+  <header><h1>WDES · {{title}}</h1><span>{{state}}</span></header>
+  <section aria-label="{{metrics}}">
+    <p><strong>{{percent}}</strong>{{changed}}</p>
+    <p><strong>{{count}}</strong>{{pixels}}</p>
+    <p><strong>{{width}} × {{height}}</strong>{{size}}</p>
+    <p><strong>{{tolerance}} / 255</strong>{{rgb}}</p>
   </section>
-  <p>Renkli alanlar toleransı aşan farkları gösterir. Görselleri tam boyutta açmak için seç.</p>
+  <p>{{intro}}</p>
   <main>
-    <figure><figcaption>Referans · {{source}}</figcaption><a href="reference.png"><img src="reference.png" alt="Referans görüntüsünü aç"></a></figure>
-    <figure><figcaption>İncelenen sayfa</figcaption><a href="actual.png"><img src="actual.png" alt="Sayfa görüntüsünü aç"></a></figure>
-    <figure><figcaption>Fark haritası</figcaption><a href="changes.png"><img src="changes.png" alt="Fark haritasını aç"></a></figure>
+    <figure><figcaption>{{reference}} · {{source}}</figcaption><a href="reference.png"><img src="reference.png" alt="{{open_reference}}"></a></figure>
+    <figure><figcaption>{{actual}}</figcaption><a href="actual.png"><img src="actual.png" alt="{{open_actual}}"></a></figure>
+    <figure><figcaption>{{diff}}</figcaption><a href="changes.png"><img src="changes.png" alt="{{open_diff}}"></a></figure>
   </main>
-  <footer><p>Yazı tipi, tarayıcı ve işletim sistemi çizimi etkileyebilir.</p><a href="result.json">Ölçümleri aç</a></footer>
+  <footer><p>{{note}}</p><a href="result.json">{{json}}</a></footer>
 </body>
 </html>

@@ -37,43 +37,87 @@ const headings = tr ? {task:'Görev',layout:'Düzen',signature:'İmza',type:'Tip
   {task:'Task',layout:'Structure',signature:'Signature',type:'Typography',avoid:'Risk',test:'Try it'};
 
 // Fictitious examples demonstrate content, interaction and reading order locally.
+// The mast supplies context that isn't already in the product selector.
 const examples = {
-  booking:['Kıyı Evleri','Kıyı Evleri','Lake house','Göl evi','A cabin for two with a private pier. Choose a boat arrival time.','İki kişilik, özel iskeleli bir ev. Teknenin sizi alacağı saati seçin.','8 June · 2 guests','8 Haziran · 2 kişi','Check availability','Saati seç','Time selected','Saat seçildi'],
-  commerce:['Terra','Terra','Dune vase','Kum vazo','Hand-thrown stoneware with a satin glaze. Choose a height.','Elde şekillendirilmiş, saten sırlı seramik. Yüksekliği seçin.','Ships in 3 days','3 günde kargoda','Add to bag','Sepete ekle','Added · Undo','Eklendi · Geri al'],
-  menu:['Pasta Vera','Pasta Vera','Lemon tagliatelle','Limonlu tagliatelle','Fresh pasta with lemon zest and sage butter. Contains wheat, eggs and milk.','Limon kabuğu ve adaçaylı tereyağıyla taze makarna. Buğday, yumurta ve süt içerir.','Lunch · £14','Öğle menüsü · 420 TL','Save dish','Yemeği kaydet','Saved · Undo','Kaydedildi · Geri al'],
-  dashboard:['Volt','Volt','Energy use','Enerji tüketimi','Grid usage is down 8% from the previous period. Select a period to review.','Şebekeden çekilen enerji önceki döneme göre %8 azaldı. İncelemek için dönem seçin.','Energy report','Enerji raporu','Pin report','Raporu sabitle','Unpin report','Sabitlemeyi kaldır'],
-  editorial:['Field Notes','Saha Notları','The quiet shore','Sessiz kıyı','A walk through the old fishing villages where the sea meets the forest.','Ormanla denizin buluştuğu eski balıkçı köylerinde bir yürüyüş.','Fieldwork · 7 min read','Araştırma · 7 dk okuma','Read later','Sonra oku','Remove bookmark','Listeden çıkar'],
-  portfolio:['Mina Ada','Mina Ada','Negative space','Negatif alan','An identity study for a public gallery. I designed the wayfinding and print system.','Bir kent galerisi için kimlik çalışması. Yönlendirme ve baskı sistemini tasarladım.','Identity · 2025','Kurumsal kimlik · 2025','Save project','Projeyi kaydet','Remove project','Kayıttan çıkar'],
-  learning:['Aperture','Kadraj','Natural light','Doğal ışık','Learn to shape soft shadows with a single window and a sheet of paper.','Bir pencere ve bir kâğıtla yumuşak gölgeler oluşturmayı öğrenin.','Lesson 4 of 8 · 12 min','Ders 4 / 8 · 12 dk','Mark complete','Tamamlandı olarak işaretle','Mark incomplete','Tamamlamayı geri al'],
-  saas:['Orsa','Orsa','A shared calendar','Ortak takvim','Schedule client meetings around the hours your team is available.','Müşteri görüşmelerini ekibinizin müsait olduğu saatlere göre planlayın.','Plan for 5 seats','5 kişilik ekip planı','Select plan','Planı seç','Change plan','Planı değiştir'],
-  'public-service':['City Library','Kent Kütüphanesi','Reader card','Okur kartı','Bring your photo ID. Residents can apply at any branch at no cost.','Fotoğraflı kimliğinizi getirin. Şehir sakinleri tüm şubelerde ücretsiz başvurabilir.','Mon–Fri · 09.00–17.00','Hafta içi · 09.00–17.00','Save checklist','Listeyi kaydet','Remove checklist','Kaydı kaldır'],
-  event:['Echo','Yankı','Open air sessions','Açık hava konserleri','An evening of local music on the waterfront. Doors open one hour before the show.','Sahil sahnesinde yerel müzisyenlerle bir akşam. Kapılar konserden bir saat önce açılır.','12 August · 20.00','12 Ağustos · 20.00','Add to my schedule','Programıma ekle','Remove from schedule','Programımdan çıkar'],
-  support:['Meridyen','Meridyen','A delayed parcel','Geciken kargo','Check the last scan in your order. After 48 hours without an update, request a trace.','Siparişinizdeki son hareketi kontrol edin. 48 saat güncelleme gelmezse inceleme isteyin.','Orders · 2 min','Siparişler · 2 dk','This helped','Yararlı buldum','Undo feedback','Oyu geri al'],
-  checkout:['Forma','Forma','Order summary','Sipariş özeti','Two linen cushion covers. Prices include delivery. Choose a delivery day.','İki keten yastık kılıfı. Teslimat ücrete dahil. Teslim gününü seçin.','Total £42','Toplam 1.260 TL','Confirm delivery day','Teslim gününü onayla','Change delivery day','Teslim gününü değiştir'],
-  docs:['Signal API','Signal API','Webhook events','Webhook olayları','Review the structure of a delivery event and the expected response before connecting your app.','Uygulamanızı bağlamadan önce teslim olayının yapısını ve beklenen yanıtı inceleyin.','API v3 · Events','API v3 · Olaylar','Save reference','Belgeyi kaydet','Remove reference','Kaydı kaldır'],
-  studio:['Folio','Folio','A new perspective','Yeni bir açı','A visual identity for a small museum, from its street sign to its printed programmes.','Küçük bir müzenin sokak tabelasından sergi broşürlerine uzanan görsel kimliği.','Art direction · Print','Sanat yönetimi · Baskı','Save case study','Çalışmayı kaydet','Remove case study','Kaydı kaldır'],
-  directory:['Near','Yakınımda','Riverside workshop','Nehir atölyesi','A shared workspace with a step-free entrance and a bicycle rack by the gate.','Basamaksız girişi ve kapıda bisiklet parkı olan ortak çalışma alanı.','Open until 18.00 · 850 m','18.00’e kadar açık · 850 m','Save location','Konumu kaydet','Remove location','Konumu kaldır'],
-  general:['Rota','Rota','A weekend away','Hafta sonu rotası','A short walk through the city, starting at the old station and ending at the waterfront.','Eski gar binasından başlayıp sahilde biten kısa bir şehir yürüyüşü.','3 stops · 45 min','3 durak · 45 dk','Save route','Rotayı kaydet','Remove route','Kaydı kaldır']
+  booking:['Kıyı Evleri',t('2 guests','2 kişi'),t('Lake house','Göl evi'),
+    t('Choose your boat to the private pier.','Özel iskeleye giden teknenin saatini seçin.')],
+  commerce:['Terra',t('Stoneware  /  04','Seramik  /  04'),t('Dune vase','Kum vazo'),
+    t('Hand-thrown, satin glaze. Ships in 3 days.','El yapımı, saten sırlı. 3 günde kargoda.'),
+    t('Add to bag','Sepete ekle'),t('Added · Undo','Eklendi · Geri al')],
+  menu:['Pasta Vera',t('Lunch  /  12–15','Öğle  /  12–15'),t('Fresh pasta','Taze makarna'),
+    t('Choose a dish to see allergens.','Alerjenler için bir yemek seçin.'),
+    t('Save dish','Yemeği kaydet'),t('Saved · Undo','Kaydedildi · Geri al')],
+  dashboard:['Volt',t('Home  /  Meter 01','Ev  /  Sayaç 01'),t('Energy use','Enerji tüketimi'),'',
+    t('Pin report','Raporu sabitle'),t('Unpin report','Sabitlemeyi kaldır')],
+  editorial:[t('Field Notes','Saha Notları'),t('Issue 09  /  Summer','Sayı 09  /  Yaz'),t('The quiet shore','Sessiz kıyı'),
+    t('A walk through the old fishing villages where the sea meets the forest.','Ormanla denizin buluştuğu eski balıkçı köylerinde bir yürüyüş.'),
+    t('Read later','Sonra oku'),t('Remove bookmark','Listeden çıkar')],
+  portfolio:['Mina Ada',t('Graphic design','Grafik tasarım'),t('Negative space','Negatif alan'),
+    t('I used the gallery arch to tie the signage and printed guides together.','Tabelalarda ve basılı rehberlerde galerinin kemer formunu kullandım.'),
+    t('Save project','Projeyi kaydet'),t('Remove project','Kayıttan çıkar')],
+  learning:[t('Orbit','Yörünge'),t('Lesson 4 of 8','Ders 4 / 8'),t('Planetary rings','Gezegen halkaları'),
+    t('Which planet has the most prominent rings?','En belirgin halkalara sahip gezegen hangisi?'),
+    t('Check answer','Yanıtı kontrol et'),t('Try again','Yeniden dene')],
+  saas:['Orsa',t('Team  /  5 seats','Ekip  /  5 kişi'),t('A shared calendar','Ortak takvim'),
+    t('Book client meetings when the whole team is free.','Müşteri görüşmelerini ekibin ortak boş saatlerine planlayın.'),
+    t('Select plan','Planı seç'),t('Change plan','Planı değiştir')],
+  'public-service':[t('City Library','Kent Kütüphanesi'),t('Membership','Üyelik'),t('Reader card','Okur kartı'),
+    t('Residents can apply at any branch.','Şehir sakinleri tüm şubelerde başvurabilir.'),
+    t('Save checklist','Listeyi kaydet'),t('Remove checklist','Kaydı kaldır')],
+  event:[t('Echo','Yankı'),t('12 August  /  Pier','12 Ağustos  /  İskele'),t('Open air','Açık hava'),
+    t('Waterfront stage · Doors at 18.00','Sahil sahnesi · Kapı açılışı 18.00'),
+    t('Add to schedule','Programıma ekle'),t('Remove from schedule','Programımdan çıkar')],
+  support:['Meridyen',t('Orders  /  Help','Siparişler  /  Yardım'),t('A delayed parcel','Geciken kargo'),'',
+    t('This helped','Yararlı buldum'),t('Undo feedback','Oyu geri al')],
+  checkout:['Forma',t('Step 2 of 3','Adım 2 / 3'),t('Delivery day','Teslim günü'),'',
+    t('Confirm delivery','Teslimatı onayla'),t('Change delivery','Teslimatı değiştir')],
+  docs:['Signal API',t('v3  /  Events','v3  /  Olaylar'),t('Delivery webhook','Teslimat bildirimi'),
+    t('On delivery, return 204 with an empty body to acknowledge the event.','Teslimat olayını aldığınızı bildirmek için gövdesi boş bir 204 yanıtı döndürün.'),
+    t('Save reference','Belgeyi kaydet'),t('Remove reference','Kaydı kaldır')],
+  studio:['Folio',t('Studio  /  25','Stüdyo  /  25'),t('Museum of form','Biçim Müzesi'),
+    t('A sun motif travels from the museum sign to its printed programmes.','Müzenin tabelasındaki güneş motifini sergi broşürlerine taşıdık.'),
+    t('Save case study','Çalışmayı kaydet'),t('Remove case study','Kaydı kaldır')],
+  directory:[t('Near','Yakınımda'),t('Riverside  /  2 results','Nehir  /  2 sonuç'),t('Workspaces','Çalışma alanları'),
+    t('On foot from the station','İstasyondan yürüyerek'),
+    t('Save location','Konumu kaydet'),t('Remove location','Kaydı kaldır')],
+  general:['Rota',t('3 stops  /  45 min','3 durak  /  45 dk'),t('A weekend walk','Hafta sonu rotası'),
+    t('Walk from the old station to the waterfront.','Eski gardan sahile uzanan kısa bir yürüyüş.'),
+    t('Save route','Rotayı kaydet'),t('Remove route','Kaydı kaldır')]
 };
+const money = amount => tr ? amount.toLocaleString('tr-TR')+' TL' : '£'+amount;
+const subtotal=tr?1260:42;
 const choices = {
-  booking:[['10.30','10.30 TRT'],['13.00','13.00 TRT'],['16.30','16.30 TRT']],
-  dashboard:[[t('Day','Gün'),'8 kWh'],[t('Week','Hafta'),'56 kWh'],[t('Month','Ay'),'241 kWh']],
-  commerce:[['18 cm',t('£36','1.080 TL')],['26 cm',t('£54','1.620 TL')]],
-  checkout:[[t('Tuesday','Salı'),t('Tuesday','Salı')],[t('Friday','Cuma'),t('Friday','Cuma')]],
-  saas:[[t('Monthly','Aylık'),t('£20 / month','600 TL / ay')],[t('Yearly','Yıllık'),t('£192 / year','5.760 TL / yıl')]]
+  dashboard:[[t('Day','Gün')],[t('Week','Hafta')],[t('Month','Ay')]],
+  commerce:[['18 cm',money(tr?1080:36)],['26 cm',money(tr?1620:54)]],
+  checkout:[[t('Friday','Cuma'),0],[t('Tuesday','Salı'),tr?90:3]],
+  saas:[[t('Monthly','Aylık'),money(tr?600:20)+t(' / month',' / ay')],[t('Yearly','Yıllık'),money(tr?5760:192)+t(' / year',' / yıl')]],
+  menu:[[t('Lemon tagliatelle','Limonlu tagliatelle'),money(tr?420:14),t('Wheat, egg, milk','Buğday, yumurta, süt')],
+    [t('Basil pesto','Fesleğenli pesto'),money(tr?390:13),t('Wheat, pine nuts, milk','Buğday, çam fıstığı, süt')]],
+  event:[['Sera','19.00'],['Atlas','21.00'],[t('North','Kuzey'),'23.00']],
+  docs:[[t('Request','İstek')],[t('Response','Yanıt')]],
+  learning:[['Mars'],[t('Saturn','Satürn')],[t('Earth','Dünya')]],
+  directory:[[t('River studio','Nehir atölyesi'),'850 m',t('Step-free · Open until 18.00','Basamaksız giriş · 18.00’e kadar açık')],
+    [t('Mill office','Değirmen ofis'),'1 km',t('Bike racks · Open until 21.00','Bisiklet parkı · 21.00’e kadar açık')]]
 };
-let choice=0, saved=false, day=0;
+const facts = {
+  editorial:t('Ada Yalın  /  7 min read','Ada Yalın  /  7 dk okuma'),
+  portfolio:t('01  /  Visual identity  /  2025','01  /  Görsel kimlik  /  2025'),
+  'public-service':t('Mon–Fri · 09.00–17.00','Hafta içi · 09.00–17.00'),
+  studio:t('Art direction  +  Print','Sanat yönetimi  +  Baskı')
+};
+let choice=0, saved=false, day=0, sorted=false;
+function group(parent,text){
+  const box=add(parent,'div');
+  box.className='choices';
+  box.setAttribute('role','group');
+  box.setAttribute('aria-label',text);
+  return box;
+}
 function booking(details){
   const dates=[t('8 Jun','8 Haz'),t('9 Jun','9 Haz'),t('10 Jun','10 Haz')];
   const times=[['10.30','13.00','16.30'],[],['11.00','15.00']];
-  function group(text) {
-    const box=add(details,'div');
-    box.className='choices';
-    box.setAttribute('role','group');box.setAttribute('aria-label',text);
-    return box;
-  }
-  const days=group(t('Arrival date','Giriş günü'));
-  const slots=group(t('Boat departure','Tekne saati'));
+  const days=group(details,t('Arrival date','Giriş günü'));
+  const slots=group(details,t('Boat departure','Tekne saati'));
   const summary=add(details,'p');
   summary.className='fact';summary.setAttribute('aria-live','polite');
   const action=add(details,'button');action.className='commit';
@@ -108,31 +152,133 @@ function booking(details){
   action.onclick=()=>{saved=!saved;update()};
   change(day,false);
 }
+// Chart, summary and rows use one series. Sorting never changes chronological order.
+const periods=[
+  [t('30 June','30 Haziran'),['00–06','06–12','12–18','18–24'],[1,2,3,2]],
+  [t('24–30 June','24–30 Haziran'),['24','25','26','27','28','29','30'],[6,8,5,12,7,10,8]],
+  [t('June','Haziran'),['01–07','08–14','15–21','22–28','29–30'],[53,54,62,54,18]]
+];
+function energy(art,details){
+  const total=add(art,'p');
+  total.className='fact';
+  total.setAttribute('aria-live','polite');
+  const plot=add(art,'div');
+  const axis=add(art,'div');
+  axis.className='axis';
+  const table=add(details,'table');
+  const head=table.createTHead().insertRow();
+  const range=add(head,'th');
+  const consumption=add(head,'th');
+  const sort=add(consumption,'button');
+  const body=table.createTBody();
+  function renderRows(){
+    const [,labels,values]=periods[choice];
+    const rows=labels.map((name,i)=>[name,values[i]]);
+    if(sorted)rows.sort((a,b)=>b[1]-a[1]);
+    sort.textContent=sorted?'kWh ↓':'kWh ↕';
+    sort.setAttribute('aria-label',sorted?t('Restore time order','Zamana göre sırala'):t('Sort by usage','Tüketime göre sırala'));
+    consumption.setAttribute('aria-sort',sorted?'descending':'none');
+    body.replaceChildren();
+    for(const [name,value] of rows){
+      const row=body.insertRow();
+      add(row,'th',name).scope='row';
+      add(row,'td',value);
+    }
+  }
+  sort.onclick=()=>{sorted=!sorted;renderRows()};
+  return ()=>{
+    const [date,labels,values]=periods[choice];
+    total.textContent=values.reduce((sum,v)=>sum+v,0)+' kWh';
+    add(total,'span',date);
+    range.textContent=choice?t('June · Day','Haziran · Gün'):t('Hour','Saat');
+    const max=Math.max(...values);
+    const bars=values.map((v,i)=>{
+      const h=v/max*100;
+      return '<rect x="'+(i*40+7)+'" y="'+(100-h)+'" width="26" height="'+h+'" rx="2" fill="var(--link)" opacity="'+(v===max?1:.65)+'"/>';
+    });
+    const width=values.length*40;
+    const lines=[25,50,75,100].map(y=>'<path d="M0 '+(100-y)+'h'+width+'" stroke="var(--line)" opacity=".35" vector-effect="non-scaling-stroke"/>');
+    plot.innerHTML='<svg aria-hidden="true" viewBox="0 0 '+width+' 100" preserveAspectRatio="none">'+lines.join('')+bars.join('')+'</svg>';
+    axis.replaceChildren();
+    for(const name of labels)add(axis,'span',name);
+    renderRows();
+  };
+}
+function breakdown(parent,rows){
+  const list=add(parent,'dl');
+  for(const [label,value] of rows){
+    add(list,'dt',label);
+    add(list,'dd',value);
+  }
+}
 function example(){
-  const {recipe:r, notes} = entry().system, id=r.profile, root=el('example');
-  const copy=examples[id]||examples.general, label=n=>copy[n*2+(tr?1:0)];
+  const id=entry().system.recipe.profile, root=el('example');
+  const [name,context,title,description,verb,undo]=examples[id]||examples.general;
   root.replaceChildren();
+  root.dataset.profile=id;
   const mast=add(root,'div');mast.className='mast';
-  const brand=add(mast,'strong');
-  add(brand,'i').className='symbol';brand.append(label(0));add(mast,'span',notes.name);
+  add(mast,'strong',name);
+  add(mast,'span',context);
   const scene=add(root,'div');scene.className='scene';
-  const art=add(scene,'div');art.className='picture';art.innerHTML=studioArt(id);
+  const art=add(scene,'div');art.className='picture';
+  if(id!=='dashboard')art.innerHTML=studioArt(id);
   const details=add(scene,'div');details.className='copy';
-  add(details,'h3',label(1));add(details,'p',label(2));
+  const heading=add(details,'h3',title);
+  if(description)add(details,'p',description);
+  if(id==='event'&&entry().system.recipe.direction==='signature'){
+    art.append(mast.firstChild,mast.lastChild);
+    mast.remove();
+  }
   if(id==='booking')return booking(details);
-  const items=choices[id]||[];
-  const buttons=add(details,'div');
-  if(items.length)buttons.className='choices';
-  const fact=add(details,'p');fact.className='fact';fact.setAttribute('aria-live','polite');
+  if(id==='public-service')breakdown(details,[
+    [t('Document','Belge'),t('Photo ID','Fotoğraflı kimlik')],
+    [t('Fee','Ücret'),t('Free','Ücretsiz')],[t('Processing','İşlem süresi'),t('Same day','Aynı gün')]]);
+  if(id==='checkout')breakdown(details,[[t('2 × linen cover','2 × keten kılıf'),money(subtotal)]]);
+  if(id==='support'||id==='general'){
+    const steps=add(details,'ol');
+    const labels=id==='support'?
+      [t('Open your order to see the tracking link.','Takip bağlantısı için siparişinizi açın.'),
+       t('Check when the parcel last moved.','Son kargo hareketinin tarihine bakın.'),
+       t('No update for 48 hours? Request a trace.','48 saattir hareket yoksa inceleme isteyin.')]:
+      [t('Old station','Eski gar'),t('Market','Çarşı'),t('Pier','İskele')];
+    for(const text of labels)add(steps,'li',text);
+  }
+  const items=choices[id];
+  const dashboard=id==='dashboard';
+  const buttons=items&&group(dashboard?mast:details,title);
+  const report=dashboard&&energy(art,details);
+  if(dashboard)art.prepend(heading);
+  const code=id==='docs'&&add(add(art,'pre'),'code');
+  const fact=(!dashboard&&!code&&(items||facts[id]))?add(details,'p',facts[id]):null;
+  if(fact){
+    fact.className='fact';
+    fact.setAttribute('aria-live','polite');
+  }
+  if(code)code.setAttribute('aria-live','polite');
   const action=add(details,'button');action.className='commit';
   const refresh=()=>{
-    Array.from(buttons.children).forEach((btn,k)=>btn.setAttribute('aria-pressed',k===choice));
-    fact.textContent=label(3)+(items.length?' · '+items[choice][1]:'');
+    if(items){
+      Array.from(buttons.children).forEach((btn,k)=>btn.setAttribute('aria-pressed',k===choice));
+      const [item,value,info]=items[choice];
+      if(dashboard)report();
+      else if(code){
+        code.textContent=choice?'HTTP/1.1 204 No Content':'POST /events HTTP/1.1\nContent-Type: application/json\n\n{\n  "event": "delivered",\n  "id": "PK-482"\n}';
+      }else if(id==='checkout')fact.textContent=t('Total ','Toplam ')+money(subtotal+value);
+      else if(id==='learning')fact.textContent=saved?(choice===1?t('Correct! Saturn has icy rings.','Doğru! Satürn’ün halkaları buz içerir.'):
+        t('Try Saturn, the planet with icy rings.','Buz halkalı Satürn’ü deneyin.')):t('Selected · ','Seçiminiz · ')+item;
+      else if(id==='event')fact.textContent=item+' · '+value;
+      else fact.textContent=info||value;
+      if(id==='directory')art.querySelector('.pin').setAttribute('transform',choice?'translate(75 46)':'translate(0 24)');
+      if(id==='commerce')art.querySelector('.vase').setAttribute('transform',choice?'scale(1)':'translate(60 77) scale(.75)');
+    }
     action.setAttribute('aria-pressed',saved);
-    action.textContent=label(saved?5:4)+(saved?' ✓':'');
+    action.textContent=saved?undo:verb;
   };
-  items.forEach(([name],i)=>{
-    add(buttons,'button',name).onclick=()=>{choice=i;saved=false;refresh()};
+  items?.forEach(([item,value],i)=>{
+    const button=add(buttons,'button',item);
+    if(id==='checkout')add(button,'span',value?'+'+money(value):t('Free','Ücretsiz'));
+    if(['event','directory','menu'].includes(id))add(button,'span',value);
+    button.onclick=()=>{if(choice!==i){choice=i;saved=false;refresh()}};
   });
   action.onclick=()=>{saved=!saved;refresh()};
   refresh();
@@ -144,6 +290,7 @@ function guidance(){
   for(const key of groups[tab][1]){
     const p=add(el('advice'),'p');
     add(p,'b',headings[key]);p.append(key==='layout'?s.layout:s.notes[key]);
+    if(key==='layout'&&s.layout!==s.notes.composition)p.append(' '+s.notes.composition);
   }
 }
 function luminance(hex){
@@ -226,7 +373,7 @@ function show(){
 }
 data.systems.forEach((views,i)=>add(el('product'),'option',views[0].system.notes.name).value=i);
 el('product').value=index;
-el('product').onchange=e=>{index=Number(e.target.value);choice=0;day=0;saved=false;show()};
+el('product').onchange=e=>{index=Number(e.target.value);choice=0;day=0;saved=false;sorted=false;show()};
 options.forEach(([title,description,icon],i)=>{
   const btn=add(el('directions'),'button');
   btn.innerHTML='<svg viewBox="0 0 42 38" aria-hidden="true"><path d="'+icon+'"/></svg>';
@@ -267,4 +414,17 @@ el('export').onclick=()=>{
   el('files').showModal();
 };
 el('close').onclick=()=>el('files').close();
+// Keep keyboard navigation in the same order as the stacked mobile layout.
+const compact=matchMedia('(max-width:725px)');
+function placeSettings(){
+  const focused=document.activeElement;
+  if(compact.matches)el('workspace').after(el('match'),el('settings'));
+  else{
+    el('product').after(el('match'));
+    el('directions').after(el('settings'));
+  }
+  if(el('settings').contains(focused))focused.focus({preventScroll:true});
+}
+compact.addEventListener('change',placeSettings);
+placeSettings();
 show();

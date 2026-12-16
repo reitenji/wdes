@@ -8,9 +8,13 @@ description: >-
 
 Plugin 4.3.2 uses core standard 1.0.0. Paths below are relative to this skill directory. Use the packaged references even when the target repository has no WDES files. Do not copy the entire rule catalog into a product repo by default.
 
+Respond in the user’s language and preserve the target product’s locale. Use English when the locale is unspecified. For Turkish Studio exports, the built-in Live demo and visual comparison reports, pass `--lang tr`. The demo language option does not translate a user’s own page.
+
 ## Choose a command
 
 Start from the visitor's task. For a new product, a design system or a page that feels generic, use [Studio](references/workflows/STUDIO.md) to choose a product-specific direction and define a concrete interaction to check. For a narrow fix, use the matching focus below. Read only relevant references. Use the guidance directly if the native CLI is unavailable. Do not claim tool-based verification without running it.
+
+For a new composition, decide what the visitor needs to compare, inspect or understand first. Give that material the strongest position. Apply the [sector checks](references/workflows/STUDIO.md#test-the-decision) to the actual output. If swapping the logo and headline would make the layout serve a different task equally well, revisit the content structure before polishing it.
 
 For bare `$wdes` or `$wdes help`, group the menu by task in the user's language. Lead with one or two relevant next steps based on known context. Include `$wdes live demo` for an interactive introduction. Wait for a task before running tools or editing. For a clear request, start directly with its target, mode and focus.
 

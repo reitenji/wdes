@@ -45,6 +45,8 @@ fn live_requires_one_page_and_a_known_focus() {
         &["live"][..],
         &["live", "--demo", "--url", "index.html"],
         &["live", "--demo", "--focus", "unknown"],
+        &["live", "--demo", "--lang", "unknown"],
+        &["live", "--url", "index.html", "--lang", "tr"],
     ] {
         let output = Command::new(env!("CARGO_BIN_EXE_wdes-native"))
             .args(args)
@@ -57,15 +59,23 @@ fn live_requires_one_page_and_a_known_focus() {
 #[test]
 #[ignore = "requires Chromium and Playwright"]
 fn packaged_demo_starts_with_a_real_heading() {
-    let output = Command::new(env!("CARGO_BIN_EXE_wdes-native"))
-        .args(["live", "--demo", "--once", "--focus", "layout"])
-        .output()
-        .unwrap();
-    assert!(output.status.success(), "{output:?}");
-    let selected: Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(selected["selector"], "#headline");
-    assert!(selected["width"].as_u64().unwrap() > 0);
-    assert!(selected["styles"]["font-size"].is_string());
+    for (lang, selector) in [
+        ("", "#headline"),
+        ("en", "html[lang=en] #headline"),
+        ("tr", "html[lang=tr] #headline"),
+    ] {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_wdes-native"));
+        cmd.args(["live", "--demo", "--once", "--focus", "layout"]);
+        if !lang.is_empty() {
+            cmd.args(["--lang", lang, "--selector", selector]);
+        }
+        let output = cmd.output().unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let selected: Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(selected["selector"], "#headline");
+        assert!(selected["width"].as_u64().unwrap() > 0);
+        assert!(selected["styles"]["font-size"].is_string());
+    }
 }
 
 #[test]

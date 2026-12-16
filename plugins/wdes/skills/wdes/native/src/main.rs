@@ -80,6 +80,9 @@ enum Command {
         /// Open the demo with its headline selected, or its summary for wrap trials.
         #[arg(long)]
         demo: bool,
+        /// Language of the built-in magazine demo (default: en).
+        #[arg(long, requires = "demo", value_parser = ["en", "tr"])]
+        lang: Option<String>,
         /// Start with typography, text wrapping, spacing or color previews.
         #[arg(long, default_value = "typeset", value_parser = ["typeset", "wrap", "layout", "colorize"])]
         focus: String,
@@ -208,15 +211,21 @@ fn run(command: Command) -> Result<u8> {
             project,
             url,
             demo: _,
+            lang,
             focus,
             selector,
             once,
             edit,
             undo,
         } => {
+            use wdes_native::live::Target;
+            let target = match url.as_deref() {
+                Some(page) => Target::Page(page),
+                None => Target::Demo(lang.as_deref().unwrap_or("en")),
+            };
             wdes_native::live::run(
                 &project,
-                url.as_deref(),
+                target,
                 selector.as_deref(),
                 &focus,
                 once,

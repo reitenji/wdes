@@ -31,6 +31,9 @@ pub struct Args {
     /// Exit 1 if more than this percentage of pixels changed (0–100).
     #[arg(long)]
     max_change: Option<f64>,
+    /// Language of the HTML report.
+    #[arg(long, default_value = "en", value_parser = ["en", "tr"])]
+    lang: String,
     /// New report directory including local images, index.html and result.json.
     #[arg(long)]
     out: PathBuf,
@@ -282,15 +285,46 @@ pub fn run(args: Args) -> Result<u8> {
     let result = json!({"reference":kind,"width":width,"height":height,"changedPixels":count,
         "totalPixels":width*height,"changedPercent":percent,"tolerance":args.tolerance,
         "maxChange":args.max_change,"exceeded":exceeded});
-    let state = match args.max_change {
-        None => "İnceleme için".to_owned(),
-        Some(limit) if exceeded => format!("%{limit} sınırı aşıldı"),
-        Some(limit) => format!("%{limit} sınırı içinde"),
+    let tr = args.lang == "tr";
+    let percentage = |v: String| {
+        if tr {
+            format!("%{}", v.replace('.', ","))
+        } else {
+            format!("{v}%")
+        }
     };
-    let html = REPORT
+    let state = match args.max_change.map(|limit| percentage(limit.to_string())) {
+        None if tr => "İnceleme için".to_owned(),
+        None => "For review".to_owned(),
+        Some(limit) if tr && exceeded => format!("{limit} sınırı aşıldı"),
+        Some(limit) if tr => format!("{limit} sınırı içinde"),
+        Some(limit) if exceeded => format!("Exceeded {limit} limit"),
+        Some(limit) => format!("Within {limit} limit"),
+    };
+    let mut html = REPORT.replace("{{lang}}", &args.lang);
+    for (key, english, turkish) in [
+        ("{{title}}", "Visual review", "Görsel inceleme"),
+        ("{{metrics}}", "Measurements", "Ölçümler"),
+        ("{{changed}}", "Changed area", "Değişen alan"),
+        ("{{pixels}}", "Changed pixels", "Farklı piksel"),
+        ("{{size}}", "Image size", "Görüntü boyutu"),
+        ("{{rgb}}", "RGB channel tolerance", "RGB kanal toleransı"),
+        ("{{intro}}", "Color marks differences above the tolerance. Select an image to open it at full size.", "Renkli alanlar toleransı aşan farkları gösterir. Görselleri tam boyutta açmak için seç."),
+        ("{{open_reference}}", "Open reference image", "Referans görüntüsünü aç"),
+        ("{{reference}}", "Reference", "Referans"),
+        ("{{actual}}", "Page under review", "İncelenen sayfa"),
+        ("{{open_actual}}", "Open page image", "Sayfa görüntüsünü aç"),
+        ("{{open_diff}}", "Open difference map", "Fark haritasını aç"),
+        ("{{diff}}", "Difference map", "Fark haritası"),
+        ("{{note}}", "Fonts, browsers and operating systems can affect rendering.", "Yazı tipi, tarayıcı ve işletim sistemi çizimi etkileyebilir."),
+        ("{{json}}", "Open measurements", "Ölçümleri aç"),
+    ] {
+        html = html.replace(key, if tr { turkish } else { english });
+    }
+    let html = html
         .replace("{{state}}", &state)
         .replace("{{source}}", kind)
-        .replace("{{percent}}", &format!("{percent:.5}").replace('.', ","))
+        .replace("{{percent}}", &percentage(format!("{percent:.5}")))
         .replace("{{count}}", &count.to_string())
         .replace("{{width}}", &width.to_string())
         .replace("{{height}}", &height.to_string())
