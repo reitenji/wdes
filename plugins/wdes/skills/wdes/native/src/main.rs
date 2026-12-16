@@ -97,8 +97,8 @@ enum Command {
         #[arg(long, requires = "demo", value_parser = ["en", "tr"])]
         lang: Option<String>,
         /// Start with coordinated design, typography, text wrapping, spacing or color previews.
-        #[arg(long, default_value = "typeset", value_parser = ["design", "typeset", "wrap", "layout", "colorize"])]
-        focus: String,
+        #[arg(long, value_parser = ["design", "typeset", "wrap", "layout", "colorize"])]
+        focus: Option<String>,
         /// Select one unique element initially instead of the entire page.
         #[arg(long)]
         selector: Option<String>,
@@ -249,7 +249,9 @@ fn run(command: Command) -> Result<u8> {
                 &project,
                 target,
                 selector.as_deref(),
-                &focus,
+                focus
+                    .as_deref()
+                    .unwrap_or(if once { "typeset" } else { "design" }),
                 once,
                 edit,
                 undo,

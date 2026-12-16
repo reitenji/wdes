@@ -150,6 +150,18 @@ async function run() {
       assert.equal(request.brief, 'Highlight the next action');
       assert.equal(request.context.parts[0].path, 'h2:nth-child(1)');
       assert.doesNotMatch(JSON.stringify(request), /Private plan|Private price|private form input/);
+      const locked = panel.locator('#brief,#generate,#critique,#pick,#page,#rescan,#tools,#whole,#parent');
+      assert.equal(await locked.count(), 9);
+      assert(await locked.evaluateAll(nodes => nodes.every(n => n.matches(':disabled'))));
+      assert.equal(await panel.locator('#pending').textContent(), request.brief);
+      await panel.locator('#generate').evaluate(button => button.click());
+      await click('Collapse');
+      await click('Expand');
+      assert(await panel.locator('#brief').isDisabled());
+      const feedback = { selector: request.selector, requestId: request.requestId, message: 'Keep the action visible.' };
+      assert.equal((await connect(JSON.stringify(feedback))).event, 'previews');
+      await next('previews');
+      assert(await locked.evaluateAll(nodes => nodes.every(n => !n.matches(':disabled'))));
       await click('Tools');
       assert.equal(await alternatives.count(), 3);
       await alternatives.first().click();
@@ -188,6 +200,10 @@ async function run() {
       assert.equal(critique.current.name, 'Lead action');
       assert.equal(critique.current.parts[0].styles['border-radius'], '18px');
       assert.equal((await connect()).requestId, critique.requestId);
+      await panel.getByText('Working', { exact: true }).waitFor();
+      assert(await panel.locator('#original').isDisabled());
+      await page.keyboard.press('Escape');
+      assert.equal(await card.evaluate(b => b.style.gap), '16px');
       const message = 'The action competes with the price. Keep its shape and tighten the gap.';
       const answer = { selector: '#plan', requestId: critique.requestId, message };
       assert.throws(() => parseVariants(JSON.stringify({ ...answer, message: 'x'.repeat(1500) })));
@@ -254,6 +270,41 @@ async function run() {
       assert.equal((await finalPoll).event, 'exit');
     };
     await Promise.all([session, test()]);
+    events.length = 0;
+    const live = await browser.newPage({ viewport: { width: 1120, height: 760 } });
+    live.setDefaultTimeout(6000);
+    const design = inspect(live, { ...config, focus: 'design', selector: '#title' }, e => events.push(e));
+    const dock = live.locator('[data-wdes-live]');
+    const button = name => dock.getByRole('button', { name, exact: true });
+    await dock.locator('#direction').waitFor();
+    await dock.locator('#direction').selectOption('layout');
+    await dock.locator('#amount').selectOption('2');
+    await dock.locator('#brief').fill('Compare two arrangements');
+    const waiting = connect();
+    await dock.getByText('Codex', { exact: true }).waitFor();
+    assert.equal(events.filter(e => e.event === 'generate').length, 0);
+    await button('Generate').click();
+    const req = await waiting;
+    assert.equal(req.direction, 'layout');
+    assert.equal(req.count, 2);
+    assert(await dock.locator('#amount').isDisabled());
+    const options = { ...JSON.parse(propose('#title', { color: 'navy' })), requestId: req.requestId,
+      message: 'Compare the emphasis at the same viewport.' };
+    assert.equal((await connect(JSON.stringify(options))).event, 'previews');
+    await button('Next design').click();
+    assert.equal(await live.locator('#title').evaluate(h => h.style.fontSize), '19px');
+    await button('Previous design').click();
+    assert.equal(await live.locator('#title').evaluate(h => h.style.color), 'navy');
+    await button('Original').click();
+    assert.equal(await live.locator('#title').evaluate(h => h.style.color), '');
+    await button('Show design').click();
+    assert.equal(await live.locator('#title').evaluate(h => h.style.color), 'navy');
+    for (const width of [320, 390, 1280]) {
+      await live.setViewportSize({ width, height: 780 });
+      assert(await dock.locator('section').evaluate(el => el.scrollWidth === el.clientWidth));
+    }
+    await live.close();
+    await design;
   } finally {
     await browser.close();
     fs.rmSync(dir, { recursive: true, force: true });

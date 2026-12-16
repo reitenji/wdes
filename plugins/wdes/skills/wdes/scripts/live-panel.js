@@ -31,6 +31,17 @@
       button:hover { background:#ffffff12 }
       button:focus-visible { outline:2px solid #bed0ff; outline-offset:2px }
       button:disabled { opacity:.5; cursor:default }
+      fieldset { border:0; min-width:0; padding:0; margin:0 }
+      fieldset:disabled #brief { background:#202127; color:var(--quiet); cursor:wait; border-color:var(--line) }
+      fieldset:disabled button,fieldset:disabled summary { cursor:wait }
+      fieldset:disabled #pending { border-left:3px solid var(--blue) }
+      .working #assistant { opacity:1; cursor:wait; display:inline-flex }
+      .working #assistant:before { width:10px; height:10px; border:2px solid currentColor;
+        border-right-color:transparent; background:none }
+      @media (prefers-reduced-motion:no-preference) {
+        .working #assistant:before { animation:wait 1s linear infinite }
+        @keyframes wait { to { transform:rotate(1turn) } }
+      }
       svg { display:block; width:16px; height:16px; fill:none; stroke:currentColor; stroke-linecap:round;
         stroke-linejoin:round; stroke-width:1.7; flex-shrink:0 }
       header,.scope,.action,.tabs,.summary { display:flex; align-items:center; gap:7px }
@@ -74,7 +85,7 @@
       #conversation summary { cursor:pointer; padding:5px 0; color:var(--blue) }
       #conversation strong { color:var(--blue); display:block; margin-bottom:3px; font-size:12px }
       .preview.guided .tabs,.preview.guided .variants:not(.custom),
-      .preview.guided .action:has(#original:disabled):has(#previous[hidden]) { display:none }
+      .preview.guided .action:has(#original:disabled):has(#previous[hidden]):has(#resume[hidden]) { display:none }
       .variants:has(button:only-child) { grid-template-columns:1fr }
       .variants.custom button { justify-content:center; min-height:42px; padding:9px 6px }
       #brief::placeholder { color:var(--quiet) }
@@ -139,6 +150,51 @@
       @media (prefers-reduced-motion:no-preference) {
         button { transition:background-color .14s,border-color .14s }
       }
+      .bar { width:min(570px, 100% - 20px); right:auto; left:50%; transform:translateX(-50%);
+        border-radius:15px; max-height:calc(100% - 24px); bottom:18px; background:#17191f }
+      .bar header { padding:6px 9px; gap:5px }
+      .bar header [data-selection] { color:#e3eaff; margin-right:auto; max-width:110px; font-weight:600 }
+      .bar header [data-selection]:before { display:none }
+      .bar #assistant { margin:0 }
+      .bar header :is(#tools,#parent,#whole) { width:auto; margin:0; padding:0 5px; min-height:32px }
+      .bar .scope,.bar #start,.bar #critique,.bar.guidance .issues,.bar.guidance #rescan,.bar.guidance #page,
+      .bar.compact [data-selection],.bar.guidance .variants,.bar.guidance #profile { display:none }
+      .bar.compact { width:max-content; left:auto!important; right:12px; bottom:12px;
+        top:auto!important; transform:none!important }
+      .bar .preview { padding:0 8px 7px }
+      .bar .request { background:#0c0e13; padding:4px; border:1px solid #373943; border-radius:10px;
+        margin:0; display:flex; gap:3px; align-items:center }
+      .bar .request:focus-within { border-color:#9eb9ff }
+      .bar #brief { font-size:14px; flex:1; min-width:0; min-height:36px; height:36px; max-height:86px;
+        border:0; padding:8px; resize:none; background:transparent; outline:none }
+      .bar select { font:inherit; font-weight:550; color:#e1e4ee; background:#252933;
+        border:0; border-radius:6px; min-height:34px; cursor:pointer; padding:0 3px }
+      .bar select:disabled { opacity:.55; cursor:wait }
+      .bar #generate { background:#b4caff; color:#101526; font-size:21px; flex:none;
+        width:40px; min-height:36px; border-radius:7px }
+      .bar .request #brief::placeholder { text-overflow:ellipsis; white-space:nowrap }
+      .bar #conversation { font-size:13px; max-height:9em; overflow:auto; padding:0 7px }
+      .bar #conversation strong { display:none }
+      .bar .action { gap:4px; margin-top:7px; flex-wrap:wrap }
+      .bar .action button { min-height:34px; padding:4px 7px; flex:auto }
+      .bar .action #back,.bar .action #forward { font-size:17px; flex:0 0 34px }
+      .bar #name { padding:0 5px; font-size:12px; text-align:center; overflow-wrap:anywhere; flex:1 1 100px }
+      .bar .tabs { margin:8px 0 }
+      .bar.guidance .variants.custom { display:none }
+      .bar.working .request { opacity:.65 }
+      .bar.working #pending { margin-bottom:4px }
+      @media(max-width:610px) {
+        .bar { bottom:8px; max-height:58vh; width:calc(100% - 12px) }
+        .bar header { flex-wrap:wrap; gap:4px; padding:5px 7px }
+        .bar .mark,.bar header [data-selection] { display:none }
+        .bar header #assistant { margin-right:auto }
+        .bar .request { flex-wrap:wrap }
+        .bar #brief { flex:1 1 100%; font-size:16px }
+        .bar #direction { flex:1 }
+        .bar #generate { width:54px }
+        .bar .action #name { flex-basis:calc(100% - 84px) }
+        .bar .action button { min-height:38px }
+      }
     </style>
     <div class="outline" hidden></div>
     <section aria-label="WDES Live">
@@ -152,6 +208,7 @@
         <button id="toggle" aria-label="Collapse" aria-expanded="true">−</button>
       </header>
       <div id="body">
+        <fieldset id="controls">
         <div id="connect" hidden>
           <div id="connection-note" aria-live="polite"></div>
           <div><textarea id="connect-prompt" aria-label="Assistant connection prompt" readonly rows="2"></textarea>
@@ -164,6 +221,15 @@
           <div id="pending" aria-live="polite" hidden></div>
           <textarea id="brief" rows="2" maxlength="640" autocomplete="off" aria-label="Message for your design assistant" placeholder="What would you like to change?"></textarea>
           <div class="request">
+            <select id="direction" aria-label="Design direction" hidden>
+              <option value="auto">Freeform</option><option value="critique">Critique</option>
+              <option value="layout">Layout</option><option value="simplify">Simplify</option>
+              <option value="bolder">Bolder</option><option value="quieter">Quieter</option>
+              <option value="type">Typography</option><option value="color">Color</option>
+            </select>
+            <select id="amount" aria-label="Number of designs" hidden>
+              <option value="1">×1</option><option value="2">×2</option><option value="3" selected>×3</option>
+            </select>
             <button id="tools" hidden aria-pressed="false">Tools</button>
             <button id="critique" hidden>Critique</button>
             <button id="generate">Generate</button>
@@ -178,6 +244,10 @@
           </div>
           <div class="variants"></div>
           <div class="action">
+            <button id="resume" hidden>Show design</button>
+            <button id="back" hidden aria-label="Previous design">←</button>
+            <span id="name" hidden></span>
+            <button id="forward" hidden aria-label="Next design">→</button>
             <button id="previous" hidden>Previous</button>
             <button id="original"><svg viewBox="0 0 20 20"><path d="M6 3L2 7l4 4M2 7h9a5 5 0 0 1 0 10H8"/></svg>Original</button>
             <button id="choose" disabled><svg viewBox="0 0 20 20"><path d="M3 10l4 4L17 4"/></svg>Choose</button>
@@ -188,6 +258,7 @@
           <div data-findings></div>
         </div>
         <button id="undo" hidden>Undo last source edit</button>
+        </fieldset>
         <div role="status"></div>
       </div>
     </section>`;
@@ -207,6 +278,7 @@
   const list = get('[data-findings]');
   const selection = get('[data-selection]');
   const original = get('#original');
+  const resume = get('#resume');
   const tabs = get('.tabs');
   const custom = get('[data-focus="custom"]');
   const start = get('#start');
@@ -219,11 +291,25 @@
   const previous = get('#previous');
   const tools = get('#tools');
   const generateButton = get('#generate');
+  const direction = get('#direction');
+  const amount = get('#amount');
+  const bar = !!session && focus === 'design';
   const history = [];
+  const controls = get('#controls');
+  function lockControls(locked) {
+    panel.classList.toggle('working', locked);
+    controls.disabled = locked;
+    for (const details of controls.querySelectorAll('details')) details.inert = locked;
+    controls.setAttribute('aria-busy', String(locked));
+    tools.disabled = locked;
+    for (const button of [assistant, pick, get('#page'), get('#rescan')]) button.disabled = locked;
+    if (locked && picking) setPicking(false);
+  }
   let preview = null;
   let prior = null;
   let request = null;
   function guided(enabled) {
+    panel.classList.toggle('guidance', enabled);
     get('.preview').classList.toggle('guided', enabled);
     tools.setAttribute('aria-pressed', String(!enabled));
     tools.textContent = enabled ? 'Tools' : 'Hide tools';
@@ -255,10 +341,11 @@
     const state = label === 'Connect AI' ? 'offline' : label === 'Working' ? 'busy' : 'online';
     assistant.textContent = label;
     assistant.dataset.state = state;
+    lockControls(state === 'busy' && !!request);
     assistant.title = state === 'offline' ? 'Connect your current AI assistant' :
       state === 'busy' ? 'Request delivered. Waiting for a design.' : label + ' is listening';
     if (request && state === 'busy') {
-      status.textContent = request.intent === 'critique' ? 'Reviewing your selection…' : assistant.title;
+      status.textContent = request.intent === 'critique' ? 'Reviewing your selection…' : 'Preparing your design…';
     } else if (request && state === 'offline') {
       status.textContent = 'Connect AI to resume this request.';
     }
@@ -293,6 +380,24 @@
   const parent = get('#parent');
   const whole = get('#whole');
   const autoDesign = focus === 'design';
+  if (bar) {
+    panel.classList.add('bar');
+    get('.mark').nextSibling.textContent = '';
+    pick.after(selection, parent, whole);
+    toggle.before(tools);
+    direction.before(brief);
+    direction.hidden = amount.hidden = false;
+    direction.onchange = () => {
+      amount.hidden = direction.value === 'critique';
+      generateButton.setAttribute('aria-label', amount.hidden ? 'Critique' : 'Generate');
+    };
+    generateButton.textContent = '→';
+    generateButton.setAttribute('aria-label', 'Generate');
+    brief.oninput = () => {
+      brief.style.height = '36px';
+      brief.style.height = Math.min(86, brief.scrollHeight) + 'px';
+    };
+  }
   let supplied = null;
   let mode = focus;
   let initialSize = 0;
@@ -330,6 +435,7 @@
   }
 
   function highlight() {
+    if (bar) placeBar();
     const node = picking ? hovered : selected;
     outline.hidden = !node?.isConnected || panel.classList.contains('compact');
     if (outline.hidden) return;
@@ -337,6 +443,17 @@
     Object.assign(outline.style, {
       left: left + 'px', top: top + 'px', width: width + 'px', height: height + 'px',
     });
+  }
+
+  function placeBar() {
+    const box = selected?.getBoundingClientRect();
+    const height = panel.offsetHeight;
+    const near = selected && selected !== document.body && !picking && innerWidth > 610 &&
+      box.top < innerHeight && box.bottom > 0 && (box.bottom + height + 24 < innerHeight || box.top > height + 24);
+    const half = panel.offsetWidth / 2 + 12;
+    panel.style.left = near ? Math.max(half, Math.min(innerWidth - half, box.left + box.width / 2)) + 'px' : '';
+    panel.style.top = near ? (box.bottom + height + 24 < innerHeight ? box.bottom + 10 : box.top - height - 10) + 'px' : '';
+    panel.style.bottom = near ? 'auto' : '';
   }
 
   function setPicking(active) {
@@ -368,10 +485,13 @@
   }
 
   function restore() {
+    resume.hidden = true;
+    original.hidden = false;
     if (!preview) return;
     for (const change of preview.changes) restoreNode(change);
     preview = null;
-    generateButton.textContent = 'Generate';
+    if (!bar) generateButton.textContent = 'Generate';
+    get('#name').hidden = get('#back').hidden = get('#forward').hidden = true;
     brief.placeholder = 'What would you like to change?';
     original.disabled = true;
     choose.disabled = true;
@@ -386,10 +506,16 @@
     prior = null;
     previous.hidden = true;
     history.length = 0;
+    lockControls(false);
     conversation.replaceChildren();
     pending.hidden = true;
     guided(!!session && autoDesign);
     brief.value = '';
+    direction.value = 'auto';
+    if (bar) {
+      direction.onchange();
+      brief.oninput();
+    }
     custom.hidden = true;
     variants.replaceChildren();
     get('.preview').hidden = true;
@@ -432,6 +558,7 @@
   };
 
   function showVariant(variant, button) {
+    const last = preview?.name;
     restore();
     if (!isCurrent()) return refresh();
     status.textContent = '';
@@ -445,11 +572,23 @@
       preview = { name: variant.name, changes };
       original.disabled = false;
       if (session) {
-        generateButton.textContent = 'Refine';
+        if (!bar) generateButton.textContent = 'Refine';
         brief.placeholder = 'What should stay? What should change?';
       }
       for (const option of variants.children) option.setAttribute('aria-pressed', String(button === option));
+      if (bar && mode === 'custom') {
+        const index = proposal.variants.indexOf(variant);
+        const total = proposal.variants.length;
+        get('#name').hidden = false;
+        get('#name').textContent = (total > 1 ? (index + 1) + '/' + total + ' · ' : '') + variant.name;
+        get('#back').hidden = get('#forward').hidden = total === 1;
+        amount.value = '1';
+      }
       choose.disabled = false;
+    } else if (bar && last && mode === 'custom') {
+      original.hidden = true;
+      resume.hidden = false;
+      resume.onclick = () => variants.children[proposal.variants.findIndex(v => v.name === last)]?.click();
     }
     refresh();
     if (variant) revealPreview();
@@ -559,6 +698,7 @@
     const turn = request;
     if (turn?.intent === 'critique' && (!next.message || next.variants.length)) return false;
     request = null;
+    lockControls(false);
     pending.hidden = true;
     status.textContent = '';
     if (next.message) {
@@ -583,13 +723,21 @@
       return true;
     }
     if (!present('custom')) return false;
-    if (next.message && next.variants.length === 1 && turn?.brief && !turn.base) {
+    if (bar || (next.message && next.variants.length === 1 && turn?.brief && !turn.base)) {
       variants.firstElementChild.click();
     }
     return true;
   }
 
   for (const tab of tabs.children) tab.onclick = () => present(tab.dataset.focus);
+  function cycle(step) {
+    if (!isCurrent() || !preview || controls.disabled) return;
+    const index = proposal.variants.findIndex(item => item.name === preview.name);
+    const count = variants.children.length;
+    variants.children[(index + step + count) % count].click();
+  }
+  get('#back').onclick = () => cycle(-1);
+  get('#forward').onclick = () => cycle(1);
   previous.onclick = () => {
     if (!prior || !isCurrent()) return;
     const target = prior;
@@ -601,23 +749,31 @@
     variants.children[index]?.click();
   };
   function generate(intent = preview ? 'refine' : 'design') {
+    if (controls.disabled) return;
     if ((!proposal || (intent === 'design' && !supplied)) && !present('design')) return;
     if (!isCurrent()) return refresh();
     const current = preview && proposal.variants.find(item => item.name === preview.name);
     const result = scan(selected, true);
     const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
     const text = brief.value.trim().slice(0, 640);
-    if (request && request.intent === intent && request.base === preview && !text) return;
+    if (bar && direction.value === 'critique') intent = 'critique';
     if (session && !history.length && !preview && !supplied) guided(true);
     request = { id, intent, brief: text, base: preview, elements: bindParts(result.context.parts) };
     pending.hidden = !session;
     pending.textContent = text || (intent === 'critique' ? 'Review this selection' :
       intent === 'refine' ? 'Improve ' + current.name : 'Design for ' + selection.textContent.toLowerCase());
     report({ event: 'generate', requestId: id, intent, brief: text, history: history.slice(),
+      ...(bar && { direction: direction.value, count: intent === 'critique' ? 0 : Number(amount.value) }),
       ...(current && { current }), ...result });
     if (session) brief.value = '';
+    if (bar) {
+      brief.oninput();
+      direction.value = 'auto';
+      direction.onchange();
+    }
     status.textContent = !session ? 'Local designs ready.' : assistant.dataset.state === 'offline'
       ? 'Connect AI to continue this request.' : text || 'Request sent.';
+    if (assistant.dataset.state === 'online') lockControls(true);
   }
   generateButton.onclick = () => generate();
   get('#critique').onclick = () => generate('critique');
@@ -673,6 +829,7 @@
   }
 
   const resize = new ResizeObserver(schedule);
+  if (bar) new ResizeObserver(placeBar).observe(panel);
   function refresh() {
     clearTimeout(timer);
     timer = undefined;
@@ -739,10 +896,10 @@
     selectedKey = result.selector;
     if (selected && selectedKey) {
       initialSize = parseFloat(result.styles?.['font-size']) || 16;
-      if (!autoDesign) present(focus);
+      if (!autoDesign || bar) present(autoDesign ? 'design' : focus);
     }
     panel.classList.remove('top');
-    if (selected) {
+    if (selected && !bar) {
       const target = selected.getBoundingClientRect();
       const dock = panel.getBoundingClientRect();
       if (target.right > dock.left && target.bottom > dock.top && target.top > dock.height + 12) {
@@ -750,7 +907,8 @@
       }
     }
     report({ event: 'selected', ...result });
-    if (autoDesign && selectedKey) generate();
+    if (autoDesign && selectedKey && !bar) generate();
+    if (bar && selectedKey) brief.focus({ preventScroll: true });
   }
 
   choose.onclick = () => {
@@ -777,7 +935,7 @@
     toggle.textContent = compact ? '+' : '−';
     toggle.setAttribute('aria-label', compact ? 'Expand' : 'Collapse');
     toggle.setAttribute('aria-expanded', String(!compact));
-    setPicking(false);
+    if (!controls.disabled) setPicking(false);
     refresh();
   };
 
@@ -802,15 +960,12 @@
     highlight();
   }, true);
   window.addEventListener('keydown', event => {
+    if (controls.disabled) return;
     if (event.key !== 'Escape' || (!picking && !preview)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     if (picking) setPicking(false);
-    else {
-      restore();
-      status.textContent = '';
-      refresh();
-    }
+    else showVariant(null);
   }, true);
   window.addEventListener('scroll', () => {
     cancelAnimationFrame(frame);
@@ -822,6 +977,7 @@
   }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
 
   select(unique(selector));
+  if (bar && !selector) setPicking(true);
   if (selector && !selected) status.textContent = 'Select a unique element to inspect.';
   function reviewed(message, scores) {
     status.textContent = message;
