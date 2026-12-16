@@ -95,6 +95,36 @@ fn inventory_tracks_git_scope_sorted_packages_and_candidate_limits() {
 }
 
 #[test]
+fn inventory_includes_root_candidates_and_skips_dependency_trees() {
+    let (_temp, project) = checkout();
+    for name in [
+        "ui/Button.tsx",
+        "tests/smoke.ts",
+        "page.tsx",
+        "node_modules/lib/tests/other.ts",
+    ] {
+        write(&project, name, "");
+    }
+    let data: Value = serde_json::from_slice(&inventory(&project).stdout).unwrap();
+    assert_eq!(data["candidates"]["components"], json!(["ui/Button.tsx"]));
+    assert_eq!(data["candidates"]["tests"], json!(["tests/smoke.ts"]));
+    assert_eq!(data["candidates"]["routing"], json!(["page.tsx"]));
+}
+
+#[test]
+fn inventory_rejects_string_fields_instead_of_listing_characters() {
+    let (_temp, project) = checkout();
+    for field in ["dependencies", "devDependencies", "scripts"] {
+        write(
+            &project,
+            "package.json",
+            &json!({field: "react"}).to_string(),
+        );
+        inventory_error(&project, field);
+    }
+}
+
+#[test]
 fn duplicate_keys_in_nested_manifest_fields_are_rejected() {
     let (_temp, project) = checkout();
     write(
