@@ -2,6 +2,7 @@ use serde_json::Value;
 use std::fs;
 use std::path::Path;
 use std::process::Command;
+use tiny_http::{Header, Response, Server};
 
 fn project() -> tempfile::TempDir {
     let root = tempfile::tempdir().unwrap();
@@ -122,6 +123,72 @@ fn review(root: &Path, name: &str, args: &[&str], code: i32) -> Value {
     }
     assert!(!html.contains("{{") && !html.contains("<script"));
     result
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
+fn local_capture_rejects_redirects_websockets_and_navigation_away() {
+    let fixture = project();
+    let root = fixture.path();
+    let server = Server::http("127.0.0.1:0").unwrap();
+    let origin = format!("http://{}", server.server_addr());
+    let cases = ["page", "redirect", "asset", "socket", "post", "leave"];
+    let (outputs, requests) = std::thread::scope(|scope| {
+        let worker = scope.spawn(|| {
+            let mut paths = Vec::new();
+            for request in server.incoming_requests() {
+                paths.push(request.url().to_owned());
+                let response = match request.url() {
+                    "/redirect" => Response::from_string("")
+                        .with_status_code(302)
+                        .with_header(Header::from_bytes("Location", "/followed").unwrap()),
+                    "/asset" => Response::from_string("<img src='/redirect'>"),
+                    "/socket" => Response::from_string(
+                        "<script>new WebSocket('ws://' + location.host + '/ws')</script>",
+                    ),
+                    "/post" => {
+                        Response::from_string("<script>fetch('/write', {method:'POST'})</script>")
+                    }
+                    "/leave" => {
+                        Response::from_string("<script>location.replace('about:blank')</script>")
+                    }
+                    _ => Response::from_string("<p>Local</p>"),
+                };
+                let _ = request.respond(
+                    response.with_header(Header::from_bytes("Content-Type", "text/html").unwrap()),
+                );
+            }
+            paths
+        });
+        let outputs = cases.map(|name| {
+            visual(root, name)
+                .args([
+                    "--reference",
+                    &format!("{origin}/{name}"),
+                    "--viewport",
+                    "64x48",
+                ])
+                .output()
+        });
+        server.unblock();
+        (outputs, worker.join().unwrap())
+    });
+    for (name, output) in cases.into_iter().zip(outputs) {
+        let output = output.unwrap();
+        let allowed = name == "page";
+        assert_eq!(
+            output.status.code(),
+            Some(if allowed { 0 } else { 2 }),
+            "{name}: {output:?}"
+        );
+        assert_eq!(root.join(name).exists(), allowed);
+    }
+    assert!(
+        !requests
+            .iter()
+            .any(|path| matches!(path.as_str(), "/followed" | "/ws" | "/write")),
+        "{requests:?}"
+    );
 }
 
 #[test]

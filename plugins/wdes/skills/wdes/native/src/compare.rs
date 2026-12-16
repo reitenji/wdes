@@ -121,7 +121,7 @@ pub fn run(args: Args) -> Result<()> {
         json!({
             "pages":pages, "viewports":viewports, "selector":args.selector, "anchor":args.anchor, "wraps":args.wraps,
             "textStress":args.text_stress,
-            "once":true,"out":out,"template":template,"blind":args.blind,
+            "once":true,"out":serde_json::to_value(&out)?,"template":template,"blind":args.blind,
         }),
     )
 }

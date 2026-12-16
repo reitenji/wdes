@@ -7,7 +7,7 @@ const { execFileSync } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const { setTimeout: sleep } = require('node:timers/promises');
 const { chromium } = require('playwright');
-const { inspect, parseVariants } = require('../../scripts/live.cjs');
+const { inspect, parseVariants, sameTarget } = require('../../scripts/live.cjs');
 const createEditor = require('../../scripts/live-write.cjs');
 
 async function run() {
@@ -26,7 +26,7 @@ async function run() {
     '<body><h1 id="headline">İstanbul</h1></body></html>\r\n';
   const source = () => fs.readFileSync(file, 'utf8');
   fs.writeFileSync(file, html);
-  const editor = createEditor(options, parseVariants);
+  const editor = createEditor(options, parseVariants, sameTarget);
   const choice = { selector: '#headline', name: 'Compact', styles: { color: 'red' } };
   for (const malicious of [
     { selector: '#headline, body' }, { selector: '#headline</style>' },
@@ -90,12 +90,14 @@ async function run() {
       assert.equal(source(), html);
       assert.deepEqual(JSON.parse(fs.readFileSync('.wdes/preferences.json', 'utf8')).votes, { 'typeset:editorial': 1 });
       tab = await review('Review');
+      await page.evaluate(() => { location.hash = 'headline'; });
       await confirm(tab, '#save', 'applied');
       const first = source();
       assert.match(first, /data-wdes-patch/);
       assert.match(first, /font-size: 33\.5px !important/);
       await page.locator('style[data-wdes-patch]').waitFor({ state: 'attached' });
       assert.equal(await page.locator('#headline').evaluate(node => getComputedStyle(node).fontSize), '33.5px');
+      await page.goto(options.url + '?view=compact');
       tab = await review('Undo last source edit');
       assert.match(await tab.locator('pre').innerText(), /− #headline \{/);
       await confirm(tab, '#save', 'undone');
@@ -111,9 +113,9 @@ async function run() {
       await page.close();
       await session;
       fs.writeFileSync(file, first.replace('33.5px', '44px'));
-      assert.throws(() => createEditor(options, parseVariants).undo(), /Source changed/);
+      assert.throws(() => createEditor(options, parseVariants, sameTarget).undo(), /Source changed/);
       fs.writeFileSync(file, first + 'outside edit');
-      assert.throws(() => createEditor(options, parseVariants).undo(), /Source changed/);
+      assert.throws(() => createEditor(options, parseVariants, sameTarget).undo(), /Source changed/);
       fs.writeFileSync(file, first);
       const result = execFileSync(binary, ['live', '--url', file, '--undo'], { encoding: 'utf8' });
       assert.equal(JSON.parse(result).event, 'undone');

@@ -105,7 +105,7 @@ async function attach(page, config, selector) {
 function editorFor(config) {
   // The native runner embeds both scripts. Tests load the same modules directly.
   const make = typeof createLiveEditor === 'function' ? createLiveEditor : require('./live-write.cjs');
-  return make(config, parseVariants);
+  return make(config, parseVariants, sameTarget);
 }
 
 async function inspect(page, config, emit) {

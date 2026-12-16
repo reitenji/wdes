@@ -278,6 +278,30 @@ fn default_groups_keep_variants_separate_and_skip_identical_style_sets() {
 
 #[test]
 #[ignore = "requires Chromium and Playwright"]
+fn consistency_reports_the_document_root() {
+    let dir = project();
+    let root = dir.path();
+    fs::write(root.join("b.html"), "<html style='font-size:20px'>B</html>").unwrap();
+    let mut cmd = review(root, "consistency");
+    cmd.args([
+        "--page",
+        "b.html",
+        "--group",
+        "page=html",
+        "--viewports",
+        "375x700",
+    ]);
+    let result = report(&mut cmd, root, 0);
+    let run = &result["runs"][0];
+    assert_eq!(run["shared"], 1);
+    assert_eq!(
+        run["findings"][0]["options"][0]["examples"][0]["selector"],
+        "html"
+    );
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
 fn consistency_samples_real_states_and_counts_pages_once_per_value() {
     let dir = project();
     let root = dir.path();
@@ -578,6 +602,35 @@ fn critique_checks_generated_lines_and_hover_layers_without_copying_content() {
         .unwrap()
         .iter()
         .any(|t| t["lens"] == "shared edge"));
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
+fn critique_reports_zero_scale_hover_and_limits_covered_samples() {
+    let dir = project();
+    let root = dir.path();
+    fs::write(
+        root.join("a.html"),
+        r#"<!doctype html><style>
+        #trial:hover { scale:0 }
+        #peer { position:absolute; left:180px }
+        </style><button id="trial">Try</button><button id="peer">Other</button><p>Next</p>
+        <div style="position:fixed;inset:0 0 0 150px"></div>"#,
+    )
+    .unwrap();
+    let result = report(
+        critique(root, "choose", "#trial", "p").args(["--peer", "#peer", "--viewports", "375x700"]),
+        root,
+        0,
+    );
+    let comparison = &result["runs"][0]["measurements"]["comparison"];
+    assert_eq!(comparison["lead"]["hover"]["scale"], "0");
+    assert!(comparison["peer"]["hover"].is_null());
+    let note = comparison["peer"]["hoverNote"].as_str().unwrap();
+    assert!(note.contains("2 seconds"));
+    assert!(fs::read_to_string(root.join("report.html"))
+        .unwrap()
+        .contains(note));
 }
 
 #[test]

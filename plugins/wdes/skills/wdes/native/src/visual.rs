@@ -236,12 +236,15 @@ pub fn run(args: Args) -> Result<u8> {
         }
         (Some(page), None) => {
             let url = local_url(&args.project, &page)?;
-            pages.push(json!({"url":url.as_str(),"out":png}));
+            pages.push(json!({"url":url.as_str(),"out":serde_json::to_value(&png)?}));
             (None, "HTML")
         }
         (None, Some(url)) => {
             let (key, id) = frame_link(&url)?;
-            bridge(dir, json!({"figma":{"key":key,"id":id,"out":png}}))?;
+            bridge(
+                dir,
+                json!({"figma":{"key":key,"id":id,"out":serde_json::to_value(&png)?}}),
+            )?;
             (Some(Image::decode(&png)?), "Figma")
         }
         _ => anyhow::bail!("Supply --reference or --figma"),
@@ -259,7 +262,7 @@ pub fn run(args: Args) -> Result<u8> {
             height
         );
     }
-    pages.push(json!({"url":target.as_str(),"out":shot}));
+    pages.push(json!({"url":target.as_str(),"out":serde_json::to_value(&shot)?}));
     bridge(
         &args.project,
         json!({"pages":pages,"viewport":{"width":width,"height":height}}),
