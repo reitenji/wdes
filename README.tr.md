@@ -148,19 +148,23 @@ Codex’te **`$wdes live demo`** yaz veya terminalde `wdes-native live --demo --
 2. Bir seçeneğe tıkla. Sağ ve sol oklarla diğerlerini karşılaştır. **Original** veya Esc ilk stile döner.
 3. **Choose** tercihini oturuma iletir. Projede kalıcı değişiklik istiyorsan Codex’e seçimi hangi bileşene uygulayacağını söyle.
 
-Kendi sayfanda **Pick** ile bir öğe seçebilir veya Codex’ten belirli bir öğeye özel seçenekler isteyebilirsin.
+Kendi sayfanda **Pick** ile bir öğe seç. Örneğin butonu seçtikten sonra **Parent** ile kartın tamamına geçebilirsin. Çubuktan **Critique** seçerek değerlendirme isteyebilirsin. Tasarım için isteğini yaz, yönünü ve kaç öneri istediğini seçip Enter’a bas. Öneriler arasında oklarla gez. **Working** sırasında düzenleme kontrolleri kilitlenir. Kartı seçtiğinde başlık, açıklama ve butonu birlikte karşılaştırabilirsin. Paneli küçültünce önizleme açık kalır.
 
 ```text
 $wdes live layout http://localhost:5173
 Kartların arasındaki boşlukları karşılaştıralım.
 
-$wdes generate http://localhost:5173
-Makale başlığı için mevcut yazı ailesiyle iki farklı düzen hazırla.
+$wdes generate http://localhost:5173 Ödeme formunda sonraki adımı belirginleştir.
 ```
 
-Codex’in hazırladığı seçenekler **Custom** sekmesinde görünür. Tek başına çalışan CLI, sayfa üzerinde yerel öneriler üretir ve oturumun [JSON dosyası](plugins/wdes/skills/wdes/references/workflows/LIVE.md) üzerinden özel seçenekler alır.
+Önizleme açıkken örneğin “Başlığın yerini koru, fiyatı okumayı kolaylaştır” yazıp Enter’a bas. Asistan seçili tasarımı ve son konuşmayı dikkate alır. **Previous** ile bir önceki hâli karşılaştır. **Tools** altında elle düzenleme araçları ve asistansız çalışan yerel öneriler bulunur. [Live kılavuzunda](plugins/wdes/skills/wdes/references/workflows/LIVE.md#generate-for-a-selection) oturumun nasıl çalıştığını görebilirsin.
+
+**Connect AI** ile açık Live oturumunu kullandığın asistana bağlayabilirsin. **Copy** ile komutu kopyala ve aynı yerel projede WDES’in yüklü olduğu sohbete yapıştır. Panelde asistanının adı göründüğünde isteğini yazıp Enter’a bas. Bağlantı kesilirse aynı komutla bekleyen son isteğe dönebilirsin. Ek API anahtarı gerekmez.
+
+**Whole page** ile tasarımı tüm sayfaya uygulayabilirsin. Örneğin `$wdes generate http://localhost:5173 Sayfanın tamamını yolcunun değişen peronu hızla bulacağı şekilde tasarla` yaz. Asistan `live-poll --view` ile tek bir öğeyi düzenlerken bile sayfanın tamamının ekran görüntüsünü inceleyebilir. Panel ve giriş alanları gizlenir. Sayfadaki diğer bilgiler görünebileceği için test verisi kullan.
 
 ```sh
+wdes-native live --url http://localhost:5173 --focus design
 wdes-native live --url http://localhost:5173 --focus typeset --selector h1
 wdes-native live --demo --lang tr --focus wrap
 wdes-native live --project . --url index.html --once

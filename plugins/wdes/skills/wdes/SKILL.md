@@ -66,7 +66,7 @@ Examples include `$wdes typeset ArticleHeader`, `$wdes critique layout checkout`
 | `studio` | [Build a design system](references/workflows/STUDIO.md) from a brief. Compare directions, test the preview and export CSS, JSON or design notes. |
 | `build` | Implement authorized UI with existing conventions and quality gates. |
 | `critique` | [Review hierarchy, type, density, color, repetition and composition](references/workflows/CRITIQUE.md) against the actual task. Read-only by default. |
-| `live` | [Inspect a local page](references/workflows/LIVE.md), compare temporary styles, or explicitly review and apply a local HTML edit. |
+| `live` | [Open Live and connect this assistant](references/workflows/LIVE.md#connect-the-current-assistant). For `live connect <code>`, join that existing session with `live-poll` and keep responding to selections. Never launch a second page to reconnect. |
 | `refine` | [Try and combine designs](references/workflows/REFINE.md), compare screenshots blind, verify and optionally apply or undo. |
 | `identity` | [Rank directions](references/workflows/REFINE.md) using the audience, sector and project preferences. |
 | `preferences` | [Read or explicitly save project choices](references/workflows/MEMORY.md). |
@@ -74,7 +74,7 @@ Examples include `$wdes typeset ArticleHeader`, `$wdes critique layout checkout`
 | `journey` | [Simulate a user task](references/workflows/JOURNEY.md) on a disposable local fixture and verify the result. |
 | `consistency` | [Compare components across pages](references/workflows/CONSISTENCY.md), including focus and hover states. |
 | `visual` | [Compare a Figma frame, PNG or local page](references/workflows/VISUAL.md) with a rendered screen. |
-| `generate` | Start [Live](references/workflows/LIVE.md) with the named element preselected. Create two or three project-specific options for direct comparison. |
+| `generate` | Redesign the actual page or selection in [Live](references/workflows/LIVE.md#generate-for-a-selection) with `--focus design`. Inspect the full page with `live-poll --view` for visual work. Use `--selector body` for whole-page redesigns. Preview a considered direction and refine it from feedback. |
 | `compare` | [Compare local variants](references/workflows/COMPARE.md) at identical widths. For a blind review use two pages and `--blind`. |
 | `feedback` | [Review blind preferences](references/workflows/FEEDBACK.md), keep later judgments separate and test a design hypothesis. |
 | `audit` | Evidence-backed WDES rule findings and gate statuses; no edits by default. |

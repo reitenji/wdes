@@ -1,4 +1,4 @@
-(element, focus, selector) => {
+(element, focus, selector, context) => {
   const style = getComputedStyle(element);
   const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
   const px = value => Math.round(value * 2) / 2 + 'px';
@@ -98,7 +98,9 @@
     });
   }
 
-  function colorize() {
+  function colorize(node = element) {
+    const style = getComputedStyle(node);
+    const actionControl = node !== element || control;
     // Resolve modern CSS color spaces to sRGB without inserting probes into the page.
     const ctx = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
     function rgba(value) {
@@ -132,8 +134,8 @@
     }
 
     const layers = [];
-    for (let node = element.parentElement; node; node = node.parentElement) {
-      const layer = rgba(getComputedStyle(node).backgroundColor);
+    for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+      const layer = rgba(getComputedStyle(parent).backgroundColor);
       layers.push(layer);
       if (layer[3] === 255) break;
     }
@@ -147,7 +149,7 @@
       const value = style.getPropertyValue(token).trim();
       if (value && CSS.supports('color', value)) palette.push(over(paper, rgba(value)));
     }
-    const region = element.closest('section,article,nav,main,form') || document;
+    const region = node.closest('section,article,nav,main,form') || document;
     const action = region.querySelector('button,[role="button"],a[href]');
     if (action) {
       const local = getComputedStyle(action);
@@ -158,10 +160,10 @@
     function pair(name, background, color) {
       const foreground = readable(color, background);
       const styles = { color: hex(foreground), 'background-color': hex(background) };
-      if (control) styles['border-color'] = hex(mix(background, foreground, name === 'Solid' ? .08 : .62));
+      if (actionControl) styles['border-color'] = hex(mix(background, foreground, name === 'Solid' ? .08 : .62));
       return variant(name, styles);
     }
-    if (control || heading || style.display === 'inline') {
+    if (actionControl || heading || style.display === 'inline') {
       const deep = mix(accent, luminance(accent) < .45 ? black : white, .18);
       return [
         pair('Accent', paper, accent),
@@ -178,12 +180,102 @@
     ];
   }
 
+  function design() {
+    const colors = colorize();
+    const type = typeset();
+    const peer = context.neighbors.find(n => n.tag === element.localName);
+    const inherited = peer?.styles || context.parent?.styles || {};
+    const unit = clamp(parseFloat(style.rowGap) || parseFloat(inherited.gap) || size * .8, 8, 28);
+    const room = Math.min(context.target.width, context.parent?.width || Infinity);
+    const narrow = room < 420;
+    const match = key => peer?.styles[key] || style.getPropertyValue(key);
+    const radius = px(clamp(parseFloat(match('border-radius')) || 0, 0, 40));
+    if (control) {
+      const fit = { 'min-height': '44px', 'box-sizing': 'border-box', 'max-width': '100%',
+        'border-radius': radius, 'border-style': 'solid', 'border-width': '1px' };
+      return ['Outline', 'Subtle', 'Primary'].map((name, i) => variant(name, {
+        ...fit, ...colors[i].styles, 'font-weight': i === 2 ? '700' : '550',
+        'padding-inline': px(unit * (i === 2 ? 1.5 : 1)), 'padding-block': px(unit * .55),
+      }));
+    }
+    const text = heading || element.matches('p,span,a,label,blockquote,figcaption,code,small,li,time,strong,em') &&
+      !['grid', 'flex'].includes(style.display) &&
+      !element.querySelector('p,h1,h2,h3,button,a');
+    if (text) {
+      const baseline = peer && parseFloat(peer.styles['font-size']);
+      const rhythm = baseline && baseline >= size * .75 && baseline <= size * 1.25 ?
+        { 'font-size': peer.styles['font-size'], 'font-weight': peer.styles['font-weight'] } : {};
+      return [
+        variant(peer ? 'In rhythm' : 'Compact', { ...type[0].styles, ...rhythm, 'text-wrap': 'balance' }),
+        variant(heading ? 'Emphasis' : 'Reading', { ...type[1].styles, 'text-wrap': heading ? 'balance' : 'pretty',
+          'max-width': heading ? 'min(100%, 24ch)' : 'min(100%, 65ch)', ...(heading && { color: colors[0].styles.color }) }),
+        variant(heading ? 'Display' : 'Lead', { ...type[2].styles, 'text-wrap': 'balance',
+          'letter-spacing': heading ? '-0.025em' : '0em', 'font-weight': String(Math.max(weight, heading ? 700 : 500)) }),
+      ];
+    }
+    const children = context.parts.filter(part => !part.path.includes(' > '));
+    const repeated = children.length > 1 && children.every(p => p.tag === children[0].tag);
+    // A repeated collection should never redesign only the first item's title or action.
+    const content = repeated ? [] : context.parts;
+    const headingPart = content.find(p => /^h[1-6]$/.test(p.tag));
+    const action = content.find(p => p.tag === 'button' || p.tag === 'a');
+    const copy = content.filter(p => p.tag === 'p')
+      .sort((a, b) => b.height - a.height)[0];
+    const media = content.find(p => /^(img|video|figure|picture)$/.test(p.tag));
+    const flow = element.matches('section,article,aside,header,footer,main,div,nav,ul,ol,form') &&
+      children.length > 1 && children.length === element.children.length &&
+      [...element.childNodes].every(node => node.nodeType !== Node.TEXT_NODE || !node.nodeValue.trim()) &&
+      children.every(p => !p.display.startsWith('table'));
+    const inset = clamp(parseFloat(style.paddingInlineStart) || unit, 8, narrow ? 16 : 36);
+    const headlineSize = parseFloat(headingPart?.styles['font-size']) || size;
+    const accent = action && colorize(element.querySelector(':scope > ' + action.path))[2].styles;
+    const make = (name, styles, changes) => {
+      const parts = changes.filter(([part]) => part).map(([part, rules]) => ({ path: part.path, styles: rules }));
+      return { name, styles: { 'box-sizing': 'border-box', ...styles }, ...(parts.length && { parts }) };
+    };
+    const spacing = factor => ({ padding: px(inset * factor), gap: px(unit * factor) });
+    if (flow && repeated) {
+      const rows = styles => children.map(child => [child, styles]);
+      const ordered = element.matches('ol') || element.querySelector('time');
+      return [
+        make('Compact', { gap: '0px' }, rows({ 'padding-block': px(unit * .5) })),
+        ordered
+          ? make('Spacious', { gap: px(unit * .5) }, rows({ 'padding-block': px(unit * 1.25), 'line-height': '1.5' }))
+          : make('Collection', { display: 'grid', gap: px(unit),
+            'grid-template-columns': 'repeat(auto-fit, minmax(min(100%, 14rem), 1fr))' }, rows({ 'min-width': '0px' })),
+        make('Dividers', { gap: '0px' }, rows({ 'padding-block': px(unit * .85),
+          'border-style': 'solid', 'border-width': '0 0 2px', 'border-color': colors[2].styles.color })),
+      ];
+    }
+    const layout = flow ? {
+      display: 'grid', 'grid-template-columns': 'repeat(auto-fit, minmax(min(100%, 18rem), 1fr))',
+      'align-items': 'center',
+    } : {};
+    return [
+      make(headingPart ? 'Headline' : 'Compact', spacing(.8), [
+        [headingPart, { 'font-size': px(headlineSize >= 60 ? headlineSize * .88 : clamp(headlineSize * 1.12, 18, 62)),
+          'font-weight': '700', 'line-height': headlineSize >= 60 ? '.94' : '1.1', 'letter-spacing': '-0.025em', 'text-wrap': 'balance' }],
+        [copy, { 'line-height': '1.5', 'max-width': '60ch', 'text-wrap': 'pretty' }],
+      ]),
+      make(flow ? 'Auto grid' : 'Spacing', { ...spacing(1.15), ...layout }, [
+        [media, { 'max-width': '100%', 'margin-inline': '0px' }],
+        [headingPart, { 'margin-block': '0.25em', 'text-wrap': 'balance' }],
+        [copy, { 'margin-block': '0.5em', 'line-height': '1.55' }],
+      ]),
+      make(action ? 'Action first' : 'Framed', { ...spacing(1), 'border-style': 'solid',
+        'border-width': '1px', 'border-color': colors[2].styles['background-color'], 'border-radius': radius }, [
+        [action, { ...accent, 'min-height': '44px', 'padding-inline': px(unit), 'font-weight': '650' }],
+        [headingPart, { 'margin-block': '0.4em', 'font-weight': '600' }],
+      ]),
+    ];
+  }
+
   function wraps() {
     return [variant('Natural', { 'text-wrap-style': 'auto' }),
       variant('Pretty', { 'text-wrap-style': 'pretty' }),
       variant('Balance', { 'text-wrap-style': 'balance' })];
   }
-  const variants = focus === 'layout' ? layout() : focus === 'colorize' ? colorize() :
+  const variants = focus === 'design' ? design() : focus === 'layout' ? layout() : focus === 'colorize' ? colorize() :
     focus === 'wrap' ? wraps() : typeset();
   return { selector, variants };
 }

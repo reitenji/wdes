@@ -23,12 +23,14 @@ async function run() {
   };
   process.chdir(project);
   const html = '\uFEFF<!doctype html>\r\n<html><head><title>Page</title></head>\r\n' +
-    '<body><h1 id="headline">İstanbul</h1></body></html>\r\n';
+    '<body><article id="card"><h1 id="headline">İstanbul</h1><button>Visit</button></article></body></html>\r\n';
   const source = () => fs.readFileSync(file, 'utf8');
   fs.writeFileSync(file, html);
   const editor = createEditor(options, parseVariants, sameTarget);
   const choice = { selector: '#headline', name: 'Compact', styles: { color: 'red' } };
   for (const malicious of [
+    { parts: [{ path: 'button:nth-child(2), body', styles: { color: 'red' } }] },
+    { parts: [{ path: 'button:nth-child(2)', styles: { color: 'red; }' } }] },
     { selector: '#headline, body' }, { selector: '#headline</style>' },
     { styles: { color: 'red; } </style>' } }, { styles: { color: 'url(a)' } },
   ]) assert.equal((await editor.review({}, { ...choice, ...malicious })).event, 'rejected');
@@ -100,6 +102,23 @@ async function run() {
       await page.goto(options.url + '?view=compact');
       tab = await review('Undo last source edit');
       assert.match(await tab.locator('pre').innerText(), /− #headline \{/);
+      await confirm(tab, '#save', 'undone');
+      assert.equal(source(), html);
+      await page.locator('style[data-wdes-patch]').waitFor({ state: 'detached' });
+      await click('Pick');
+      await page.locator('#headline').click();
+      await click('Parent');
+      await click('Generate');
+      assert.equal((await event('generate')).selector, '#card');
+      await click('Action first');
+      const previewColor = await page.locator('#card button').evaluate(b => getComputedStyle(b).backgroundColor);
+      tab = await review('Review');
+      assert.match(await tab.locator('pre').innerText(), /#card > button:nth-child\(2\)/);
+      assert.equal(source(), html);
+      await confirm(tab, '#save', 'applied');
+      await page.locator('style[data-wdes-patch]').waitFor({ state: 'attached' });
+      assert.equal(await page.locator('#card button').evaluate(b => getComputedStyle(b).backgroundColor), previewColor);
+      tab = await review('Undo last source edit');
       await confirm(tab, '#save', 'undone');
       assert.equal(source(), html);
       await page.locator('style[data-wdes-patch]').waitFor({ state: 'detached' });
