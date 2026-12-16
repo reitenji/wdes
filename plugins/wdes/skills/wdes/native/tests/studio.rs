@@ -164,6 +164,7 @@ fn exports_the_same_system_without_reflecting_the_brief_or_overwriting_files() {
     let notes = read("DESIGN.md");
     assert!(notes.contains(&css));
     assert!(notes.contains(system["layout"].as_str().unwrap()));
+    assert!(notes.contains(system["notes"]["composition"].as_str().unwrap()));
     assert!(notes.contains("## Görev"));
     run(
         dir,

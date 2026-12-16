@@ -5,6 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';img-src data:;base-uri 'none';form-action 'none'">
 <title>WDES Studio</title>
 <style>__STYLE__</style>
+<a href="#workspace" class="skip" data-text="Skip to preview|Önizlemeye geç"></a>
 <header class="top">
   <div class="wordmark"><svg width="40" height="29" viewBox="0 0 40 29" aria-hidden="true"><path fill="#e84b24" d="M0 2h8l4 15 4-15h8l4 15 4-15h8l-8 25h-8l-4-13-4 13H8Z"/></svg>WDES <span>Studio</span></div>
   <div class="top-actions">
@@ -21,29 +22,31 @@
     <fieldset id="directions">
       <legend data-text="Direction|Tasarım yönü"></legend>
     </fieldset>
-    <section class="palette">
-      <h2 data-text="Palette|Renk paleti"></h2>
-      <div id="swatches"></div>
-      <div class="editor">
-        <label for="accent" data-text="Accent|Vurgu"></label>
-        <input id="accent" type="color">
-        <output for="accent" id="hex"></output>
-        <button id="reset" data-text="Reset|Sıfırla"></button>
-      </div>
-      <p id="ratio" class="note"></p>
-    </section>
-    <section id="density">
-      <label for="space" data-text="Spacing|Aralık"></label>
-      <select id="space">
-        <option value="default" data-text="Original|Başlangıç"></option>
-        <option value="compact" data-text="Compact · 12 px|Sıkı · 12 px"></option>
-        <option value="balanced" data-text="Balanced · 16 px|Dengeli · 16 px"></option>
-        <option value="open" data-text="Spacious · 24 px|Ferah · 24 px"></option>
-      </select>
-    </section>
-    <div id="spec"></div>
+    <div id="settings">
+      <section class="palette">
+        <h2 data-text="Palette|Renk paleti"></h2>
+        <div id="swatches"></div>
+        <div class="editor">
+          <label for="accent" data-text="Accent|Vurgu"></label>
+          <input id="accent" type="color">
+          <output for="accent" id="hex"></output>
+          <button id="reset" data-text="Reset|Sıfırla"></button>
+        </div>
+        <p id="ratio" class="note"></p>
+      </section>
+      <section id="density">
+        <label for="space" data-text="Spacing|Aralık"></label>
+        <select id="space">
+          <option value="default" data-text="Original|Başlangıç"></option>
+          <option value="compact" data-text="Compact · 12 px|Sıkı · 12 px"></option>
+          <option value="balanced" data-text="Balanced · 16 px|Dengeli · 16 px"></option>
+          <option value="open" data-text="Spacious · 24 px|Ferah · 24 px"></option>
+        </select>
+      </section>
+      <div id="spec"></div>
+    </div>
   </aside>
-  <section id="workspace" aria-label="Preview">
+  <section id="workspace" tabindex="-1" aria-label="Preview">
     <div class="toolbar">
       <h2 data-text="Live preview|Canlı önizleme"></h2>
       <div class="group">
@@ -64,8 +67,8 @@
     </section>
   </section>
 </main>
-<dialog id="files">
-  <div class="toolbar"><h2 data-text="Export design|Tasarımı dışa aktar"></h2><button id="close" autofocus>×</button></div>
+<dialog id="files" aria-labelledby="file-title">
+  <div class="toolbar"><h2 id="file-title" data-text="Export design|Tasarımı dışa aktar"></h2><button id="close" autofocus>×</button></div>
   <p id="chosen"></p>
   <div id="downloads"></div>
   <p class="note" data-text="Both color themes are included. The sample content stays in Studio.|İki renk teması da dahildir. Örnek içerik stüdyoda kalır."></p>

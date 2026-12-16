@@ -1,6 +1,6 @@
 # Live review with WDES
 
-Use `$wdes live <local page>` for inspection, or name a focus as in `$wdes live typeset http://localhost:5173`. Use `$wdes live demo` to launch `wdes-native live --demo` with a built-in Turkish magazine page. It opens with the headline selected. The demo is temporary.
+Use `$wdes live <local page>` for inspection, or name a focus as in `$wdes live typeset http://localhost:5173`. Use `$wdes live demo` to launch `wdes-native live --demo` with a built-in English magazine page. Use `wdes-native live --demo --lang tr` for the Turkish edition. The flag applies only to the demo. It opens with the headline selected. The demo is temporary.
 
 For `$wdes generate <element>` resolve the named component in its route, pass a unique `--selector` and immediately prepare tailored comparisons for the first selection. Avoid asking the user to pick the same element again. If the target is ambiguous, open the picker. For example, compare a heading with an understated reading style and a more emphatic display treatment using the same family and copy. Explain which option best serves the page's task.
 

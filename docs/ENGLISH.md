@@ -1,6 +1,6 @@
 # WDES
 
-WDES is a UI/UX skill for designing and testing web interfaces. Start from a product task, compare visual directions with real content, then verify how the chosen design works in a browser. [Türkçe](../README.md)
+WDES is a UI/UX skill for designing and testing web interfaces. Start from a product task, compare visual directions with real content, then verify how the chosen design works in a browser. [Full guide](../README.md) · [Türkçe](../README.tr.md)
 
 ![WDES Studio showing three design directions, an interactive booking example and color settings](wdes-studio-en.png)
 
@@ -40,7 +40,7 @@ Open `cabin/index.html`. Select a full date, move to the next opening and check 
 
 ## Test a real page
 
-For a trusted static page, install Node.js, Playwright and Chromium using the [setup instructions](../README.md#kurulum). Run a preview with the exported settings and review its measurements.
+For a trusted static page, install Node.js, Playwright and Chromium using the [setup instructions](../README.md#installation). Run a preview with the exported settings and review its measurements.
 
 ```sh
 wdes-native refine --page index.html --system cabin/system.json --out trial

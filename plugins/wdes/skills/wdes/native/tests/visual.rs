@@ -211,6 +211,9 @@ fn offline_html_and_png_comparisons_count_pixels_and_preserve_failed_evidence() 
         ],
         1,
     );
+    let english = fs::read_to_string(root.join("review/index.html")).unwrap();
+    assert!(english.contains(r#"lang="en""#) && english.contains("1.56250%"));
+    assert!(english.contains("Exceeded 1%"));
     assert_eq!(count["changedPixels"], 48);
     assert_eq!(count["changedPercent"], 1.5625);
     assert_eq!(count["exceeded"], true);
@@ -235,9 +238,12 @@ fn offline_html_and_png_comparisons_count_pixels_and_preserve_failed_evidence() 
     let equal = review(
         root,
         "equal",
-        &["--reference", png, "--max-change", "1.5625"],
+        &["--reference", png, "--max-change", "1.5625", "--lang", "tr"],
         0,
     );
+    let turkish = fs::read_to_string(root.join("equal/index.html")).unwrap();
+    assert!(turkish.contains(r#"lang="tr""#) && turkish.contains("%1,56250"));
+    assert!(turkish.contains("%1,5625 sınırı içinde"));
     assert_eq!(equal["changedPixels"], 48);
     assert_eq!(equal["exceeded"], false);
 }

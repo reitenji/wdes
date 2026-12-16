@@ -39,7 +39,7 @@ wdes-native rules validate
 ```
 
 Cargo may download dependencies. Browser workflows additionally need
-Node.js, Playwright and Chromium. See the [setup guide](../README.md#kurulum)
+Node.js, Playwright and Chromium. See the [setup guide](../README.md#installation)
 for details. Installing the skill alone leaves these tools uninstalled.
 
 The exporter reads `assets/`, `scripts/`, `references/` and `native/src/`

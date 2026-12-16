@@ -20,9 +20,14 @@ const PANEL: &str = include_str!("../../scripts/live-panel.js");
 const OPTIONS: &str = include_str!("../../scripts/live-options.js");
 const DEMO: &str = include_str!("../../assets/live.html");
 
+pub enum Target<'a> {
+    Page(&'a str),
+    Demo(&'a str),
+}
+
 pub fn run(
     root: &Path,
-    source: Option<&str>,
+    target: Target<'_>,
     selector: Option<&str>,
     focus: &str,
     once: bool,
@@ -31,7 +36,9 @@ pub fn run(
 ) -> Result<()> {
     ensure!(root.is_dir(), "Supply a project directory");
     let writable = if edit || undo {
-        let path = source.context("Editing requires a local HTML file")?;
+        let Target::Page(path) = target else {
+            anyhow::bail!("Editing requires a local HTML file");
+        };
         ensure!(!once && !(edit && undo), "Choose one Live mode");
         let file = Path::new(path);
         ensure!(
@@ -64,10 +71,14 @@ pub fn run(
         None
     };
     let session = tempfile::Builder::new().prefix("wdes-live-").tempdir()?;
-    let (url, selector) = match source {
-        Some(source) => (local_url(root, source)?, selector),
-        None => {
-            std::fs::write(session.path().join("live.html"), DEMO)?;
+    let (url, selector) = match target {
+        Target::Page(source) => (local_url(root, source)?, selector),
+        Target::Demo(lang) => {
+            let mut demo = DEMO.to_owned();
+            if lang == "tr" {
+                demo = demo.replacen(r#"<html lang="en">"#, r#"<html lang="tr">"#, 1);
+            }
+            std::fs::write(session.path().join("live.html"), demo)?;
             (
                 crate::browser::page_url(session.path(), "live.html")?,
                 selector.or(Some(if focus == "wrap" {

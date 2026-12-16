@@ -26,6 +26,23 @@ Open `index.html` locally. The examples are fictitious. Change the product, comp
 
 Build alternatives with the actual project content, using available photographs, genuine product views, data or an original illustration as appropriate. Check that the defining detail is still recognizable without the logo. On a text-led surface, let typography and structure carry the identity. Repeating the sample illustration-and-copy layout across unrelated pages defeats the purpose of the exercise.
 
+## Test the decision
+
+Choose the closest task below. Use the project's own constraints, language and data. In a prototype, label invented content and keep actions local. A sample demonstrates one decision within a product. The profile notes describe the broader flow.
+
+| Task | What should carry the design | Test that can disprove the choice |
+|---|---|---|
+| Compare a trend | A labeled series and the records behind it | Change period, sort the records and check the sum. Sorting must preserve time order on the plot. |
+| Choose a product or dish | Recognizable shape, size or ingredients beside a stable price column | Switch variants and inspect the full object, amount and constraints. Include an unavailable or restricted choice when the product has one. |
+| Book, attend or pay | Availability, local time, extra charges and final selection | Change one condition after choosing. Check the new summary, recover from an unavailable slot and make sure a stale confirmation cannot survive. |
+| Find a place or service | Location, access, eligibility and cost | Compare two results on a phone. Trace each marker or instruction to a named result without relying on color. |
+| Learn or troubleshoot | A worked example, expected result and next step | Try a wrong answer or a failed step. Use only the keyboard to make a correction and find the result. |
+| Read or evaluate creative work | An opening passage or a specific work with attribution | Read the first paragraph or identify the creator's contribution. Compare line endings, crop and caption on both sides of the layout change. |
+
+Compare at the same width, theme, text size and state. Try the longest translation, enlarge text to 200% and move through the controls in order. Inspect the actual selected, focused and disabled colors against their backgrounds. Check that zoom and long labels allow reflow. A chart needs a text equivalent. A decorative drawing can stay silent when the adjacent content tells the full story.
+
+Record the first failed interaction and repeat it after the fix. For visual judgment, hide version labels, state the preference and name one tradeoff. Report measured outcomes separately from taste and from automated rule findings. A clean scan cannot establish visual quality or accessibility conformance.
+
 ## Carry the choice into the project
 
 Use semantic aliases to map exported values to existing components. Inspect overrides for the current page. Reuse its native states and preserve the current locale, including long labels and number formats. For a trusted static HTML page, run a reversible trial with a Studio export.

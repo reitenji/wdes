@@ -31,6 +31,8 @@ The export process requests the [Figma image endpoint](https://developers.figma.
 
 ## Read the result
 
+The offline HTML report defaults to English. Pass `--lang tr` for Turkish labels, decimal commas and percentages. The flag leaves the source page, measured values, exit status and JSON format unchanged.
+
 - Choose project-relative files or loopback pages without credentials. Bundle assets in the project or serve them from the same local origin. Use final URLs and read-only requests. Redirects, WebSockets and requests other than GET and HEAD stop capture. Use trusted fixtures with test data. Each page runs scripts in a fresh Chromium context, using a light theme, reduced motion and one device pixel per CSS pixel.
 - The viewport starts at the top of the page. HTML references default to 1280×800. PNG references set the viewport unless supplied explicitly. A size mismatch stops the run without resizing the image. Each side is limited to 4096 pixels and the total to 12 megapixels. Use a static PNG up to 48 MiB. Transparent pixels are composited on white.
 - Open `index.html` alongside `reference.png`, `actual.png` and `changes.png`. The map highlights a pixel when any absolute RGB channel difference exceeds `--tolerance` (0–255, default 0). Review the strongest changes at full size. Keep reports private if the screen or design contains sensitive data.
