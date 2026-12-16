@@ -248,12 +248,10 @@ fn reviewed_files_and_their_attribution_are_checked() -> Result<()> {
     Ok(())
 }
 
-#[test]
-fn architecture_includes_staged_and_untracked_files() -> Result<()> {
-    let mut f = Fixture::new()?;
+fn git_base(root: &Path) -> Result<()> {
     for args in [
         vec!["init", "-q"],
-        vec!["add", "app.css"],
+        vec!["add", "."],
         vec![
             "-c",
             "user.name=Fixture",
@@ -266,11 +264,18 @@ fn architecture_includes_staged_and_untracked_files() -> Result<()> {
     ] {
         assert!(Command::new("git")
             .args(args)
-            .current_dir(&f.project)
+            .current_dir(root)
             .output()?
             .status
             .success());
     }
+    Ok(())
+}
+
+#[test]
+fn architecture_includes_staged_and_untracked_files() -> Result<()> {
+    let mut f = Fixture::new()?;
+    git_base(&f.project)?;
     f.check()["type"] = json!("architecture");
     f.check()["base"] = json!("HEAD");
     f.check()["protected"] = json!(["app.css", "routes/*"]);
@@ -343,5 +348,199 @@ fn scope_escape_and_unverified_scanners_cannot_pass() -> Result<()> {
         .as_str()
         .unwrap()
         .contains("checksum mismatch"));
+    Ok(())
+}
+
+#[test]
+fn architecture_scopes_tracked_and_untracked_paths_to_the_project() -> Result<()> {
+    let mut f = Fixture::new()?;
+    let sibling = f.dir.path().join("sibling.css");
+    fs::write(&sibling, "old")?;
+    git_base(f.dir.path())?;
+    fs::write(&sibling, "new")?;
+    fs::write(f.project.join("app.css"), "changed")?;
+    fs::write(f.project.join("new.css"), "")?;
+    *f.check() = json!({"id":"scope","type":"architecture","target":"assets",
+        "base":"HEAD","protected":["app.css","sibling.css","new.css"]});
+    let (result, _) = f.run("nested", None, false)?;
+    let paths: Vec<_> = result["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| &row["location"])
+        .collect();
+    assert_eq!(paths, ["app.css", "new.css"]);
+    Ok(())
+}
+
+#[test]
+fn architecture_excludes_only_its_own_staging_directory() -> Result<()> {
+    let mut f = Fixture::new()?;
+    git_base(&f.project)?;
+    let existing = "evidence/.wdes-existing/bundle";
+    fs::create_dir_all(f.project.join(existing))?;
+    fs::write(f.project.join(existing).join("keep.json"), "{}")?;
+    f.policy["gates"]["QG-07"] = json!({"checks":[{
+        "id":"scope","type":"architecture","target":"assets",
+        "base":"HEAD","protected":["*.json"]
+    }]});
+    let (result, _) = f.run("project/evidence/run", None, false)?;
+    assert_eq!(result["findings"].as_array().unwrap().len(), 1, "{result}");
+    assert_eq!(
+        result["findings"][0]["location"],
+        "evidence/.wdes-existing/bundle/keep.json"
+    );
+    Ok(())
+}
+
+#[test]
+fn policy_checks_derived_artifact_names_in_both_orders() -> Result<()> {
+    let mut f = Fixture::new()?;
+    for (suffix, mut producer) in [
+        ("review", json!({"type":"review"})),
+        ("axe", json!({"type":"browser","axe_rules":["label"]})),
+        (
+            "timing",
+            json!({"type":"browser","dom_ready_budget_ms":500}),
+        ),
+        (
+            "screen",
+            json!({"type":"browser","snapshot":{"capture":true}}),
+        ),
+    ] {
+        producer["id"] = json!("Home");
+        producer["target"] = json!("page");
+        let record = json!({"id":format!("home-{suffix}"),"target":"assets","type":"budget"});
+        for pair in [json!([producer, record]), json!([record, producer])] {
+            f.policy["gates"]["QG-06"]["checks"] = pair;
+            assert!(policy_checks(&f.policy).is_err(), "{suffix}");
+        }
+        f.policy["gates"]["QG-06"]["checks"] =
+            json!([record,{"id":"Home","type":"browser","target":"page"}]);
+        policy_checks(&f.policy)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn policy_requires_timeout_in_integer_seconds_before_audit() -> Result<()> {
+    let mut f = Fixture::new()?;
+    for seconds in [1, 600] {
+        f.check()["timeout"] = json!(seconds);
+        policy_checks(&f.policy)?;
+    }
+    for invalid in [
+        json!(900),
+        json!(601),
+        json!(0),
+        json!(-1),
+        json!(1.5),
+        json!("1"),
+        Value::Null,
+    ] {
+        f.check()["timeout"] = invalid;
+        assert!(policy_checks(&f.policy).is_err());
+    }
+    assert!(f.run("missing/run", None, false).is_err());
+    assert!(!f.dir.path().join("missing").exists());
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires Node.js and PostCSS"]
+fn tokens_fold_standard_property_names_but_preserve_custom_case() -> Result<()> {
+    let mut f = Fixture::new()?;
+    fs::write(
+        f.project.join("app.css"),
+        ".a { COLOR:red; padding:2px; --Brand:red; --brand:blue; }",
+    )?;
+    *f.check() = json!({"id":"tokens","type":"tokens","target":"styles","files":["app.css"],
+        "properties":{"color":["blue"],"PaDDing":["0"],"--Brand":["red"],"--brand":["green"]}});
+    let (result, _) = f.run("tokens", None, false)?;
+    assert_eq!(result["decision"], "blocked", "{result}");
+    let mut anchors: Vec<_> = result["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["anchor"].as_str().unwrap())
+        .collect();
+    anchors.sort_unstable();
+    assert_eq!(
+        anchors,
+        [
+            ".a / --brand = blue",
+            ".a / color = red",
+            ".a / padding = 2px"
+        ]
+    );
+    f.check()["properties"]["COLOR"] = json!(["red"]);
+    assert_eq!(
+        f.run("ambiguous", None, false)?.0["decision"],
+        "insufficient_evidence"
+    );
+    Ok(())
+}
+
+fn fixture_coverage(f: &mut Fixture) {
+    f.policy["coverage"] = json!({"routes":["/pages/a.html"], "viewports":[[320,600]]});
+    *f.check() = json!({"id":"page","type":"browser","target":"page","url":"pages/a.html",
+        "route":"/pages/a.html","viewport":[320,600],"ready":"main","reflow":true});
+}
+
+#[test]
+fn coverage_requires_a_relative_fixture_or_matching_loopback_url() -> Result<()> {
+    let mut f = Fixture::new()?;
+    fixture_coverage(&mut f);
+    for bad in [
+        "/pages/a.html",
+        "../pages/a.html",
+        "pages/../pages/a.html",
+        "pages/a.html?query",
+        "file:///pages/a.html",
+        "https://example.org/pages/a.html",
+        "other.html",
+    ] {
+        f.check()["url"] = json!(bad);
+        assert!(policy_checks(&f.policy).is_err(), "{bad}");
+    }
+    for good in [
+        "pages/a.html",
+        "./pages/a.html",
+        "http://localhost/pages/a.html?q",
+    ] {
+        f.check()["url"] = json!(good);
+        policy_checks(&f.policy)?;
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
+fn coverage_records_the_opened_fixture_for_reassessment() -> Result<()> {
+    let mut f = Fixture::new()?;
+    fixture_coverage(&mut f);
+    fs::create_dir(f.project.join("pages"))?;
+    fs::write(f.project.join("pages/a.html"), "<main>Ready</main>")?;
+    let (result, out) = f.run("coverage", None, false)?;
+    assert_eq!(result["decision"], "eligible_for_scoped_review", "{result}");
+    assert_eq!(result["coverage"]["opened"], 1);
+    assert_eq!(
+        read_json(&out.join("page.json"))?["measurements"]["opened_path"],
+        "/pages/a.html"
+    );
+    assert_eq!(result, assess(&out, &f.policy, None)?);
+
+    fs::write(
+        f.project.join("pages/a.html"),
+        "<script>location.replace('other.html')</script>",
+    )?;
+    fs::write(f.project.join("pages/other.html"), "<main>Ready</main>")?;
+    let (redirected, out) = f.run("redirected", None, false)?;
+    assert_eq!(redirected["coverage"]["opened"], 0);
+    assert_eq!(
+        redirected["incomplete"][0]["reason"],
+        "Expected route did not open"
+    );
+    assert_eq!(redirected, assess(&out, &f.policy, None)?);
     Ok(())
 }

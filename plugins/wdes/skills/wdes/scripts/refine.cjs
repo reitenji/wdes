@@ -1,5 +1,15 @@
 'use strict';
 const fs = require('node:fs'), path = require('node:path');
+const {fileURLToPath} = require('node:url');
+
+function withinProject(url) {
+  try {
+    const relative=path.relative(process.cwd(),fs.realpathSync(fileURLToPath(url)));
+    return !path.isAbsolute(relative)&&relative!=='..'&&!relative.startsWith('..'+path.sep);
+  } catch {
+    return false;
+  }
+}
 
 // A brief chooses a family of directions. The actual selection is challenged
 // at multiple widths, independently of these priors.
@@ -173,7 +183,7 @@ ${motion(profile.motion,profile.duration)}`;
 }
 
 // Runs inside each isolated Chromium page. Return counts, never form values.
-function metrics({action, probe, ink, detailIds}) {
+async function metrics({action, probe, ink, alternate, detailIds}) {
   function visible(el) {
     return el?.getClientRects().length && el.checkVisibility({opacityProperty:true,visibilityProperty:true});
   }
@@ -224,7 +234,7 @@ function metrics({action, probe, ink, detailIds}) {
   function sample(n,s,fg,bg,background,limit,weak){
     // Restrict changes to plain leaf text. Inherited color can also paint
     // icons, controls, links, decorations and state indicators.
-    if(samples.length>=64||n.childElementCount||!n.matches('small,sup,sub,time,span,p,figcaption,dt,dd,li,td,th,caption')||
+    if(samples.length>=64||n.childElementCount||n.closest(alternate)||!n.matches('small,sup,sub,time,span,p,figcaption,dt,dd,li,td,th,caption')||
        n.closest('a,button,label,summary,select,textarea,output,mark,del,ins,form,[role],[tabindex],[inert],[hidden],[contenteditable],[onclick],[data-task],[data-wdes-interactive],[data-wdes-primary]')||
        cta?.contains(n)||s.webkitTextFillColor!==s.color||s.webkitTextStrokeWidth!=='0px'||
        s.textShadow!=='none'||s.textDecorationLine!=='none'||s.cursor==='pointer'||n.style.color)return;
@@ -267,7 +277,8 @@ function metrics({action, probe, ink, detailIds}) {
     for(const c of n.id+'\n'+n.className+'\n'+n.textContent)key=(Math.imul(key,31)+c.codePointAt(0))|0;
     samples.push({path,key,bg,color,original:s.color,weak});
   }
-  let small=0,clip=0,lowContrast=0,tails=0;
+  let small=0,clip=0,lowContrast=0,contrastUnmeasured=0,tails=0;
+  const light=matchMedia('(prefers-color-scheme: light)').matches&&!matchMedia('(forced-colors: active)').matches;
   const letters=[...document.querySelectorAll('body *')].filter(n=>!n.closest('svg,[aria-hidden=true],script,style')&&
     [...n.childNodes].some(c=>c.nodeType===3&&c.data.trim())&&visible(n)).slice(0,600);
   for(const n of letters){
@@ -283,12 +294,16 @@ function metrics({action, probe, ink, detailIds}) {
       bg=lum(color.backgroundColor);
       if(bg!==null){background=a;break}
       if(!color.backgroundColor.endsWith(', 0)'))break;
+      // Only an uninterrupted transparent chain reaches the default light canvas.
+      if(a===document.documentElement&&light&&/^(normal|(?:only )?light(?: only)?)$/.test(color.colorScheme)){
+        bg=1; background=a;
+      }
     }
     if(fg!==null&&bg!==null){
       const limit=font(n)>=24?3:4.5,weak=ratio(fg,bg)<limit;
       if(weak)lowContrast++;
-      if(ink&&(weak||ink!=='scan'))sample(n,s,fg,bg,background,limit,weak);
-    }
+      if(light&&ink&&(weak||ink!=='scan'))sample(n,s,fg,bg,background,limit,weak);
+    }else contrastUnmeasured++;
     if(n.matches('p,h1,h2')&&n.childElementCount===0&&n.textContent.length>18){
       const range=document.createRange();range.selectNodeContents(n);
       const lines=[...range.getClientRects()].filter(r=>r.width);
@@ -348,19 +363,37 @@ function metrics({action, probe, ink, detailIds}) {
     }
   }
   let detailClipped=0,detailBelow=0;
-  const visibleDetailIds=[];
+  const visibleDetailIds=[],verifyDetails=[];
+  // Separate loads cannot share node identity. Anchor anonymous facts to
+  // same-tag siblings, independent of unrelated nodes elsewhere in the page.
+  async function fingerprint(n){
+    const location=[];
+    for(let a=n;a&&a!==document.body;a=a.parentElement){
+      let index=0;
+      if(!a.id)for(let p=a.previousElementSibling;p;p=p.previousElementSibling)if(p.localName===a.localName)index++;
+      location.push([a.localName,a.id,index]);
+      if(a.id)break;
+    }
+    const value=n.matches('input,textarea')&&!['password','file'].includes(n.type)?n.value:null;
+    const selected=n.matches('select')?[...n.selectedOptions].map(option=>[option.index,option.value]):null;
+    const data=JSON.stringify([location,n.textContent,n.getAttribute('name'),n.getAttribute('itemprop'),
+      n.matches('input:checked'),value,selected]);
+    const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data));
+    return btoa(String.fromCharCode(...new Uint8Array(hash)));
+  }
   for(const n of details){
     const info=inspect(n);
     if(info.percent===100&&!info.clipped){
       if(!detailIds.ids.has(n))detailIds.ids.set(n,detailIds.next++);
       visibleDetailIds.push(detailIds.ids.get(n));
+      verifyDetails.push(fingerprint(n));
     }
     detailClipped+=info.clipped;
     detailBelow=Math.max(detailBelow,Math.round(n.getBoundingClientRect().bottom-innerHeight));
   }
   const media=[...document.querySelectorAll('main img,main svg,article img,article svg')].filter(visible)
     .filter(e=>{const r=e.getBoundingClientRect();return r.width>=96&&r.height>=72;});
-  return {overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth),clip,small,lowContrast,tails,media:media.length,
+  return {overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth),clip,small,lowContrast,contrastUnmeasured,tails,media:media.length,
     lostAction:cta&&(!visible(cta)||!box.width||!box.height)?1:0,actionVisible:state?.percent??null,
     actionClipped:state?.clipped||0,actionOccluded:state?.blocked||0,
     actionTooSmall:box&&(box.width<44||box.height<44)?1:0,
@@ -368,11 +401,11 @@ function metrics({action, probe, ink, detailIds}) {
     detailCount:details.size,detailVisible:visibleDetailIds.length,visibleDetailIds,detailClipped,detailBelow,
     actionBelow:box?Math.max(0,Math.round(box.bottom-innerHeight)):0,
     short:controls.filter(n=>!n.matches('[type=radio],[type=checkbox]')&&n.getBoundingClientRect().height<44).length,
-    heading:visible(heading)?font(heading):null,visibleText:letters.length,samples};
+    heading:visible(heading)?font(heading):null,visibleText:letters.length,samples,verifyDetails:await Promise.all(verifyDetails)};
 }
 
 async function measure(page,action,ink,detailIds) {
-  const result=await page.evaluate(metrics,{action,ink,detailIds});
+  const result=await page.evaluate(metrics,{action,ink,alternate,detailIds});
   const stress=await page.evaluate(()=>{
     const sheet=new CSSStyleSheet(),old=document.adoptedStyleSheets.slice();
     try {
@@ -473,7 +506,7 @@ function fitPlan({action,compact=false,detailBelow=0,bodyMin=16}){
 
 const hard=['overflow','rootOverflow','spacingOverflow','lostAction','clip','lowContrast','small','short',
   'actionClipped','actionOccluded','actionTooSmall','detailClipped'];
-function challenge(checks,baseline) {
+function challenge(checks,baseline,verifyDetails) {
   let penalty=0;
   const rejected=[];
   for(const [i,s] of checks.entries()){
@@ -481,8 +514,9 @@ function challenge(checks,baseline) {
     for(const key of hard)if(s[key]>prev[key])rejected.push(s.width+'px '+key);
     if(s.visibleText<prev.visibleText || (prev.heading && !s.heading) || s.media<prev.media)rejected.push(s.width+'px lost content');
     if(s.actionVisible!==null&&s.actionVisible<prev.actionVisible)rejected.push(s.width+'px action moved');
-    const visible=new Set(s.visibleDetailIds);
-    if(s.detailCount<prev.detailCount||prev.visibleDetailIds.some(id=>!visible.has(id)))
+    const visible=new Set(verifyDetails?s.verifyDetails:s.visibleDetailIds);
+    const expected=verifyDetails?verifyDetails[i]:prev.visibleDetailIds;
+    if(s.detailCount<prev.detailCount||expected.some(id=>!visible.delete(id)))
       rejected.push(s.width+'px lost decision detail');
     penalty+=hard.reduce((t,k)=>t+s[k],0)*10+s.tails*3+(100-(s.actionVisible??100))*.16+
       Math.min(600,s.actionBelow)/60+Math.min(8,s.detailCount-s.detailVisible)*2+Math.min(600,s.detailBelow)/120;
@@ -492,12 +526,12 @@ function challenge(checks,baseline) {
 
 // The app may switch palettes independently of the OS. Stop the light
 // correction at an alternate theme boundary, including nested components.
+const alternate=[
+  '.dark','.dark-mode','.theme-dark','.dark-theme','[data-dark="true" i]',
+  ...['wdes-theme','theme','bs-theme','color-scheme','color-mode'].map(key=>
+    '[data-'+key+']:not([data-'+key+'="light" i])'),
+].join(',');
 function contrastCSS(repairs) {
-  const alternate=[
-    '.dark','.dark-mode','.theme-dark','.dark-theme','[data-dark="true" i]',
-    ...['wdes-theme','theme','bs-theme','color-scheme','color-mode'].map(key=>
-      '[data-'+key+']:not([data-'+key+'="light" i])'),
-  ].join(',');
   return '\n@media (prefers-color-scheme: light) {\n'+
     '@scope (:root:not('+alternate+')) to ('+alternate+') {\n'+
     repairs.map(r=>r.path+' { color:'+r.color+' }').join('\n')+'\n}\n}';
@@ -524,8 +558,10 @@ function report(dir,results) {
   const cards=results.attempts.map((r,i)=>{
     const label=r.id===results.selected.id?' · Selected':'';
     return `<article><h2>${safe(r.id+label)}</h2><p>${safe(r.rejected.join(', ')||'No new measured regressions')}</p>
-      <table><tr><th>Width</th><th>Overflow</th><th>Root 200%</th><th>Spacing</th><th>Low contrast</th><th>Action</th></tr>
-      ${r.checks.map(s=>`<tr><td>${s.width}</td><td>${s.overflow}px</td><td>${s.rootOverflow}px</td><td>${s.spacingOverflow}px</td><td>${s.lowContrast}</td><td>${s.actionVisible==null?'–':s.actionVisible+'%'}</td></tr>`).join('')}</table>
+      <table><tr><th>Width</th><th>Overflow</th><th>Root 200%</th><th>Spacing</th></tr>
+      ${r.checks.map(s=>`<tr><td>${s.width}</td><td>${s.overflow}px</td><td>${s.rootOverflow}px</td><td>${s.spacingOverflow}px</td></tr>`).join('')}</table>
+      <table><tr><th>Width</th><th>Low contrast</th><th>Unmeasured</th><th>Action</th></tr>
+      ${r.checks.map(s=>`<tr><td>${s.width}</td><td>${s.lowContrast}</td><td>${s.contrastUnmeasured}</td><td>${s.actionVisible==null?'–':s.actionVisible+'%'}</td></tr>`).join('')}</table>
       <table><tr><th>Width</th><th>Target (px)</th><th>Clipped</th><th>Blocked points</th><th>Visible details</th></tr>
       ${r.checks.map(s=>`<tr><td>${s.width}</td><td>${s.actionWidth==null?'–':s.actionWidth+' × '+s.actionHeight}</td><td>${s.actionClipped?'Yes':'No'}</td><td>${s.actionOccluded}</td><td>${s.detailVisible} / ${s.detailCount}</td></tr>`).join('')}</table>
       <a href="${i}-390.png"><img loading="lazy" src="${i}-390.png" alt="Phone"></a><a href="${i}-1280.png"><img loading="lazy" src="${i}-1280.png" alt="Wide"></a></article>`;
@@ -533,7 +569,7 @@ function report(dir,results) {
   fs.writeFileSync(path.join(dir,'index.html'),`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WDES design review</title>
     <style>body{margin:4%;background:#f5f4ee;color:#132a27;font:16px/1.5 system-ui}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:24px}article{background:white;padding:16px;overflow:auto;border-top:4px solid #166859}h1{font:500 44px/1.1 Georgia}h2{font-size:21px}table{width:100%;font-size:12px;text-align:left}td,th{padding:5px 2px}img{max-width:100%;display:block;margin:20px auto}</style>
     <h1>WDES · Design review</h1><p><a href="blind.html">Blind comparison</a> · Selected <strong>${safe(results.selected.id)}</strong>. Compare the first screen and the full composition at both widths. Measurements support visual review. They cannot predict human preferences.</p>
-    <p>Action measures visible area. Blocked points count up to five hit tests on the visible part of an enabled action. Details count detected prices, descriptions and choices fully in view. Review the wording and order before confirmation. No action was triggered.</p><main>${cards}</main></html>`,{flag:'wx'});
+    <p>Unmeasured counts sampled text with unresolved contrast. Action measures visible area. Blocked points count up to five hit tests on the visible part of an enabled action. Details count detected prices, descriptions and choices fully in view. Review the wording and order before confirmation. No action was triggered.</p><main>${cards}</main></html>`,{flag:'wx'});
 }
 
 async function main(config) {
@@ -545,28 +581,35 @@ async function main(config) {
   const sizes=[[390,844],[1280,800],[320,700],[768,1024]];
   const pages=[];
   const detailIds=new Map();
+  // Validate the original document even if it changed after its last measurement.
+  const checkDocuments=()=>Promise.all(pages.map(page=>detailIds.get(page).evaluate(()=>true)));
   try {
     for(const [width,height] of sizes){
-      const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'});
+      const context=await browser.newContext({
+        viewport:{width,height},reducedMotion:'reduce',serviceWorkers:'block',offline:true,acceptDownloads:false,
+      });
+      await context.route('**/*',route=>{
+        const request=route.request();
+        return ['GET','HEAD'].includes(request.method())&&withinProject(request.url())?route.continue():route.abort();
+      });
+      await context.routeWebSocket(/.*/,socket=>socket.close());
+      const page=await context.newPage();
       page.setDefaultTimeout(10000);
-      await page.route('**/*',route=>route.request().url().startsWith('file:')?route.continue():route.abort());
       await page.goto(config.url);
-      if(page.url()!==config.url)throw Error('Unexpected page navigation');
-      await page.evaluate(()=>document.fonts.ready);
-      // Seed from DOM order for the independent saved-page check. Within a
-      // preview keep identity across reflows, reordering and node replacement.
-      detailIds.set(page,await page.evaluateHandle(()=>{
-        const ids=new WeakMap(),nodes=document.querySelectorAll('body *');
-        nodes.forEach((node,i)=>ids.set(node,i));
-        return {ids,next:nodes.length};
-      }));
       pages.push(page);
     }
+    // Let initial same-file reloads settle before binding any document handles.
+    await Promise.all(pages.map(async page=>{
+      await page.waitForLoadState('networkidle');
+      if(page.url().split('#')[0]!==config.url)throw Error('Unexpected page navigation');
+      await page.evaluate(()=>document.fonts.ready);
+      detailIds.set(page,await page.evaluateHandle(()=>({ids:new WeakMap(),next:0})));
+    }));
     const read=async (page,ink)=>({width:page.viewportSize().width,
       ...await measure(page,config.action,ink,detailIds.get(page))});
     if(config.mode==='verify'){
       const verified=await Promise.all(pages.map(page=>read(page)));
-      if(challenge(verified,config.expected).rejected.length ||
+      if(challenge(verified,config.expected,config.verifyDetails).rejected.length ||
          verified.some((s,i)=>s.heading!==config.expected[i].heading || s.short!==config.expected[i].short || s.actionVisible!==config.expected[i].actionVisible)){
         throw Error('Saved styles differ from the selected preview');
       }
@@ -574,6 +617,7 @@ async function main(config) {
         const ok=await page.evaluate(()=>[...document.querySelectorAll('style[data-wdes-refine]')].some(el=>el.sheet?.cssRules.length));
         if(!ok)throw Error('The page did not load the stylesheet');
       }
+      await checkDocuments();
       return send({ok:true});
     }
     const probes=await Promise.all(pages.map(page=>page.evaluate(metrics,{probe:true,action:config.action})));
@@ -672,6 +716,7 @@ async function main(config) {
       const css=styles.get(base)+contrastCSS(repairs);
       if(css.length<60000)await attempt(base===before?'contrast':'contrast-'+base.id,css,base,repairs);
     }
+    await checkDocuments();
     const finalists=attempts.slice(1).filter(eligible);
     for(const [candidate,css] of styles){
       if(css)fs.writeFileSync(path.join(config.out,candidate.id+'.css'),css,{flag:'wx'});
@@ -679,9 +724,15 @@ async function main(config) {
     const selected=config.choose?finalists.find(r=>r.id===config.choose||r.alias===config.choose):
       finalists.sort(rank)[0]||before;
     if(!selected)throw Error('Unknown candidate or a measured regression. Choose a finalist.');
+    const verifyDetails=selected.checks.map(s=>s.verifyDetails);
+    for(const row of attempts)for(const check of row.checks)delete check.verifyDetails;
     const result={eligible:selected!==before,selected,attempts,directions,finalists:finalists.map(f=>f.id)};
     if(result.eligible)fs.writeFileSync(path.join(config.out,'chosen.css'),styles.get(selected),{flag:'wx'});
     report(config.out,result);
-    send(result);
+    send({...result,verifyDetails});
+  } catch(error) {
+    if(/execution context was destroyed|JSHandle is disposed|JSHandles can be evaluated only|cannot find context with specified id|waitForLoadState: Timeout/i.test(error.message))
+      throw Error('Page reloaded or navigated during measurement. Disable automatic navigation and retry.');
+    throw error;
   } finally { await browser.close(); }
 }

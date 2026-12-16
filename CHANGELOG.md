@@ -1,5 +1,14 @@
 # WDES plugin changelog
 
+## 4.3.2
+
+- Check protected files relative to the selected project, exclude the current audit's staging directory and match standard CSS property names regardless of case.
+- Reject conflicting evidence names and invalid timeouts before starting checks. Support project-relative HTML in coverage matrices and distinguish hidden controls from unnamed controls.
+- Keep visual captures and refinement assets within their local scope. Verify decision details across independent page loads and limit contrast repairs to eligible surfaces.
+- Bound hover sampling, handle root selectors and preserve Live review and undo after same-file navigation.
+- Stop audit subprocesses on cancellation, release preference locks when writers exit and report unsupported paths as JSON errors.
+- Validate staged policy renames, check the installed plugin version and test the exact pushed revision in CI.
+
 ## 4.3.1
 
 - Reject a refinement that moves a previously visible decision detail off screen, even when another detail takes its place.

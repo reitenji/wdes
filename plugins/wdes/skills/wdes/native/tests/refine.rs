@@ -31,10 +31,25 @@ const HTML: &str = r#"<!doctype html><html lang="tr"><head><meta charset="utf-8"
 #[test]
 fn refuses_ambiguous_or_unsafe_edits() {
     let tmp = tempfile::tempdir().unwrap();
-    let dir = tmp.path();
-    run(dir, &["identity", "--accent", "#12345;"], false);
-    run(
-        dir,
+    let dir = &tmp.path().join("project");
+    fs::create_dir(dir).unwrap();
+    fs::write(tmp.path().join("other.html"), HTML).unwrap();
+    let reject = |args: &[&str], expected: &str| {
+        let output = run(dir, args, false);
+        assert_eq!(output.status.code(), Some(2));
+        let error: Value = serde_json::from_slice(&output.stderr).unwrap();
+        assert!(
+            error["error"]
+                .as_str()
+                .is_some_and(|e| e.starts_with(expected)),
+            "{args:?}: {error}"
+        );
+    };
+    reject(
+        &["identity", "--accent", "#12345;"],
+        "Expected a six-digit hex color",
+    );
+    reject(
         &[
             "refine",
             "--page",
@@ -43,20 +58,32 @@ fn refuses_ambiguous_or_unsafe_edits() {
             "--out",
             "trial",
         ],
-        false,
+        "Path outside root",
     );
-    for input in [
-        HTML.replace("</head>", ""),
-        HTML.replace("</head>", "</head></head>"),
-        HTML.replace("</head>", "<!-- wdes-refine-v1 </head>"),
+    let head_error = "Expected one explicit closing head tag";
+    for (input, apply_error, undo_error) in [
+        (
+            HTML.replace("</head>", ""),
+            head_error,
+            "No WDES refinement to undo",
+        ),
+        (
+            HTML.replace("</head>", "</head></head>"),
+            head_error,
+            "No WDES refinement to undo",
+        ),
+        (
+            HTML.replace("</head>", "<!-- wdes-refine-v1 </head>"),
+            "Undo the current refinement first",
+            "Invalid refinement",
+        ),
     ] {
         fs::write(dir.join("a.html"), &input).unwrap();
-        run(
-            dir,
+        reject(
             &["refine", "--page", "a.html", "--apply", "--out", "trial"],
-            false,
+            apply_error,
         );
-        run(dir, &["refine", "--page", "a.html", "--undo"], false);
+        reject(&["refine", "--page", "a.html", "--undo"], undo_error);
         assert_eq!(fs::read_to_string(dir.join("a.html")).unwrap(), input);
     }
     assert!(!dir.join("trial").exists());
@@ -526,4 +553,247 @@ fn contrast_follows_application_theme_changes() {
         .output()
         .unwrap();
     assert!(output.status.success(), "{output:?}");
+}
+
+#[test]
+#[ignore = "needs Playwright with Chromium"]
+fn refine_scope_skips_dark_and_unknown_themes_without_losing_light_repairs() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let fixture = r#"<!doctype html><head><style>
+      body { background:white; color:#999 }
+      main { padding:12px }
+    </style></head><body><main><p>Caption</p><div class="dark"><p>Night</p></div>
+    <div data-theme="corporate"><p>Other</p></div></main></body>"#;
+    fs::write(dir.join("a.html"), fixture).unwrap();
+    let r = parsed(
+        dir,
+        &[
+            "refine", "--page", "a.html", "--out", "proof", "--choose", "contrast",
+        ],
+    );
+    for i in 0..4 {
+        assert_eq!(r["attempts"][0]["checks"][i]["lowContrast"], 3);
+        assert_eq!(r["selected"]["checks"][i]["lowContrast"], 2);
+    }
+    let css = fs::read_to_string(dir.join("proof/chosen.css")).unwrap();
+    assert_eq!(css.matches("color:").count(), 1);
+}
+
+#[test]
+#[ignore = "needs Playwright with Chromium"]
+fn refine_scope_measures_the_default_canvas_but_skips_uncertain_surfaces() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let fixture = r#"<!doctype html><head><style>
+      main { padding:12px; color:#bbb }
+      div { background:linear-gradient(white,#eee) }
+    </style></head><body><main><p>Caption</p><div>Gradient</div></main></body>"#;
+    fs::write(dir.join("a.html"), fixture).unwrap();
+    let r = parsed(dir, &["refine", "--page", "a.html", "--out", "proof"]);
+    for i in 0..4 {
+        let before = &r["attempts"][0]["checks"][i];
+        assert_eq!(before["lowContrast"], 1);
+        assert_eq!(before["contrastUnmeasured"], 1);
+        assert_eq!(r["selected"]["checks"][i]["lowContrast"], 0);
+    }
+}
+
+#[test]
+#[ignore = "needs Playwright with Chromium"]
+fn refine_scope_verifies_shifted_facts_and_resolves_the_alias_to_one_css_file() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let fixture = HTML.replace(
+        "</main>",
+        r#"<output>PrivatePrice9284</output></main>
+        <script>if(document.querySelector("style[data-wdes-refine]"))
+          document.querySelector("output").before(document.createElement("i"))</script>"#,
+    );
+    fs::write(dir.join("a.html"), fixture).unwrap();
+    let r = parsed(
+        dir,
+        &[
+            "refine",
+            "--page",
+            "a.html",
+            "--out",
+            "proof",
+            "--identity",
+            "utility",
+            "--choose",
+            "utility-complete",
+            "--apply",
+        ],
+    );
+    assert_eq!(r["applied"], true);
+    assert_eq!(r["selected"]["checks"][0]["detailVisible"], 2);
+    let candidate = r["attempts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|attempt| attempt["alias"] == "utility-complete")
+        .unwrap();
+    let id = candidate["id"].as_str().unwrap();
+    assert_eq!(id, "combined");
+    assert!(r["finalists"].as_array().unwrap().iter().any(|f| f == id));
+    assert_eq!(
+        fs::read(dir.join(format!("proof/{id}.css"))).unwrap(),
+        fs::read(dir.join("proof/chosen.css")).unwrap()
+    );
+    assert!(!dir.join("proof/utility-complete.css").exists());
+    for name in ["report.json", "index.html", "blind.html"] {
+        let text = fs::read_to_string(dir.join("proof").join(name)).unwrap();
+        assert!(!text.contains("PrivatePrice9284") && !text.contains("verifyDetails"));
+    }
+}
+
+#[test]
+#[ignore = "needs Playwright with Chromium"]
+fn refine_scope_rejects_changed_facts_even_when_node_numbers_match() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let fixture = HTML.replace(
+        "</main>",
+        r#"<output>PrivatePrice9284</output></main>
+        <script>if(document.querySelector("style[data-wdes-refine]"))
+          document.querySelector("output").textContent = "PrivatePrice9285"</script>"#,
+    );
+    fs::write(dir.join("a.html"), &fixture).unwrap();
+    let r = run(
+        dir,
+        &["refine", "--page", "a.html", "--out", "proof", "--apply"],
+        false,
+    );
+    let message = String::from_utf8_lossy(&r.stderr);
+    assert!(message.contains("Original restored") && !message.contains("PrivatePrice"));
+    assert_eq!(fs::read_to_string(dir.join("a.html")).unwrap(), fixture);
+}
+
+#[test]
+#[ignore = "needs Playwright with Chromium"]
+fn refine_scope_stops_on_reload_with_an_actionable_error() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let fixture = HTML.replace(
+        "</body>",
+        r#"<script>new MutationObserver(() => {
+          if(document.querySelector("style:not(:first-of-type)") && !sessionStorage.once) {
+            sessionStorage.once = "1"; location.reload();
+          }
+        }).observe(document.head, {childList:true})</script></body>"#,
+    );
+    fs::write(dir.join("a.html"), &fixture).unwrap();
+    let r = run(
+        dir,
+        &["refine", "--page", "a.html", "--out", "proof", "--apply"],
+        false,
+    );
+    let message = String::from_utf8_lossy(&r.stderr);
+    assert!(
+        message.contains("reload") && message.contains("retry"),
+        "{message}"
+    );
+    assert_eq!(fs::read_to_string(dir.join("a.html")).unwrap(), fixture);
+    assert!(!dir.join("proof/report.json").exists());
+}
+
+#[cfg(unix)]
+#[test]
+#[ignore = "needs Playwright with Chromium"]
+fn refine_scope_allows_local_files_and_blocks_parent_and_symlink_escapes() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("project");
+    fs::create_dir(&dir).unwrap();
+    fs::write(tmp.path().join("outside.css"), "p{font-size:8px}").unwrap();
+    std::os::unix::fs::symlink("../outside.css", dir.join("link.css")).unwrap();
+    fs::write(dir.join("local.css"), "h1{font-size:31px}").unwrap();
+    let fixture = HTML.replace(
+        "</head>",
+        r#"<link rel="stylesheet" href="local.css"><link rel="stylesheet" href="../outside.css">
+        <link rel="stylesheet" href="link.css"></head>"#,
+    );
+    fs::write(dir.join("a.html"), fixture).unwrap();
+    let r = parsed(&dir, &["refine", "--page", "a.html", "--out", "proof"]);
+    for view in r["attempts"][0]["checks"].as_array().unwrap() {
+        assert_eq!(view["heading"], 31);
+        assert_eq!(view["small"], 0);
+    }
+}
+
+#[test]
+#[ignore = "needs Playwright with Chromium"]
+fn refine_scope_uses_the_settled_document_after_an_initial_reload() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let fixture = HTML.replace(
+        "</body>",
+        r#"<script>
+          if(!sessionStorage.once) {
+            sessionStorage.once = "1"; setTimeout(() => location.reload(), 175);
+          } else {
+            document.querySelector('main').insertAdjacentHTML('beforeend', '<output>Price</output>');
+          }
+        </script></body>"#,
+    );
+    fs::write(dir.join("a.html"), fixture).unwrap();
+    let r = parsed(dir, &["refine", "--page", "a.html", "--out", "proof"]);
+    for view in r["attempts"][0]["checks"].as_array().unwrap() {
+        assert_eq!(view["detailVisible"], 2);
+    }
+}
+
+#[test]
+#[ignore = "needs Playwright with Chromium"]
+fn refine_review_routes_the_first_popup_request_within_the_project() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("project");
+    fs::create_dir(&dir).unwrap();
+    fs::write(
+        dir.join("local.html"),
+        "<script>opener.postMessage('local','*');close()</script>",
+    )
+    .unwrap();
+    fs::write(
+        tmp.path().join("outside.html"),
+        "<script>opener.postMessage('outside','*');close()</script>",
+    )
+    .unwrap();
+    let fixture = HTML.replace(
+        "</body>",
+        r#"<script>if(innerWidth===390) {
+          addEventListener('message', e => {
+            if(e.data==='local') document.querySelector('h1').style.fontSize='31px';
+            if(e.data==='outside') document.querySelector('p').style.fontSize='8px';
+          });
+          open('local.html'); open('../outside.html');
+        }</script></body>"#,
+    );
+    fs::write(dir.join("a.html"), fixture).unwrap();
+    let r = parsed(&dir, &["refine", "--page", "a.html", "--out", "proof"]);
+    let view = &r["attempts"][0]["checks"][0];
+    assert_eq!(view["heading"], 31);
+    assert_eq!(view["small"], 0);
+}
+
+#[test]
+#[ignore = "needs Playwright with Chromium"]
+fn refine_review_rejects_changed_input_facts_without_disclosing_values() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let fixture = HTML.replace(
+        "</main>",
+        r#"<input data-wdes-price value="PrivatePrice9284"></main>
+        <script>if(document.querySelector("style[data-wdes-refine]"))
+          document.querySelector("input").value = "PrivatePrice9285"</script>"#,
+    );
+    fs::write(dir.join("a.html"), &fixture).unwrap();
+    let r = run(
+        dir,
+        &["refine", "--page", "a.html", "--out", "proof", "--apply"],
+        false,
+    );
+    let message = String::from_utf8_lossy(&r.stderr);
+    assert!(message.contains("Original restored") && !message.contains("PrivatePrice"));
+    assert_eq!(fs::read_to_string(dir.join("a.html")).unwrap(), fixture);
 }

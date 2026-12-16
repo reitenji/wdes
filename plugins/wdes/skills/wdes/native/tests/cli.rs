@@ -30,7 +30,15 @@ fn plugin_manifests_and_cli_have_one_version() {
     for key in ["name", "description", "version"] {
         assert_eq!(manifest[key], compat[key]);
     }
-    assert_eq!(manifest["version"], env!("CARGO_PKG_VERSION"));
+    let version = env!("CARGO_PKG_VERSION");
+    assert_eq!(manifest["version"], version);
+    let readme = std::fs::read_to_string(repo().join("README.md")).unwrap();
+    assert!(readme.contains(&format!("WDES {version},")));
+    let log = std::fs::read_to_string(repo().join("CHANGELOG.md")).unwrap();
+    assert_eq!(
+        log.lines().find_map(|line| line.strip_prefix("## ")),
+        Some(version)
+    );
     assert_eq!(market["plugins"][0]["name"], manifest["name"]);
     assert_eq!(
         repo()
@@ -168,4 +176,70 @@ fn exit_codes_and_sarif_follow_reassessment() {
             assert_eq!(run["results"][0]["ruleId"], "PERF-002");
         }
     }
+}
+
+#[test]
+#[cfg(unix)]
+fn non_utf8_report_path_returns_json_error() {
+    use std::os::unix::ffi::OsStrExt;
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("page.html"), "<p>Text</p>").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_wdes-native"))
+        .current_dir(dir.path())
+        .args(["refine", "--page", "page.html", "--out"])
+        .arg(std::ffi::OsStr::from_bytes(b"report-\xff"))
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2));
+    let error = parse_json(&out.stderr).unwrap();
+    assert_eq!(error["decision"], "insufficient_evidence");
+    assert!(error["error"].as_str().unwrap().contains("UTF-8"));
+}
+
+#[test]
+#[cfg(unix)]
+fn interrupt_cancels_the_running_command_and_discards_staging() {
+    use std::{fs, thread, time::Duration};
+    let dir = tempfile::tempdir().unwrap();
+    let mut policy = read_json(&repo().join("examples/minimal-policy.json")).unwrap();
+    policy["gates"]["QG-06"]["checks"][0] = json!({
+        "id":"wait", "target":"fixture", "type":"command", "timeout":10,
+        "argv":["/bin/sh","-c","echo $$ > ready; exec sleep 5"]
+    });
+    write_json(&dir.path().join("policy.json"), &policy).unwrap();
+    let audit = Command::new(env!("CARGO_BIN_EXE_wdes-native"))
+        .stderr(std::process::Stdio::piped())
+        .current_dir(dir.path())
+        .args([
+            "audit",
+            "--project",
+            ".",
+            "--policy",
+            "policy.json",
+            "--out",
+            "report",
+            "--run-commands",
+        ])
+        .spawn()
+        .unwrap();
+    let pid = (0..200)
+        .find_map(|_| {
+            thread::sleep(Duration::from_millis(20));
+            fs::read_to_string(dir.path().join("ready"))
+                .ok()?
+                .trim()
+                .parse::<i32>()
+                .ok()
+        })
+        .expect("command did not start");
+    // SAFETY: the process is our unreaped CLI child. Signal zero only tests for existence.
+    assert_eq!(unsafe { libc::kill(audit.id() as i32, libc::SIGINT) }, 0);
+    let stopped = audit.wait_with_output().unwrap();
+    assert_eq!(stopped.status.code(), Some(2));
+    assert_eq!(
+        parse_json(&stopped.stderr).unwrap()["error"],
+        "Audit cancelled"
+    );
+    assert_eq!(unsafe { libc::kill(pid, 0) }, -1);
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 2);
 }

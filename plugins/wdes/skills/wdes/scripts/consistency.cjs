@@ -23,7 +23,7 @@ async function collect(page, groups) {
         parts.unshift(CSS.escape(node.localName) + ':nth-of-type(' + index + ')');
         node = node.parentElement;
       }
-      return 'html > ' + parts.join(' > ');
+      return ['html', ...parts].join(' > ');
     }
     for (const {name,selector} of groups) {
       for (const node of document.querySelectorAll(selector)) {

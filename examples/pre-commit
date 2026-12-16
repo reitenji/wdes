@@ -1,7 +1,7 @@
 #!/bin/sh
 # Optional staged policy check. To reuse an existing hook, call this file from it.
 set -eu
-if ! git diff --cached --name-only --diff-filter=ACM | grep -Fxq '.wdes/policy.json'; then exit 0; fi
+if ! git diff --cached --name-only --diff-filter=ACMR | grep -Fxq '.wdes/policy.json'; then exit 0; fi
 WDES_CLI=${WDES_CLI:-wdes-native}
 tmp_policy=$(mktemp)
 trap 'rm -f "$tmp_policy"' EXIT

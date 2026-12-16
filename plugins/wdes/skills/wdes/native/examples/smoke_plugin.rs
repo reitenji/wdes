@@ -70,9 +70,15 @@ fn main() -> Result<()> {
         "wdes-marketplace",
         "--json",
     ]))?;
+    let listing = parse_json(&listing)?;
     ensure!(
-        String::from_utf8_lossy(&listing).contains("wdes"),
-        "Marketplace did not list WDES"
+        listing["installed"]
+            .as_array()
+            .is_some_and(|plugins| plugins
+                .iter()
+                .any(|plugin| plugin["pluginId"] == "wdes@wdes-marketplace"
+                    && plugin["version"] == env!("CARGO_PKG_VERSION"))),
+        "Marketplace did not list the installed WDES version"
     );
     ensure!(
         installed["version"] == env!("CARGO_PKG_VERSION"),

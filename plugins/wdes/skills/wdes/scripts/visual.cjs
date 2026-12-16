@@ -32,7 +32,8 @@ async function exportFrame({ key, id, out }) {
 }
 
 function allowed(request, source) {
-  if (source.protocol !== 'file:') return request.origin === source.origin;
+  if (source.protocol !== 'file:') return !request.username && !request.password &&
+    request.protocol === source.protocol && request.origin === source.origin;
   if (request.protocol !== 'file:') return false;
   const relative = path.relative(process.cwd(), fs.realpathSync(fileURLToPath(request)));
   return !path.isAbsolute(relative) && relative !== '..' && !relative.startsWith('..' + path.sep);
@@ -46,21 +47,41 @@ async function capture({ pages, viewport }) {
       const source = new URL(url);
       const context = await browser.newContext({
         viewport, deviceScaleFactor: 1, reducedMotion: 'reduce', colorScheme: 'light', serviceWorkers: 'block',
-        offline: source.protocol === 'file:',
+        offline: source.protocol === 'file:', acceptDownloads: false,
       });
       let blocked = false;
-      await context.route('**/*', route => {
+      await context.route('**/*', async route => {
+        const request = route.request();
         try {
-          if (allowed(new URL(route.request().url()), source)) return route.continue();
-        } catch { /* fail closed on unresolved files */ }
+          if (['GET', 'HEAD'].includes(request.method()) && allowed(new URL(request.url()), source)) {
+            if (source.protocol === 'file:') return await route.continue();
+            // Playwright routing only intercepts the first hop of a redirect.
+            const response = await route.fetch({ maxRedirects: 0, timeout: 10000 });
+            try {
+              if (response.status() < 300 || response.status() >= 400)
+                return await route.fulfill({ response });
+            } finally {
+              await response.dispose();
+            }
+          }
+        } catch { /* fail closed without exposing request details */ }
         blocked = true;
-        return route.abort();
+        await route.abort().catch(() => {});
+      });
+      await context.routeWebSocket(/.*/, socket => {
+        blocked = true;
+        return socket.close();
       });
       const page = await context.newPage();
+      const checkLocation = () => {
+        if (blocked || !allowed(new URL(page.url()), source))
+          throw Error('Bundle all assets inside the project or serve them from one local origin.');
+      };
       page.setDefaultTimeout(15000);
       try {
         const response = await page.goto(url);
         if (response && !response.ok()) throw Error('Page load failed');
+        checkLocation();
         await page.evaluate(async () => {
           await document.fonts.ready;
           for (const animation of document.getAnimations()) {
@@ -72,8 +93,9 @@ async function capture({ pages, viewport }) {
             }
           }
         });
+        checkLocation();
         const png = await page.screenshot({ type: 'png', caret: 'hide', scale: 'css' });
-        if (blocked) throw Error('Bundle all assets inside the project or serve them from one local origin.');
+        checkLocation();
         fs.writeFileSync(out, png, { flag: 'wx' });
       } finally {
         await context.close();

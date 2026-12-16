@@ -226,12 +226,18 @@ pub fn run(args: Args) -> Result<()> {
     let url = url::Url::from_file_path(path.canonicalize()?)
         .map_err(|_| anyhow::anyhow!("Invalid file location"))?;
     cfg["url"] = url.as_str().into();
-    cfg["out"] = json!(out);
+    cfg["out"] = serde_json::to_value(&out)?;
     cfg["motion"] = args.motion.into();
     cfg["action"] = json!(args.action);
     cfg["choose"] = json!(args.choose);
     fs::create_dir(&out).context("Choose a new output directory")?;
     let mut result = engine(root, &cfg)?;
+    // Keep content-derived fingerprints private to the two browser runs.
+    cfg["verifyDetails"] = result
+        .as_object_mut()
+        .context("Invalid refinement result")?
+        .remove("verifyDetails")
+        .context("Missing verification details")?;
     result["applied"] = false.into();
     if args.apply && result["eligible"] == true {
         let css = fs::read_to_string(out.join("chosen.css"))?;
