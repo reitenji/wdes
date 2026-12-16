@@ -67,8 +67,11 @@ Set `NODE_PATH` to a separate installation’s `node_modules` directory if neede
 
 ## Review real work
 
+To redesign a selection on your own page, ask Codex `$wdes generate http://localhost:5173 Make the next action clear on the checkout form`. Use **Pick** to select an element or **Parent** to expand to its container. **Generate** compares three local designs on the actual page. An active Codex session can interpret the optional brief and add alternatives under **Custom**. **Original** or Esc restores the selection. Previewing leaves the source unchanged.
+
 | Goal | Example |
 | --- | --- |
+| [Generate alternatives for a selection](plugins/wdes/skills/wdes/references/workflows/LIVE.md#generate-for-a-selection) | `wdes-native live --url http://localhost:5173 --focus design` |
 | [Inspect and preview a change](plugins/wdes/skills/wdes/references/workflows/LIVE.md) | `wdes-native live --url http://localhost:5173 --selector h1 --focus typeset` |
 | [Check product fit](plugins/wdes/skills/wdes/references/workflows/CRITIQUE.md) | `$wdes critique checkout` |
 | [Compare without version labels](plugins/wdes/skills/wdes/references/workflows/FEEDBACK.md) | `wdes-native compare --page before.html --page after.html --blind --out vote.html` |

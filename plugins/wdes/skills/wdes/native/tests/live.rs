@@ -58,6 +58,42 @@ fn live_requires_one_page_and_a_known_focus() {
 
 #[test]
 #[ignore = "requires Chromium and Playwright"]
+fn design_uses_the_selected_list_without_exposing_its_copy() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(
+        dir.path().join("index.html"),
+        "<main><ul style='display:grid;gap:20px'><li><time>Private copy</time></li><li><time>Later</time></li></ul></main>",
+    )
+    .unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_wdes-native"))
+        .args(["live", "--project"])
+        .arg(dir.path())
+        .args([
+            "--url",
+            "index.html",
+            "--once",
+            "--focus",
+            "design",
+            "--selector",
+            "ul",
+        ])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    assert!(!String::from_utf8_lossy(&output.stdout).contains("Private copy"));
+    let sample: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(sample["context"]["parent"]["tag"], "main");
+    let choices = sample["variants"].as_array().unwrap();
+    assert_eq!(choices.len(), 3);
+    assert_eq!(choices[0]["parts"][1]["path"], "li:nth-child(2)");
+    assert_eq!(choices[0]["parts"][1]["styles"]["padding-block"], "10px");
+    assert!(choices
+        .iter()
+        .all(|v| v["styles"]["grid-template-columns"].is_null()));
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
 fn packaged_demo_starts_with_a_real_heading() {
     for (lang, selector) in [
         ("", "#headline"),

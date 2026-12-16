@@ -83,8 +83,8 @@ enum Command {
         /// Language of the built-in magazine demo (default: en).
         #[arg(long, requires = "demo", value_parser = ["en", "tr"])]
         lang: Option<String>,
-        /// Start with typography, text wrapping, spacing or color previews.
-        #[arg(long, default_value = "typeset", value_parser = ["typeset", "wrap", "layout", "colorize"])]
+        /// Start with coordinated design, typography, text wrapping, spacing or color previews.
+        #[arg(long, default_value = "typeset", value_parser = ["design", "typeset", "wrap", "layout", "colorize"])]
         focus: String,
         /// Select one unique element initially instead of the entire page.
         #[arg(long)]

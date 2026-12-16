@@ -1,4 +1,4 @@
-(element = null, typography) => {
+(element = null, typography, design = false) => {
   const limit = 100;
   const excluded = '[data-wdes-live], [hidden], [inert], [aria-hidden="true" i]';
   const scope = element ?? document;
@@ -50,7 +50,7 @@
     const styles = {};
     const metric = /^(?:normal|-?(?:\d+\.)?\d+(?:px|%)?)(?: (?:normal|-?(?:\d+\.)?\d+(?:px|%)?)){0,3}$/;
     const palette = /^(?:(?:rgba?|hsla?|hwb|oklch|oklab|lch|lab)\(|color\((?:display-p3|srgb|srgb-linear|rec2020|a98-rgb|prophoto-rgb|xyz(?:-d50|-d65)?) )[-+\d.e%, /]+\)$/;
-    for (const key of ['font-size', 'font-weight', 'line-height', 'letter-spacing', 'color', 'background-color', 'padding', 'gap']) {
+    for (const key of ['font-size', 'font-weight', 'line-height', 'letter-spacing', 'color', 'background-color', 'border-radius', 'padding', 'gap']) {
       const value = computed.getPropertyValue(key);
       const pattern = key.endsWith('color') ? palette : metric;
       if (value.length <= 96 && pattern.test(value)) styles[key] = value;
@@ -218,6 +218,33 @@
   }
   if (element) {
     result.styles = styleContext(element);
+    if (design) {
+      // Bound the sample and expose geometry, never page copy, URLs or input values.
+      const describe = node => {
+        const box = node.getBoundingClientRect();
+        return { tag: node.localName, display: getComputedStyle(node).display,
+          width: Math.round(box.width), height: Math.round(box.height), styles: styleContext(node) };
+      };
+      const parts = [];
+      const queue = [{ node: element, path: '', depth: 0 }];
+      while (queue.length && parts.length < 12) {
+        const { node, path, depth } = queue.shift();
+        for (let i = 0; i < Math.min(node.children.length, 24) && parts.length < 12; i++) {
+          const child = node.children[i];
+          if (!(child instanceof HTMLElement) || child.matches(excluded) ||
+              !/^[a-z][a-z0-9-]{0,39}$/.test(child.localName) ||
+              !child.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+          const step = child.localName + ':nth-child(' + (i + 1) + ')';
+          const key = path ? path + ' > ' + step : step;
+          parts.push({ path: key, ...describe(child) });
+          if (depth < 2) queue.push({ node: child, path: key, depth: depth + 1 });
+        }
+      }
+      const neighbors = [element.previousElementSibling, element.nextElementSibling]
+        .filter(node => node && !node.matches(excluded) && node.checkVisibility()).map(describe);
+      result.context = { viewport: [viewport.clientWidth, innerHeight], target: describe(element),
+        parent: element.parentElement && describe(element.parentElement), neighbors, parts };
+    }
     result.position = { left: Math.round(bounds.left), top: Math.round(bounds.top) };
     const visibleWidth = Math.max(0, Math.min(bounds.right, viewport.clientWidth) - Math.max(0, bounds.left));
     const visibleHeight = Math.max(0, Math.min(bounds.bottom, innerHeight) - Math.max(0, bounds.top));

@@ -49,6 +49,17 @@
       [data-selection] { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
       small { font:12px/1.35 ui-monospace,Consolas,monospace; color:var(--quiet); white-space:nowrap; margin-left:auto }
       .preview { padding:0 14px 13px }
+      #parent { min-height:28px; color:var(--blue); font-size:12px; padding:0 5px }
+      .request { display:flex; align-items:center; gap:6px; margin-bottom:11px }
+      #brief { min-width:0; flex:1; background:#101115; color:var(--ink); font:inherit; padding:9px;
+        border-radius:9px; border:1px solid #494b55; min-height:40px }
+      #brief::placeholder { color:var(--quiet) }
+      #brief:focus-visible { outline:2px solid var(--blue); outline-offset:1px }
+      #generate { background:#30416a; color:#e6edff; min-height:40px; padding:0 11px }
+      #generate:hover { background:#425487 }
+      .tabs { flex-wrap:wrap }
+      .tabs button { min-width:42px }
+      .tabs:has([data-focus=custom]:not([hidden])) button { flex-basis:29% }
       .tabs { background:#0f1014; border-radius:10px; padding:3px; gap:2px }
       .tabs button { flex:1; border-radius:7px; color:var(--quiet); font-size:12px; min-height:30px; padding:0 4px }
       .tabs [aria-pressed=true] { background:#34363f; color:white; box-shadow:0 1px 4px #0005 }
@@ -113,10 +124,15 @@
         <button id="toggle" aria-label="Collapse" aria-expanded="true">−</button>
       </header>
       <div id="body">
-        <div class="scope"><span data-selection></span><small data-size></small></div>
+        <div class="scope"><span data-selection></span><button id="parent" title="Select the containing element" hidden>Parent</button><small data-size></small></div>
         <button id="start">Pick an element to compare styles</button>
         <div class="preview" hidden>
+          <div class="request">
+            <input type="text" id="brief" maxlength="280" autocomplete="off" aria-label="Design brief for the session agent" placeholder="Optional agent brief">
+            <button id="generate" title="Preview local designs and request alternatives from the session agent">Generate</button>
+          </div>
           <div class="tabs" role="group" aria-label="Preview focus">
+            <button data-focus="design">Design</button>
             <button data-focus="typeset">Type</button>
             <button data-focus="wrap">Wrap</button>
             <button data-focus="layout">Layout</button>
@@ -156,6 +172,10 @@
   const tabs = get('.tabs');
   const custom = get('[data-focus="custom"]');
   const start = get('#start');
+  const brief = get('#brief');
+  const parent = get('#parent');
+  const autoDesign = focus === 'design';
+  let request = null;
   let supplied = null;
   let mode = focus;
   let initialSize = 0;
@@ -211,10 +231,7 @@
     highlight();
   }
 
-  function restore() {
-    if (!preview) return;
-    const { node, before, after, properties } = preview;
-    preview = null;
+  function restoreNode({ node, before, after, properties }) {
     if (node.getAttribute('style') === after) {
       if (before === null) node.removeAttribute('style');
       else node.setAttribute('style', before);
@@ -231,6 +248,12 @@
         }
       }
     }
+  }
+
+  function restore() {
+    if (!preview) return;
+    for (const change of preview.changes) restoreNode(change);
+    preview = null;
     choose.disabled = true;
     for (const button of variants.children) button.setAttribute('aria-pressed', 'false');
   }
@@ -239,14 +262,29 @@
     restore();
     proposal = null;
     supplied = null;
+    request = null;
+    brief.value = '';
     custom.hidden = true;
     variants.replaceChildren();
     get('.preview').hidden = true;
   }
 
+  function bindParts(parts) {
+    const elements = new Map();
+    for (const { path } of parts) elements.set(path, selected.querySelector(':scope > ' + path));
+    return elements;
+  }
+
+  function sameParts(elements) {
+    for (const [path, node] of elements) {
+      if (!node || selected.querySelector(':scope > ' + path) !== node) return false;
+    }
+    return true;
+  }
+
   function isCurrent() {
     return selected?.isConnected && proposal && unique(selectedKey) === selected &&
-      unique(proposal.selector) === selected;
+      unique(proposal.selector) === selected && sameParts(proposal.elements);
   }
 
   // A bottom dock can hide the very lines a user is comparing on a phone.
@@ -272,14 +310,13 @@
     if (!isCurrent()) return refresh();
     status.textContent = '';
     if (variant) {
-      const before = selected.getAttribute('style');
-      for (const [property, value] of Object.entries(variant.styles)) {
-        selected.style.setProperty(property, value, 'important');
-      }
-      preview = {
-        node: selected, name: variant.name, properties: Object.keys(variant.styles),
-        before, after: selected.getAttribute('style'),
-      };
+      const changes = [variant, ...(variant.parts || [])].map(({ path, styles }) => {
+        const node = path ? proposal.elements.get(path) : selected;
+        const before = node.getAttribute('style');
+        for (const [property, value] of Object.entries(styles)) node.style.setProperty(property, value, 'important');
+        return { node, before, after: node.getAttribute('style'), properties: Object.keys(styles) };
+      });
+      preview = { name: variant.name, changes };
       for (const option of variants.children) option.setAttribute('aria-pressed', String(button === option));
       choose.disabled = false;
     }
@@ -307,7 +344,19 @@
         row.style.width = width + '%';
         sample.append(row);
       }
-    } else if (mode === 'layout' || s.gap || s.padding) {
+    } else if (variant.parts && !s['grid-template-columns']) {
+      sample.classList.add('breaks');
+      const first = variant.parts[0].styles;
+      sample.style.gap = Math.min(6, (parseFloat(first['padding-block']) || 12) / 3) + 'px';
+      for (const width of (first['font-size'] ? [95, 70, 50] : [100, 100, 100])) {
+        const line = document.createElement('em');
+        line.style.width = width + '%';
+        if (first['border-width']) line.style.height = '2px';
+        if (first['font-size'] && !sample.childElementCount) line.style.height = '8px';
+        if (first['background-color'] && sample.childElementCount === 2) line.style.backgroundColor = first['background-color'];
+        sample.append(line);
+      }
+    } else if (mode === 'layout' || s.gap || s.padding || s['grid-template-columns']) {
       const spacing = parseFloat(s.gap || s['padding-inline'] || s.padding || s.margin) || 8;
       sample.style.gap = Math.min(12, 1 + spacing / 3) + 'px';
       for (const height of [19, 27, 22]) {
@@ -331,13 +380,19 @@
   function present(nextMode) {
     if (!selected?.isConnected || !selected.style || unique(selectedKey) !== selected) return false;
     restore();
-    const next = nextMode === 'custom' ? supplied : options(selected, nextMode, selectedKey);
+    const context = nextMode === 'design' ? scan(selected, true).context : undefined;
+    const next = nextMode === 'custom' ? supplied : options(selected, nextMode, selectedKey, context);
     if (!next?.variants?.length) return false;
     mode = nextMode;
     const votes = item => preferences[mode + ':' + item.name.toLowerCase()] || 0;
     if (mode !== 'custom') {
       focus = mode;
       next.variants.sort((a, b) => votes(b) - votes(a));
+    }
+    next.elements ??= bindParts(next.variants.flatMap(item => item.parts || []));
+    if (!sameParts(next.elements)) {
+      status.textContent = 'Page content changed. Generate again.';
+      return false;
     }
     proposal = next;
     variants.replaceChildren();
@@ -347,7 +402,9 @@
       const button = document.createElement('button');
       button.append(thumbnail(variant), document.createTextNode(variant.name));
       button.setAttribute('aria-pressed', 'false');
-      button.title = Object.entries(variant.styles).map(([key, value]) => key + ' ' + value).join(' · ');
+      button.title = [variant, ...(variant.parts || [])].map(({ path, styles }) =>
+        (path ? path + ' · ' : '') + Object.entries(styles).map(([key, value]) => key + ' ' + value).join(' · ')
+      ).join('\n');
       if (mode !== 'custom' && votes(variant)) button.title += ' · Project votes ' + votes(variant);
       button.onclick = () => showVariant(variant, button);
       variants.append(button);
@@ -362,12 +419,39 @@
   function update(next) {
     if (!next?.variants?.length || !selected || unique(next.selector) !== selected ||
         unique(selectedKey) !== selected) return false;
+    if (next.requestId !== request?.id || (request && !sameParts(request.elements))) return false;
+    const parts = next.variants.flatMap(item => item.parts || []);
+    if (parts.some(part => !request?.elements.has(part.path))) return false;
+    next.elements = bindParts(parts);
     supplied = next;
+    request = null;
     custom.hidden = false;
+    if (preview) {
+      status.textContent = 'Agent designs ready in Custom. Current preview kept.';
+      return true;
+    }
     return present('custom');
   }
 
   for (const tab of tabs.children) tab.onclick = () => present(tab.dataset.focus);
+  function generate() {
+    if (!present('design')) return;
+    const result = scan(selected, true);
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
+    request = { id, elements: bindParts(result.context.parts) };
+    supplied = null;
+    custom.hidden = true;
+    report({ event: 'generate', requestId: id, brief: brief.value.trim().slice(0, 280), ...result });
+    status.textContent = 'Local designs ready. An active session agent can add custom options.';
+  }
+  get('#generate').onclick = generate;
+  brief.onkeydown = event => {
+    event.stopPropagation();
+    if (event.key === 'Enter' && !event.isComposing) generate();
+  };
+  parent.onclick = () => {
+    if (selected?.parentElement) select(selected.parentElement);
+  };
   original.onclick = () => showVariant(null);
   start.onclick = () => setPicking(true);
   variants.onkeydown = event => {
@@ -418,7 +502,10 @@
       if (selected) resize.observe(selected);
       status.textContent = 'Page content changed. Pick again for new previews.';
     }
-    if (proposal && !isCurrent()) clearVariants();
+    if (proposal && !isCurrent()) {
+      clearVariants();
+      status.textContent = 'Page content changed. Pick again for new previews.';
+    }
     let result;
     try {
       result = scan(selected);
@@ -431,7 +518,8 @@
     }
     selection.textContent = selected ? roles[selected.localName] || selected.localName : 'Page';
     selection.title = result.selector || '';
-    start.hidden = !!selected;
+    start.hidden = !!proposal;
+    parent.hidden = !selected?.parentElement || selected === document.body;
     const styles = result.styles || {};
     const lines = result.lines ? result.lines + (result.lines === 1 ? ' line' : ' lines') : '';
     get('#metrics').textContent = [styles['font-size'], styles['font-weight'], lines].filter(Boolean).join(' · ');
@@ -467,7 +555,7 @@
     selectedKey = result.selector;
     if (selected && selectedKey) {
       initialSize = parseFloat(result.styles?.['font-size']) || 16;
-      present(focus);
+      if (!autoDesign) present(focus);
     }
     panel.classList.remove('top');
     if (selected) {
@@ -478,6 +566,7 @@
       }
     }
     report({ event: 'selected', ...result });
+    if (autoDesign && selectedKey) generate();
   }
 
   choose.onclick = () => {
@@ -485,9 +574,10 @@
     choose.disabled = true;
     const choice = { event: 'choice', selector: editing ? selectedKey : proposal.selector, name: preview.name };
     if (mode !== 'custom') choice.focus = mode;
-    if (editing || mode !== 'custom') {
-      choice.styles = proposal.variants.find(item => item.name === preview.name).styles;
-    }
+    const item = proposal.variants.find(item => item.name === preview.name);
+    if (editing || mode !== 'custom' || proposal.requestId) choice.styles = item.styles;
+    if (item.parts) choice.parts = item.parts;
+    if (proposal.requestId) choice.requestId = proposal.requestId;
     report(choice);
     status.textContent = editing ? 'Confirm in the WDES review tab.' : 'Choice sent to the session. Source files unchanged.';
   };
@@ -504,7 +594,6 @@
     toggle.setAttribute('aria-label', compact ? 'Expand' : 'Collapse');
     toggle.setAttribute('aria-expanded', String(!compact));
     setPicking(false);
-    restore();
     refresh();
   };
 

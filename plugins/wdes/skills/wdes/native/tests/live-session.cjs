@@ -92,6 +92,57 @@ async function run() {
       assert.deepEqual(await next('choice'), { event: 'choice', selector: '#title', name: 'Compact' });
       await page.keyboard.press('Escape');
       assert.equal(await title.getAttribute('style'), before);
+      // Pick a nested component, expand to its parent, then request a page-specific design.
+      await page.evaluate(() => {
+        const card = document.createElement('article');
+        card.id = 'plan';
+        card.style.cssText = '--accent:#146549;display:grid;gap:12px;width:280px';
+        card.innerHTML = '<h2>Private plan</h2><p>Private price</p><button>Select</button>';
+        document.body.prepend(card);
+      });
+      const card = page.locator('#plan');
+      const original = await card.getAttribute('style');
+      await click('Pick');
+      await card.locator('h2').click();
+      await next('selected');
+      await click('Parent');
+      assert.equal((await next('selected')).selector, '#plan');
+      await panel.locator('#brief').fill('Highlight the next action');
+      await click('Generate');
+      const request = await next('generate');
+      assert.equal(request.selector, '#plan');
+      assert.equal(request.brief, 'Highlight the next action');
+      assert.equal(request.context.parts[0].path, 'h2:nth-child(1)');
+      assert.doesNotMatch(JSON.stringify(request), /Private plan|Private price|private form input/);
+      assert.equal(await alternatives.count(), 3);
+      await alternatives.first().click();
+      assert.notEqual(await card.locator('h2').getAttribute('style'), null);
+      await click('Collapse');
+      assert.notEqual(await card.locator('h2').getAttribute('style'), null);
+      await click('Expand');
+      await click('Original');
+      assert.equal(await card.getAttribute('style'), original);
+      assert.equal(await card.locator('h2').getAttribute('style'), null);
+      const reply = (requestId, path) => JSON.stringify({ selector: '#plan', requestId,
+        variants: [{ name: 'Lead action', styles: { gap: '16px' },
+          parts: [{ path, styles: { 'border-radius': '18px' } }] }] });
+      const action = 'button:nth-child(3)';
+      assert.throws(() => parseVariants(reply(request.requestId, action + ', body')));
+      await click('Generate');
+      const latest = await next('generate');
+      fs.writeFileSync(config.variants, reply(request.requestId, action));
+      await next('rejected');
+      fs.writeFileSync(config.variants, reply(latest.requestId, action));
+      await next('previews');
+      await click('Lead action');
+      assert.equal(await card.locator('button').evaluate(b => b.style.borderRadius), '18px');
+      assert.equal(await page.locator('#small').evaluate(b => b.style.borderRadius), '');
+      await click('Choose');
+      assert.equal((await next('choice')).parts[0].path, action);
+      await card.locator('button').evaluate(b => b.style.color = 'green');
+      await page.keyboard.press('Escape');
+      assert.equal(await card.getAttribute('style'), original);
+      assert.equal(await card.locator('button').evaluate(b => b.style.cssText), 'color: green;');
       await click('Page');
       assert.equal((await next('selected')).selector, null);
       await page.reload();

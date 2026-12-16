@@ -11,29 +11,56 @@ const allowed = new Set([
   'margin', 'margin-block', 'margin-inline', 'gap', 'row-gap', 'column-gap',
   'color', 'background-color', 'border-color', 'border-width', 'border-radius',
   'box-shadow', 'outline-color', 'outline-width', 'outline-offset',
+  'border-style', 'box-sizing', 'display', 'align-items', 'justify-content',
+  'grid-template-columns', 'grid-column', 'flex-wrap', 'flex-direction', 'flex-basis',
 ]);
 
 // Only send reviewed style data into the page. No markup, script or CSS rules.
 function parseVariants(text) {
-  const { selector, variants } = JSON.parse(text);
+  const { selector, variants, requestId } = JSON.parse(text);
+  if (requestId !== undefined && (typeof requestId !== 'string' || !/^[a-f0-9]{32}$/.test(requestId))) {
+    throw Error('Invalid design request.');
+  }
+  function validateStyles(styles) {
+    if (!styles || typeof styles !== 'object' || Array.isArray(styles) || !Object.keys(styles).length) {
+      throw Error('Expected a non-empty style map.');
+    }
+    for (const [key, value] of Object.entries(styles)) {
+      if (!allowed.has(key) || typeof value !== 'string' || !value.trim() ||
+          (key === 'display' && !['block', 'flex', 'inline-flex', 'grid'].includes(value)) ||
+          value.length > 160 || /[^a-zA-Z0-9#(),.+% */_-]|url\s*\(|\/\*/i.test(value)) {
+        throw Error('Use supported properties and plain CSS values.');
+      }
+    }
+  }
   if (typeof selector !== 'string' || !selector.trim() || selector.length > 512 ||
       !Array.isArray(variants) || !variants.length || variants.length > 4) {
     throw Error('Provide a selector and one to four alternatives.');
   }
   const names = new Set(['original', 'choose']);
-  return { selector, variants: variants.map(({ name, styles }) => {
+  return { selector, ...(requestId && { requestId }), variants: variants.map(({ name, styles, parts }) => {
     if (typeof name !== 'string' || !name.trim() || name.length > 40 ||
-        names.has(name.trim().toLowerCase()) || !styles || !Object.keys(styles).length) {
+        names.has(name.trim().toLowerCase())) {
       throw Error('Each alternative needs a distinct short name and styles.');
     }
     names.add(name.trim().toLowerCase());
-    for (const [key, value] of Object.entries(styles)) {
-      if (!allowed.has(key) || typeof value !== 'string' || !value.trim() ||
-          value.length > 160 || /[^a-zA-Z0-9#(),.+% */_-]|url\s*\(|\/\*/i.test(value)) {
-        throw Error('Use supported properties and plain CSS values.');
-      }
+    validateStyles(styles);
+    const item = { name: name.trim(), styles };
+    if (parts !== undefined) {
+      if (!Array.isArray(parts) || !parts.length || parts.length > 12) throw Error('Invalid part count.');
+      const paths = new Set();
+      item.parts = parts.map(({ path, styles }) => {
+        const steps = typeof path === 'string' ? path.split(' > ') : [];
+        if (!steps.length || steps.length > 3 || paths.has(path) ||
+            steps.some(step => !/^[a-z][a-z0-9-]{0,39}:nth-child\(([1-9]|1[0-9]|2[0-4])\)$/.test(step))) {
+          throw Error('Use only paths from the selected component.');
+        }
+        paths.add(path);
+        validateStyles(styles);
+        return { path, styles };
+      });
     }
-    return { name: name.trim(), styles };
+    return item;
   }) };
 }
 
@@ -59,12 +86,14 @@ async function attach(page, config, selector) {
     config.typography + '\n, mount: ' + config.panel + '\n, options: ' + config.options + '\n})');
   try {
     return await tools.evaluateHandle(({ inspect, typography, mount, options }, { selector, once, focus, compare, anchor, editing, preferences }) => {
-      const scan = node => inspect(node, typography);
+      const scan = (node, design) => inspect(node, typography, design);
       if (selector && document.querySelectorAll(selector).length !== 1) {
         throw Error('The CSS selector must match exactly one element.');
       }
       if (once) {
-        const sample = scan(selector ? document.querySelector(selector) : null);
+        const node = selector ? document.querySelector(selector) : null;
+        const sample = scan(node, focus === 'design');
+        if (node && focus === 'design') sample.variants = options(node, focus, sample.selector, sample.context).variants;
         if (compare) {
           const root = document.scrollingElement || document.documentElement;
           sample.overflow = Math.max(0, root.scrollWidth - innerWidth);
@@ -187,8 +216,8 @@ async function inspect(page, config, emit) {
           if (next.size > 16384) throw Error('Preview data must fit in 16 KiB.');
           const data = parseVariants(fs.readFileSync(config.variants, 'utf8'));
           const accepted = await handle.evaluate(({ panel }, value) => {
-            if (!value.variants.every(item => Object.entries(item.styles)
-                .every(([key, style]) => CSS.supports(key, style)))) return false;
+            if (!value.variants.every(item => [item, ...(item.parts || [])].every(part =>
+                Object.entries(part.styles).every(([key, style]) => CSS.supports(key, style))))) return false;
             return panel.update(value);
           }, data);
           emit({ event: accepted ? 'previews' : 'rejected', selector: data.selector });

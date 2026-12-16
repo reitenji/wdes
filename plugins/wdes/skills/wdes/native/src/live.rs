@@ -91,6 +91,8 @@ pub fn run(
     };
     if let Some(selector) = selector {
         ensure!(!selector.trim().is_empty(), "Supply a CSS selector");
+    } else if once && focus == "design" {
+        anyhow::bail!("Supply --selector to generate designs with --once");
     }
     let preferences = if !once && !undo {
         preference_scores(root)?
