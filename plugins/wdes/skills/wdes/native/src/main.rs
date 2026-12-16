@@ -70,6 +70,16 @@ enum Command {
     Feedback(feedback::Args),
     /// List focused design workflows or read one offline.
     Guide { focus: Option<String> },
+    /// Wait for the next Live design request, or answer it with JSON on stdin.
+    LivePoll {
+        #[arg(long)]
+        session: String,
+        /// Display label for the assistant running this command.
+        #[arg(long, default_value = "agent", value_parser = ["codex", "claude", "gemini", "cursor", "agent"])]
+        assistant: String,
+        #[arg(long)]
+        reply: bool,
+    },
     /// Inspect a local page and compare reversible style previews in Chromium.
     Live {
         #[arg(long, default_value = ".")]
@@ -205,6 +215,14 @@ fn run(command: Command) -> Result<u8> {
         }
         Command::Guide { focus } => {
             guide::show(focus.as_deref())?;
+            return Ok(0);
+        }
+        Command::LivePoll {
+            session,
+            assistant,
+            reply,
+        } => {
+            wdes_native::live::poll(&session, &assistant, reply)?;
             return Ok(0);
         }
         Command::Live {

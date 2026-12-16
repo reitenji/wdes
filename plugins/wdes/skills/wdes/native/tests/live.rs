@@ -277,6 +277,7 @@ fn interactive_preview_session() {
     let output = Command::new("node")
         .arg("tests/live-session.cjs")
         .arg(&file)
+        .arg(env!("CARGO_BIN_EXE_wdes-native"))
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .output()
         .unwrap();

@@ -85,7 +85,7 @@ async function attach(page, config, selector) {
   const tools = await page.evaluateHandle('({inspect: ' + config.scan + '\n, typography: ' +
     config.typography + '\n, mount: ' + config.panel + '\n, options: ' + config.options + '\n})');
   try {
-    return await tools.evaluateHandle(({ inspect, typography, mount, options }, { selector, once, focus, compare, anchor, editing, preferences }) => {
+    return await tools.evaluateHandle(({ inspect, typography, mount, options }, { session, selector, once, focus, compare, anchor, editing, preferences }) => {
       const scan = (node, design) => inspect(node, typography, design);
       if (selector && document.querySelectorAll(selector).length !== 1) {
         throw Error('The CSS selector must match exactly one element.');
@@ -122,9 +122,9 @@ async function attach(page, config, selector) {
         return sample;
       }
       const events = [];
-      const panel = mount({ scan, selector, options, focus, editing, preferences, emit: event => events.push(event) });
+      const panel = mount({ session, scan, selector, options, focus, editing, preferences, emit: event => events.push(event) });
       return { events, panel };
-    }, { selector, once: config.once, focus: config.focus, compare: !!config.pages, anchor: config.anchor,
+    }, { session: config.session, selector, once: config.once, focus: config.focus, compare: !!config.pages, anchor: config.anchor,
       editing: !!config.writeFile, preferences: config.preferences });
   } finally {
     await tools.dispose();
@@ -177,60 +177,78 @@ async function inspect(page, config, emit) {
     emit(await result.jsonValue());
     return;
   }
-  while (!page.isClosed()) {
-    try {
-      if (file) {
-        const current = revision(file)?.id;
-        if (current && current !== stamp) {
-          editor?.capture();
-          stamp = current;
-          await page.reload({ waitUntil: 'load' });
-        }
-      }
-      if (mounted !== generation) {
-        if (!sameTarget(page.url(), original)) throw Error('The page left the local target.');
-        mounted = generation;
-        handle = await attach(page, config, initial ? config.selector : null);
-        loaded = revision(config.variants)?.id;
-        if (initial) emit({ event: 'ready', variants: config.variants });
-        initial = false;
-      }
-      for (const event of await handle.evaluate(state => state.events.splice(0))) {
-        emit(event);
-        if (editor && (event.event === 'choice' || event.event === 'undo')) {
-          const result = await editor.review(page, event);
-          emit(result);
-          if (result.event === 'applied' || result.event === 'undone') {
-            stamp = null;
-          } else {
-            await handle.evaluate(({ panel }, args) => panel.reviewed(...args),
-              [result.message, config.preferences]);
+  const connect = typeof createAssistant === 'function' ? createAssistant : require('./live-agent.cjs');
+  const agent = config.session && await connect(config.session);
+  let connection;
+  try {
+    while (!page.isClosed()) {
+      try {
+        if (file) {
+          const current = revision(file)?.id;
+          if (current && current !== stamp) {
+            editor?.capture();
+            stamp = current;
+            await page.reload({ waitUntil: 'load' });
           }
-          break;
         }
-      }
-      const next = revision(config.variants);
-      if (next && next.id !== loaded) {
-        loaded = next.id;
-        try {
-          if (next.size > 16384) throw Error('Preview data must fit in 16 KiB.');
-          const data = parseVariants(fs.readFileSync(config.variants, 'utf8'));
-          const accepted = await handle.evaluate(({ panel }, value) => {
-            if (!value.variants.every(item => [item, ...(item.parts || [])].every(part =>
-                Object.entries(part.styles).every(([key, style]) => CSS.supports(key, style))))) return false;
-            return panel.update(value);
-          }, data);
-          emit({ event: accepted ? 'previews' : 'rejected', selector: data.selector });
-        } catch {
-          emit({ event: 'rejected', reason: 'Check preview JSON, size and style properties.' });
+        if (mounted !== generation) {
+          if (!sameTarget(page.url(), original)) throw Error('The page left the local target.');
+          mounted = generation;
+          handle = await attach(page, config, initial ? config.selector : null);
+          connection = null;
+          loaded = revision(config.variants)?.id;
+          if (initial) emit({ event: 'ready', variants: config.variants, session: config.session });
+          initial = false;
         }
+        for (const event of await handle.evaluate(state => state.events.splice(0))) {
+          agent?.observe(event);
+          emit(event);
+          if (editor && (event.event === 'choice' || event.event === 'undo')) {
+            const result = await editor.review(page, event);
+            emit(result);
+            if (result.event === 'applied' || result.event === 'undone') {
+              stamp = null;
+            } else {
+              await handle.evaluate(({ panel }, args) => panel.reviewed(...args),
+                [result.message, config.preferences]);
+            }
+            break;
+          }
+        }
+        const next = revision(config.variants);
+        const reply = agent?.reply;
+        if (reply || (next && next.id !== loaded)) {
+          if (!reply) loaded = next.id;
+          let result;
+          try {
+            if (!reply && next.size > 16384) throw Error('Preview data must fit in 16 KiB.');
+            const data = parseVariants(reply || fs.readFileSync(config.variants, 'utf8'));
+            const accepted = await handle.evaluate(({ panel }, value) => {
+              if (!value.variants.every(item => [item, ...(item.parts || [])].every(part =>
+                  Object.entries(part.styles).every(([key, style]) => CSS.supports(key, style))))) return false;
+              return panel.update(value);
+            }, data);
+            result = { event: accepted ? 'previews' : 'rejected', selector: data.selector };
+          } catch {
+            result = { event: 'rejected', reason: 'Check preview JSON, size and style properties.' };
+          }
+          if (reply) agent.acknowledge(result);
+          agent?.observe(result);
+          emit(result);
+        }
+        if (agent && connection !== agent.status) {
+          connection = agent.status;
+          await handle.evaluate(({ panel }, status) => panel.connection(status), connection);
+        }
+      } catch (error) {
+        if (page.isClosed()) return;
+        // A reload invalidates the old handle before the next DOM is ready.
+        if (!/Execution context was destroyed|Cannot find context|navigation/.test(error.message)) throw error;
       }
-    } catch (error) {
-      if (page.isClosed()) return;
-      // A reload invalidates the old handle before the next DOM is ready.
-      if (!/Execution context was destroyed|Cannot find context|navigation/.test(error.message)) throw error;
+      await sleep(200);
     }
-    await sleep(200);
+  } finally {
+    agent?.close();
   }
 }
 

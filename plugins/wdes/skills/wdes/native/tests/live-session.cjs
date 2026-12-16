@@ -6,11 +6,33 @@ const path = require('node:path');
 const { setTimeout: sleep } = require('node:timers/promises');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
+const { spawn } = require('node:child_process');
+const { randomBytes } = require('node:crypto');
 const { inspect, parseVariants, sameTarget } = require('../../scripts/live.cjs');
 
 async function run() {
   const file = process.argv[2];
+  const id = randomBytes(10).toString('hex');
+  const dir = path.join(require('node:os').tmpdir(), 'wdes-live-' + id);
+  fs.mkdirSync(dir, { mode: 0o700 });
+  const connect = (reply, cwd) => {
+    const args = ['live-poll', '--session', id, '--assistant', 'codex'];
+    if (reply) args.push('--reply');
+    const child = spawn(process.argv[3], args, { cwd, timeout: 45000 });
+    child.stdin.end(reply);
+    return new Promise((resolve, reject) => {
+      let out = '', error = '';
+      child.stdout.on('data', chunk => out += chunk);
+      child.stderr.on('data', chunk => error += chunk);
+      child.on('error', reject);
+      child.on('close', code => {
+        if (code !== 0) return reject(Error(error));
+        try { resolve(JSON.parse(out)); } catch (e) { reject(e); }
+      });
+    });
+  };
   const config = {
+    session: id,
     url: pathToFileURL(file).href, variants: file + '.json',
     scan: fs.readFileSync('../scripts/live-scan.js', 'utf8'),
     typography: fs.readFileSync('../scripts/live-type.js', 'utf8'),
@@ -40,6 +62,9 @@ async function run() {
       assert.equal((await next('ready')).variants, config.variants);
       assert.equal((await next('selected')).findings.length, 4);
       const panel = page.locator('[data-wdes-live]');
+      await panel.locator('#assistant').click();
+      assert.match(await panel.locator('#connect-prompt').inputValue(), new RegExp(id));
+      await panel.locator('#assistant').click();
       const click = name => panel.getByRole('button', { name, exact: true }).click();
       await click('Pick');
       await page.locator('#small').click();
@@ -108,8 +133,14 @@ async function run() {
       await click('Parent');
       assert.equal((await next('selected')).selector, '#plan');
       await panel.locator('#brief').fill('Highlight the next action');
+      assert.equal((await connect(null, dir)).event, 'wrong_project');
+      const listening = connect();
+      await panel.getByText('Codex', { exact: true }).waitFor();
+      assert.equal((await connect()).event, 'busy');
       await click('Generate');
       const request = await next('generate');
+      assert.deepEqual(await listening, request);
+      await panel.getByText('Working', { exact: true }).waitFor();
       assert.equal(request.selector, '#plan');
       assert.equal(request.brief, 'Highlight the next action');
       assert.equal(request.context.parts[0].path, 'h2:nth-child(1)');
@@ -130,15 +161,19 @@ async function run() {
       assert.throws(() => parseVariants(reply(request.requestId, action + ', body')));
       await click('Generate');
       const latest = await next('generate');
+      assert.deepEqual(await connect(), latest);
+      assert.equal((await connect(reply(request.requestId, action))).event, 'rejected');
       fs.writeFileSync(config.variants, reply(request.requestId, action));
       await next('rejected');
-      fs.writeFileSync(config.variants, reply(latest.requestId, action));
+      const response = await connect(reply(latest.requestId, action));
+      assert.equal(response.event, 'previews');
       await next('previews');
       await click('Lead action');
       assert.equal(await card.locator('button').evaluate(b => b.style.borderRadius), '18px');
       assert.equal(await page.locator('#small').evaluate(b => b.style.borderRadius), '');
       await click('Choose');
       assert.equal((await next('choice')).parts[0].path, action);
+      assert.equal((await connect()).name, 'Lead action');
       await card.locator('button').evaluate(b => b.style.color = 'green');
       await page.keyboard.press('Escape');
       assert.equal(await card.getAttribute('style'), original);
@@ -148,11 +183,15 @@ async function run() {
       await page.reload();
       assert.equal((await next('selected')).selector, null);
       assert.equal(await panel.count(), 1);
+      const finalPoll = connect();
+      await panel.getByText('Codex', { exact: true }).waitFor();
       await page.close();
+      assert.equal((await finalPoll).event, 'exit');
     };
     await Promise.all([session, test()]);
   } finally {
     await browser.close();
+    fs.rmdirSync(dir);
   }
 }
 run().catch(error => { console.error(error); process.exitCode = 1; });

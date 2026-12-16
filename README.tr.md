@@ -159,6 +159,8 @@ $wdes generate http://localhost:5173 Ödeme formunda sonraki adımı belirginle�
 
 İsteğini paneldeki metin alanına da yazabilirsin. Açık bir Codex oturumu bu isteği yorumlayıp seçimine özel seçenekleri **Custom** sekmesine ekler. Terminal tek başına çalışırken yalnızca yerel öneriler üretilir. [Live kılavuzunda](plugins/wdes/skills/wdes/references/workflows/LIVE.md#generate-for-a-selection) oturumun nasıl çalıştığını görebilirsin.
 
+**Connect AI** ile açık Live oturumunu kullandığın asistana bağlayabilirsin. **Copy** ile komutu kopyala ve aynı yerel projede WDES’in yüklü olduğu sohbete yapıştır. Panelde asistanının adı göründüğünde isteğini yazıp **Generate**’e bas. Bağlantı kesilirse aynı komutla bekleyen son isteğe dönebilirsin. Ek API anahtarı gerekmez.
+
 ```sh
 wdes-native live --url http://localhost:5173 --focus design
 wdes-native live --url http://localhost:5173 --focus typeset --selector h1

@@ -69,6 +69,8 @@ Set `NODE_PATH` to a separate installation’s `node_modules` directory if neede
 
 To redesign a selection on your own page, ask Codex `$wdes generate http://localhost:5173 Make the next action clear on the checkout form`. Use **Pick** to select an element or **Parent** to expand to its container. **Generate** compares three local designs on the actual page. An active Codex session can interpret the optional brief and add alternatives under **Custom**. **Original** or Esc restores the selection. Previewing leaves the source unchanged.
 
+**Connect AI** links a running Live session to your existing assistant. Copy the prompt into a chat with WDES in the same local project. Once the panel shows your assistant's name, describe the change and press **Generate**. Use the same prompt to resume a pending request. The [local connection](plugins/wdes/skills/wdes/references/workflows/LIVE.md#connect-the-current-assistant) needs no extra API key.
+
 | Goal | Example |
 | --- | --- |
 | [Generate alternatives for a selection](plugins/wdes/skills/wdes/references/workflows/LIVE.md#generate-for-a-selection) | `wdes-native live --url http://localhost:5173 --focus design` |

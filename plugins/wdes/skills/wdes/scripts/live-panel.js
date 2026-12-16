@@ -1,4 +1,4 @@
-({ scan, emit, selector, options, focus = 'typeset', editing, preferences = {} }) => {
+({ session, scan, emit, selector, options, focus = 'typeset', editing, preferences = {} }) => {
   const host = document.createElement('div');
   host.setAttribute('data-wdes-live', '');
   const shadow = host.attachShadow({ mode: 'open' });
@@ -40,6 +40,15 @@
         letter-spacing:0; color:#c4c6ce; margin-right:auto; padding-right:6px }
       header span:before { content:""; border-radius:50%; background:#70deb0; width:6px; height:6px }
       header button { width:31px; height:32px; color:#cbd0db; padding:0; flex-shrink:0 }
+      #assistant { width:auto; padding:0 7px; margin-right:auto; font-size:12px; color:var(--blue); background:#29324a }
+      #assistant:before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor }
+      #assistant[data-state=online] { background:#203931; color:#94ebbf }
+      #assistant[data-state=busy] { background:#413421; color:#ffda97 }
+      #connect { border-top:1px solid var(--line); padding:12px 15px; color:var(--quiet) }
+      #connect div + div { display:flex; gap:6px; margin-top:8px }
+      #connect-prompt { flex:1; min-width:0; border:1px solid #494b55; border-radius:7px; padding:6px;
+        color:var(--ink); background:#101115; font:12px/1.4 ui-monospace,monospace; resize:none }
+      #copy { background:#34363f }
       #pick { color:var(--blue); background:#93acff1a }
       #pick:hover,#pick[aria-pressed=true] { color:#121934; background:var(--blue) }
       #toggle { font-size:18px; line-height:1; font-weight:400 }
@@ -117,13 +126,19 @@
     <section aria-label="WDES Live">
       <header>
         <svg class="mark" viewBox="0 0 26 22" aria-hidden="true"><path d="M2 4l5 14L13 4l5 14 6-14"/></svg>
-        WDES <span>Live</span>
+        WDES <span id="live">Live</span>
+        <button id="assistant" aria-expanded="false" aria-controls="connect" hidden>Connect AI</button>
         <button id="pick" title="Pick an element" aria-label="Pick" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M8 3H4a1 1 0 0 0-1 1v4m10-5h3a1 1 0 0 1 1 1v4M3 12v4a1 1 0 0 0 1 1h4M9 9l9 3.5-4 1.5-1.5 4Z"/></svg></button>
         <button id="page" title="Inspect the whole page" aria-label="Page"><svg viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M2 7h16M6 7v10"/></svg></button>
         <button id="rescan" title="Rescan" aria-label="Rescan"><svg viewBox="0 0 20 20"><path d="M17 8a7 7 0 1 0-1 6m1-11v5h-5"/></svg></button>
         <button id="toggle" aria-label="Collapse" aria-expanded="true">−</button>
       </header>
       <div id="body">
+        <div id="connect" hidden>
+          <div id="connection-note" aria-live="polite"></div>
+          <div><textarea id="connect-prompt" aria-label="Assistant connection prompt" readonly rows="2"></textarea>
+            <button id="copy">Copy</button></div>
+        </div>
         <div class="scope"><span data-selection></span><button id="parent" title="Select the containing element" hidden>Parent</button><small data-size></small></div>
         <button id="start">Pick an element to compare styles</button>
         <div class="preview" hidden>
@@ -173,9 +188,45 @@
   const custom = get('[data-focus="custom"]');
   const start = get('#start');
   const brief = get('#brief');
+  const assistant = get('#assistant');
+  const connect = get('#connect');
+  const prompt = get('#connect-prompt');
+  let request = null;
+  function connection(label) {
+    const state = label === 'Connect AI' ? 'offline' : label === 'Working' ? 'busy' : 'online';
+    assistant.textContent = label;
+    assistant.dataset.state = state;
+    assistant.title = state === 'offline' ? 'Connect your current AI assistant' :
+      state === 'busy' ? 'Request delivered. Waiting for a design.' : label + ' is listening';
+    if (request && state === 'busy') status.textContent = assistant.title;
+    get('#connection-note').textContent = state === 'offline'
+      ? 'Paste this into your current AI chat with WDES in this project. No API key needed.'
+      : assistant.title + '. Use this prompt to resume if interrupted.';
+    brief.placeholder = state === 'online' ? 'Describe your change' : 'Optional agent brief';
+  }
+  if (session) {
+    get('#live').hidden = true;
+    assistant.hidden = false;
+    prompt.value = '$wdes live connect ' + session;
+    connection('Connect AI');
+    assistant.onclick = () => {
+      connect.hidden = !connect.hidden;
+      assistant.setAttribute('aria-expanded', String(!connect.hidden));
+      get('#copy').textContent = 'Copy';
+    };
+    get('#copy').onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(prompt.value);
+        get('#copy').textContent = 'Copied';
+      } catch {
+        prompt.focus();
+        prompt.select();
+        get('#connection-note').textContent = 'Copy the selected prompt and paste it into your AI chat.';
+      }
+    };
+  }
   const parent = get('#parent');
   const autoDesign = focus === 'design';
-  let request = null;
   let supplied = null;
   let mode = focus;
   let initialSize = 0;
@@ -442,7 +493,8 @@
     supplied = null;
     custom.hidden = true;
     report({ event: 'generate', requestId: id, brief: brief.value.trim().slice(0, 280), ...result });
-    status.textContent = 'Local designs ready. An active session agent can add custom options.';
+    status.textContent = assistant.dataset.state === 'online' ? 'Local designs ready. Request sent.' :
+      session ? 'Local designs ready. Connect AI for custom options.' : 'Local designs ready.';
   }
   get('#generate').onclick = generate;
   brief.onkeydown = event => {
@@ -644,5 +696,5 @@
     choose.disabled = !preview;
     if (scores) preferences = scores;
   }
-  return { update, refresh, reviewed };
+  return { update, refresh, reviewed, connection };
 }

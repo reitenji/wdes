@@ -66,7 +66,7 @@ Examples include `$wdes typeset ArticleHeader`, `$wdes critique layout checkout`
 | `studio` | [Build a design system](references/workflows/STUDIO.md) from a brief. Compare directions, test the preview and export CSS, JSON or design notes. |
 | `build` | Implement authorized UI with existing conventions and quality gates. |
 | `critique` | [Review hierarchy, type, density, color, repetition and composition](references/workflows/CRITIQUE.md) against the actual task. Read-only by default. |
-| `live` | [Inspect a local page](references/workflows/LIVE.md), compare temporary styles, or explicitly review and apply a local HTML edit. |
+| `live` | [Open Live and connect this assistant](references/workflows/LIVE.md#connect-the-current-assistant). For `live connect <code>`, join that existing session with `live-poll` and keep responding to selections. Never launch a second page to reconnect. |
 | `refine` | [Try and combine designs](references/workflows/REFINE.md), compare screenshots blind, verify and optionally apply or undo. |
 | `identity` | [Rank directions](references/workflows/REFINE.md) using the audience, sector and project preferences. |
 | `preferences` | [Read or explicitly save project choices](references/workflows/MEMORY.md). |
