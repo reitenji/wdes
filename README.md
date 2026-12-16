@@ -67,8 +67,15 @@ Set `NODE_PATH` to a separate installation’s `node_modules` directory if neede
 
 ## Review real work
 
+Ask for a whole-page redesign with `$wdes generate http://localhost:5173 Redesign the whole page around the primary task`. **Whole page** expands the preview to the document. For visual requests on trusted test pages, the assistant can inspect a full-page screenshot with `live-poll --view` even when editing one component. The panel and input values are hidden, but other visible information may appear in the image. Use test data.
+
+To redesign a selection on your own page, ask Codex `$wdes generate http://localhost:5173 Make the next action clear on the checkout form`. Select an element or use **Parent** to expand to its container. In the compact bar, enter a direction, choose one to three designs and press Enter. Choose **Critique** for feedback alone. Compare with the arrows, then type a follow-up to refine that version. **Working** locks edits while the assistant responds. **Tools** opens manual adjustments. **Original** or Esc restores the selection. Previewing leaves the source unchanged.
+
+**Connect AI** links a running Live session to your existing assistant. Copy the prompt into a chat with WDES in the same local project. Once the panel shows your assistant's name, describe the change and press Enter. Use the same prompt to resume a pending request. The [local connection](plugins/wdes/skills/wdes/references/workflows/LIVE.md#connect-the-current-assistant) needs no extra API key.
+
 | Goal | Example |
 | --- | --- |
+| [Generate alternatives for a selection](plugins/wdes/skills/wdes/references/workflows/LIVE.md#generate-for-a-selection) | `wdes-native live --url http://localhost:5173 --focus design` |
 | [Inspect and preview a change](plugins/wdes/skills/wdes/references/workflows/LIVE.md) | `wdes-native live --url http://localhost:5173 --selector h1 --focus typeset` |
 | [Check product fit](plugins/wdes/skills/wdes/references/workflows/CRITIQUE.md) | `$wdes critique checkout` |
 | [Compare without version labels](plugins/wdes/skills/wdes/references/workflows/FEEDBACK.md) | `wdes-native compare --page before.html --page after.html --blind --out vote.html` |

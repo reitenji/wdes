@@ -6,12 +6,35 @@ const path = require('node:path');
 const { setTimeout: sleep } = require('node:timers/promises');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
+const { spawn } = require('node:child_process');
+const { randomBytes } = require('node:crypto');
 const { inspect, parseVariants, sameTarget } = require('../../scripts/live.cjs');
 
 async function run() {
   const file = process.argv[2];
+  const id = randomBytes(10).toString('hex');
+  const dir = path.join(require('node:os').tmpdir(), 'wdes-live-' + id);
+  fs.mkdirSync(dir, { mode: 0o700 });
+  const connect = (reply, cwd, view = false) => {
+    const args = ['live-poll', '--session', id, '--assistant', 'codex'];
+    if (reply) args.push('--reply');
+    if (view) args.push('--view');
+    const child = spawn(process.argv[3], args, { cwd, timeout: 45000 });
+    child.stdin.end(reply);
+    return new Promise((resolve, reject) => {
+      let out = '', error = '';
+      child.stdout.on('data', chunk => out += chunk);
+      child.stderr.on('data', chunk => error += chunk);
+      child.on('error', reject);
+      child.on('close', code => {
+        if (code !== 0) return reject(Error(error));
+        try { resolve(JSON.parse(out)); } catch (e) { reject(e); }
+      });
+    });
+  };
   const config = {
-    url: pathToFileURL(file).href, variants: file + '.json',
+    session: id,
+    url: pathToFileURL(file).href, variants: path.join(dir, 'variants.json'),
     scan: fs.readFileSync('../scripts/live-scan.js', 'utf8'),
     typography: fs.readFileSync('../scripts/live-type.js', 'utf8'),
     panel: fs.readFileSync('../scripts/live-panel.js', 'utf8'),
@@ -40,6 +63,13 @@ async function run() {
       assert.equal((await next('ready')).variants, config.variants);
       assert.equal((await next('selected')).findings.length, 4);
       const panel = page.locator('[data-wdes-live]');
+      const initialSize = page.viewportSize();
+      await page.setViewportSize({ width: 320, height: 844 });
+      await panel.locator('#assistant').click();
+      assert(await panel.locator('section').evaluate(el => el.scrollWidth === el.clientWidth));
+      assert.match(await panel.locator('#connect-prompt').inputValue(), new RegExp(id));
+      await panel.locator('#assistant').click();
+      await page.setViewportSize(initialSize);
       const click = name => panel.getByRole('button', { name, exact: true }).click();
       await click('Pick');
       await page.locator('#small').click();
@@ -92,16 +122,192 @@ async function run() {
       assert.deepEqual(await next('choice'), { event: 'choice', selector: '#title', name: 'Compact' });
       await page.keyboard.press('Escape');
       assert.equal(await title.getAttribute('style'), before);
+      // Pick a nested component, expand to its parent, then request a page-specific design.
+      await page.evaluate(() => {
+        const card = document.createElement('article');
+        card.id = 'plan';
+        card.style.cssText = '--accent:#146549;display:grid;gap:12px;width:280px';
+        card.innerHTML = '<h2>Private plan</h2><p>Private price</p><button>Select</button>';
+        document.body.prepend(card);
+      });
+      const card = page.locator('#plan');
+      const original = await card.getAttribute('style');
+      await click('Pick');
+      await card.locator('h2').click();
+      await next('selected');
+      await click('Parent');
+      assert.equal((await next('selected')).selector, '#plan');
+      await panel.locator('#brief').fill('Highlight the next action');
+      assert.equal((await connect(null, dir)).event, 'wrong_project');
+      const listening = connect();
+      await panel.getByText('Codex', { exact: true }).waitFor();
+      assert.equal((await connect()).event, 'busy');
+      await click('Generate');
+      const request = await next('generate');
+      assert.deepEqual(await listening, request);
+      await panel.getByText('Working', { exact: true }).waitFor();
+      assert.equal(request.selector, '#plan');
+      assert.equal(request.brief, 'Highlight the next action');
+      assert.equal(request.context.parts[0].path, 'h2:nth-child(1)');
+      assert.doesNotMatch(JSON.stringify(request), /Private plan|Private price|private form input/);
+      const locked = panel.locator('#brief,#generate,#critique,#pick,#page,#rescan,#tools,#whole,#parent');
+      assert.equal(await locked.count(), 9);
+      assert(await locked.evaluateAll(nodes => nodes.every(n => n.matches(':disabled'))));
+      assert.equal(await panel.locator('#pending').textContent(), request.brief);
+      await panel.locator('#generate').evaluate(button => button.click());
+      await click('Collapse');
+      await click('Expand');
+      assert(await panel.locator('#brief').isDisabled());
+      const feedback = { selector: request.selector, requestId: request.requestId, message: 'Keep the action visible.' };
+      assert.equal((await connect(JSON.stringify(feedback))).event, 'previews');
+      await next('previews');
+      assert(await locked.evaluateAll(nodes => nodes.every(n => !n.matches(':disabled'))));
+      await click('Tools');
+      assert.equal(await alternatives.count(), 3);
+      await alternatives.first().click();
+      assert.notEqual(await card.locator('h2').getAttribute('style'), null);
+      await click('Collapse');
+      assert.notEqual(await card.locator('h2').getAttribute('style'), null);
+      await click('Expand');
+      await click('Original');
+      assert.equal(await card.getAttribute('style'), original);
+      assert.equal(await card.locator('h2').getAttribute('style'), null);
+      const reply = (requestId, path) => JSON.stringify({ selector: '#plan', requestId,
+        variants: [{ name: 'Lead action', styles: { gap: '16px' },
+          parts: [{ path, styles: { 'border-radius': '18px' } }] }] });
+      const action = 'button:nth-child(3)';
+      assert.throws(() => parseVariants(reply(request.requestId, action + ', body')));
+      await panel.locator('#brief').fill('Focus on the button');
+      await click('Generate');
+      const latest = await next('generate');
+      assert.deepEqual(await connect(), latest);
+      assert.equal((await connect(reply(request.requestId, action))).event, 'rejected');
+      fs.writeFileSync(config.variants, reply(request.requestId, action));
+      await next('rejected');
+      const response = await connect(reply(latest.requestId, action));
+      assert.equal(response.event, 'previews');
+      await next('previews');
+      await click('Lead action');
+      assert.equal(await card.locator('button').evaluate(b => b.style.borderRadius), '18px');
+      assert.equal(await page.locator('#small').evaluate(b => b.style.borderRadius), '');
+      await click('Choose');
+      assert.equal((await next('choice')).parts[0].path, action);
+      assert.equal((await connect()).name, 'Lead action');
+      await panel.locator('#brief').fill('What should change?');
+      await click('Critique');
+      const critique = await next('generate');
+      assert.equal(critique.intent, 'critique');
+      assert.equal(critique.current.name, 'Lead action');
+      assert.equal(critique.current.parts[0].styles['border-radius'], '18px');
+      assert.equal((await connect()).requestId, critique.requestId);
+      await panel.getByText('Working', { exact: true }).waitFor();
+      assert(await panel.locator('#original').isDisabled());
+      await page.keyboard.press('Escape');
+      assert.equal(await card.evaluate(b => b.style.gap), '16px');
+      const message = 'The action competes with the price. Keep its shape and tighten the gap.';
+      const answer = { selector: '#plan', requestId: critique.requestId, message };
+      assert.throws(() => parseVariants(JSON.stringify({ ...answer, message: 'x'.repeat(1500) })));
+      assert.equal((await connect(JSON.stringify(answer))).event, 'previews');
+      await next('previews');
+      await panel.getByText(message, { exact: true }).waitFor();
+      assert.equal(await card.evaluate(b => b.style.gap), '16px');
+      await panel.locator('#brief').fill('Keep the rounded action and try that.');
+      await click('Refine');
+      const follow = await next('generate');
+      assert.equal(follow.intent, 'refine');
+      assert.equal(follow.history.at(-1).message, message);
+      assert.equal(follow.current.styles.gap, '16px');
+      assert.equal(await card.evaluate(b => b.style.gap), '16px');
+      await connect();
+      const refined = JSON.parse(reply(follow.requestId, action));
+      refined.message = 'The price and action are now closer together.';
+      refined.variants[0].styles.gap = '8px';
+      assert.equal((await connect(JSON.stringify(refined))).event, 'previews');
+      await next('previews');
+      assert.equal(await card.evaluate(b => b.style.gap), '8px');
+      await click('Previous');
+      assert.equal(await card.evaluate(b => b.style.gap), '16px');
+      await card.locator('button').evaluate(b => b.style.color = 'green');
+      await page.keyboard.press('Escape');
+      assert.equal(await card.getAttribute('style'), original);
+      assert.equal(await card.locator('button').evaluate(b => b.style.cssText), 'color: green;');
       await click('Page');
       assert.equal((await next('selected')).selector, null);
+      assert.equal(await panel.locator('#conversation').textContent(), '');
+      await page.evaluate(() => {
+        const section = document.createElement('section');
+        section.style.minHeight = '1600px';
+        section.innerHTML = '<div><div><div><div><b>Deep</b></div></div></div></div>';
+        document.body.append(section);
+      });
+      await click('Whole page');
+      await next('selected');
+      const whole = await next('generate');
+      assert.equal(whole.context.target.tag, 'body');
+      const deep = whole.context.parts.find(p => p.tag === 'b');
+      assert(deep);
+      assert.equal(whole.view, undefined);
+      const received = await connect(null, undefined, true);
+      const png = fs.readFileSync(received.view.path);
+      assert.equal(png.readUInt32BE(16), received.view.width);
+      assert(png.readUInt32BE(20) >= 1600);
+      assert.equal(received.view.cropped, false);
+      const pageDesign = { selector: whole.selector, requestId: whole.requestId,
+        message: 'Align the page hierarchy.', variants: [{ name: 'Station', styles: { color: 'navy' },
+          parts: [{ path: deep.path, styles: { 'font-family': 'monospace' } }] }] };
+      assert.equal((await connect(JSON.stringify(pageDesign))).event, 'previews');
+      await next('previews');
+      await click('Station');
+      assert.equal(await page.locator('section b').evaluate(b => b.style.fontFamily), 'monospace');
+      await click('Original');
+      assert.equal(await page.locator('section b').evaluate(b => b.style.fontFamily), '');
       await page.reload();
       assert.equal((await next('selected')).selector, null);
       assert.equal(await panel.count(), 1);
+      const finalPoll = connect();
+      await panel.getByText('Codex', { exact: true }).waitFor();
       await page.close();
+      assert.equal((await finalPoll).event, 'exit');
     };
     await Promise.all([session, test()]);
+    events.length = 0;
+    const live = await browser.newPage({ viewport: { width: 1120, height: 760 } });
+    live.setDefaultTimeout(6000);
+    const design = inspect(live, { ...config, focus: 'design', selector: '#title' }, e => events.push(e));
+    const dock = live.locator('[data-wdes-live]');
+    const button = name => dock.getByRole('button', { name, exact: true });
+    await dock.locator('#direction').waitFor();
+    await dock.locator('#direction').selectOption('layout');
+    await dock.locator('#amount').selectOption('2');
+    await dock.locator('#brief').fill('Compare two arrangements');
+    const waiting = connect();
+    await dock.getByText('Codex', { exact: true }).waitFor();
+    assert.equal(events.filter(e => e.event === 'generate').length, 0);
+    await button('Generate').click();
+    const req = await waiting;
+    assert.equal(req.direction, 'layout');
+    assert.equal(req.count, 2);
+    assert(await dock.locator('#amount').isDisabled());
+    const options = { ...JSON.parse(propose('#title', { color: 'navy' })), requestId: req.requestId,
+      message: 'Compare the emphasis at the same viewport.' };
+    assert.equal((await connect(JSON.stringify(options))).event, 'previews');
+    await button('Next design').click();
+    assert.equal(await live.locator('#title').evaluate(h => h.style.fontSize), '19px');
+    await button('Previous design').click();
+    assert.equal(await live.locator('#title').evaluate(h => h.style.color), 'navy');
+    await button('Original').click();
+    assert.equal(await live.locator('#title').evaluate(h => h.style.color), '');
+    await button('Show design').click();
+    assert.equal(await live.locator('#title').evaluate(h => h.style.color), 'navy');
+    for (const width of [320, 390, 1280]) {
+      await live.setViewportSize({ width, height: 780 });
+      assert(await dock.locator('section').evaluate(el => el.scrollWidth === el.clientWidth));
+    }
+    await live.close();
+    await design;
   } finally {
     await browser.close();
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 }
 run().catch(error => { console.error(error); process.exitCode = 1; });

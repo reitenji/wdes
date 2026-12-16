@@ -71,22 +71,28 @@ function createLiveEditor(config, parseVariants, sameTarget) {
   }
 
   function addition(choice) {
-    const { selector, variants: [{ styles }] } = parseVariants(JSON.stringify({
-      selector: choice.selector, variants: [{ name: 'Preview', styles: choice.styles }],
+    const { selector, variants: [variant] } = parseVariants(JSON.stringify({
+      selector: choice.selector, variants: [{ name: 'Preview', styles: choice.styles, parts: choice.parts }],
     }));
     // Match only the structural paths produced by live-scan, never a custom selector.
     if (!/^(?:html|#[a-zA-Z_][a-zA-Z0-9_-]*)(?: > [a-z][a-z0-9-]*:nth-of-type\([1-9]\d*\))*$/.test(selector)) {
       throw Error('Assign the selected element a simple unique ID to edit it.');
     }
-    const declarations = Object.entries(styles).map(([k,v]) => '  ' + k + ': ' + v + ' !important;');
-    const css = [selector + ' {', ...declarations, '}'].join('\n');
+    const rules = [variant, ...(variant.parts || [])].map(({path, styles}) => ({
+      selector: path ? selector + ' > ' + path : selector, styles,
+    }));
+    const css = rules.map(rule => {
+      const declarations = Object.entries(rule.styles).map(([k,v]) => '  ' + k + ': ' + v + ' !important;');
+      return [rule.selector + ' {', ...declarations, '}'].join('\n');
+    }).join('\n');
+    if (css.length > 8192) throw Error('Reduce the design to fit the 8 KiB undo limit.');
     const html = snapshot.text;
     const marker = hash(html) + '.' + hash(css);
     const block = '\n<style data-wdes-patch="' + marker + '">\n' + css + '\n</style>\n';
     const at = /<\/head\s*>/i.exec(html)?.index ?? /<\/body\s*>/i.exec(html)?.index ?? html.length;
     const text = html.slice(0, at) + block + html.slice(at);
     if (Buffer.byteLength(text) > 4194304) throw Error('Live edits must fit in 4 MiB.');
-    return { text, selector, styles, marker, css };
+    return { text, rules, marker, css };
   }
 
   async function review(page, choice) {
@@ -117,10 +123,13 @@ function createLiveEditor(config, parseVariants, sameTarget) {
         if (!patch.remove) {
           // Never mount project markup in the trusted review document.
           const doc = new DOMParser().parseFromString(patch.text, 'text/html');
-          const target = doc.querySelectorAll(patch.selector);
           const sheet = doc.querySelector('style[data-wdes-patch="' + patch.marker + '"]');
-          if (target.length !== 1 || !sheet || sheet.textContent.trim() !== patch.css ||
-              !Object.entries(patch.styles).every(([k,v]) => CSS.supports(k,v) && !target[0].style.getPropertyPriority(k))) {
+          const applicable = patch.rules.every(({ selector, styles }) => {
+            const target = doc.querySelectorAll(selector);
+            return target.length === 1 && Object.entries(styles).every(([k,v]) =>
+              CSS.supports(k,v) && !target[0].style.getPropertyPriority(k));
+          });
+          if (!applicable || !sheet || sheet.textContent.trim() !== patch.css) {
             throw Error('Check the static HTML target, inline priorities and supported CSS.');
           }
         }

@@ -5,35 +5,65 @@ const { fileURLToPath } = require('node:url');
 const { setTimeout: sleep } = require('node:timers/promises');
 
 const allowed = new Set([
-  'font-size', 'font-weight', 'font-style', 'line-height', 'letter-spacing',
+  'font-family', 'font-variant-numeric', 'font-size', 'font-weight', 'font-style', 'line-height', 'letter-spacing',
   'word-spacing', 'text-align', 'text-wrap', 'text-wrap-style', 'text-transform', 'max-width',
   'min-height', 'min-width', 'padding', 'padding-block', 'padding-inline',
   'margin', 'margin-block', 'margin-inline', 'gap', 'row-gap', 'column-gap',
   'color', 'background-color', 'border-color', 'border-width', 'border-radius',
   'box-shadow', 'outline-color', 'outline-width', 'outline-offset',
+  'border-style', 'box-sizing', 'display', 'align-items', 'justify-content',
+  'grid-template-columns', 'grid-column', 'flex-wrap', 'flex-direction', 'flex-basis',
 ]);
 
 // Only send reviewed style data into the page. No markup, script or CSS rules.
 function parseVariants(text) {
-  const { selector, variants } = JSON.parse(text);
-  if (typeof selector !== 'string' || !selector.trim() || selector.length > 512 ||
-      !Array.isArray(variants) || !variants.length || variants.length > 4) {
-    throw Error('Provide a selector and one to four alternatives.');
+  const { selector, variants = [], requestId, message } = JSON.parse(text);
+  if (message !== undefined && (!requestId || typeof message !== 'string' ||
+      !message.trim() || message.length > 1200)) throw Error('Invalid assistant response.');
+  if (requestId !== undefined && (typeof requestId !== 'string' || !/^[a-f0-9]{32}$/.test(requestId))) {
+    throw Error('Invalid design request.');
   }
-  const names = new Set(['original', 'choose']);
-  return { selector, variants: variants.map(({ name, styles }) => {
-    if (typeof name !== 'string' || !name.trim() || name.length > 40 ||
-        names.has(name.trim().toLowerCase()) || !styles || !Object.keys(styles).length) {
-      throw Error('Each alternative needs a distinct short name and styles.');
+  function validateStyles(styles) {
+    if (!styles || typeof styles !== 'object' || Array.isArray(styles) || !Object.keys(styles).length) {
+      throw Error('Expected a non-empty style map.');
     }
-    names.add(name.trim().toLowerCase());
     for (const [key, value] of Object.entries(styles)) {
       if (!allowed.has(key) || typeof value !== 'string' || !value.trim() ||
+          (key === 'display' && !['block', 'flex', 'inline-flex', 'grid'].includes(value)) ||
           value.length > 160 || /[^a-zA-Z0-9#(),.+% */_-]|url\s*\(|\/\*/i.test(value)) {
         throw Error('Use supported properties and plain CSS values.');
       }
     }
-    return { name: name.trim(), styles };
+  }
+  if (typeof selector !== 'string' || !selector.trim() || selector.length > 512 ||
+      !Array.isArray(variants) || (!variants.length && !message) || variants.length > 4) {
+    throw Error('Provide a selector and one to four alternatives.');
+  }
+  const names = new Set(['original', 'choose']);
+  return { selector, ...(requestId && { requestId }), ...(message && { message: message.trim() }),
+    variants: variants.map(({ name, styles, parts }) => {
+    if (typeof name !== 'string' || !name.trim() || name.length > 40 ||
+        names.has(name.trim().toLowerCase())) {
+      throw Error('Each alternative needs a distinct short name and styles.');
+    }
+    names.add(name.trim().toLowerCase());
+    validateStyles(styles);
+    const item = { name: name.trim(), styles };
+    if (parts !== undefined) {
+      if (!Array.isArray(parts) || !parts.length || parts.length > 64) throw Error('Invalid part count.');
+      const paths = new Set();
+      item.parts = parts.map(({ path, styles }) => {
+        const steps = typeof path === 'string' ? path.split(' > ') : [];
+        if (!steps.length || steps.length > 8 || paths.has(path) ||
+            steps.some(step => !/^[a-z][a-z0-9-]{0,39}:nth-child\(([1-9]|1[0-9]|2[0-4])\)$/.test(step))) {
+          throw Error('Use only paths from the selected component.');
+        }
+        paths.add(path);
+        validateStyles(styles);
+        return { path, styles };
+      });
+    }
+    return item;
   }) };
 }
 
@@ -58,13 +88,15 @@ async function attach(page, config, selector) {
   const tools = await page.evaluateHandle('({inspect: ' + config.scan + '\n, typography: ' +
     config.typography + '\n, mount: ' + config.panel + '\n, options: ' + config.options + '\n})');
   try {
-    return await tools.evaluateHandle(({ inspect, typography, mount, options }, { selector, once, focus, compare, anchor, editing, preferences }) => {
-      const scan = node => inspect(node, typography);
+    return await tools.evaluateHandle(({ inspect, typography, mount, options }, { session, selector, once, focus, compare, anchor, editing, preferences }) => {
+      const scan = (node, design) => inspect(node, typography, design);
       if (selector && document.querySelectorAll(selector).length !== 1) {
         throw Error('The CSS selector must match exactly one element.');
       }
       if (once) {
-        const sample = scan(selector ? document.querySelector(selector) : null);
+        const node = selector ? document.querySelector(selector) : null;
+        const sample = scan(node, focus === 'design');
+        if (node && focus === 'design') sample.variants = options(node, focus, sample.selector, sample.context).variants;
         if (compare) {
           const root = document.scrollingElement || document.documentElement;
           sample.overflow = Math.max(0, root.scrollWidth - innerWidth);
@@ -93,9 +125,9 @@ async function attach(page, config, selector) {
         return sample;
       }
       const events = [];
-      const panel = mount({ scan, selector, options, focus, editing, preferences, emit: event => events.push(event) });
+      const panel = mount({ session, scan, selector, options, focus, editing, preferences, emit: event => events.push(event) });
       return { events, panel };
-    }, { selector, once: config.once, focus: config.focus, compare: !!config.pages, anchor: config.anchor,
+    }, { session: config.session, selector, once: config.once, focus: config.focus, compare: !!config.pages, anchor: config.anchor,
       editing: !!config.writeFile, preferences: config.preferences });
   } finally {
     await tools.dispose();
@@ -148,60 +180,101 @@ async function inspect(page, config, emit) {
     emit(await result.jsonValue());
     return;
   }
-  while (!page.isClosed()) {
-    try {
-      if (file) {
-        const current = revision(file)?.id;
-        if (current && current !== stamp) {
-          editor?.capture();
-          stamp = current;
-          await page.reload({ waitUntil: 'load' });
-        }
-      }
-      if (mounted !== generation) {
-        if (!sameTarget(page.url(), original)) throw Error('The page left the local target.');
-        mounted = generation;
-        handle = await attach(page, config, initial ? config.selector : null);
-        loaded = revision(config.variants)?.id;
-        if (initial) emit({ event: 'ready', variants: config.variants });
-        initial = false;
-      }
-      for (const event of await handle.evaluate(state => state.events.splice(0))) {
-        emit(event);
-        if (editor && (event.event === 'choice' || event.event === 'undo')) {
-          const result = await editor.review(page, event);
-          emit(result);
-          if (result.event === 'applied' || result.event === 'undone') {
-            stamp = null;
-          } else {
-            await handle.evaluate(({ panel }, args) => panel.reviewed(...args),
-              [result.message, config.preferences]);
+  const connect = typeof createAssistant === 'function' ? createAssistant : require('./live-agent.cjs');
+  // Only a local poll with --view can request pixels. The page receives neither
+  // the capture nor its filesystem path. Keep one image in the private session.
+  const agent = config.session && await connect(config.session, async () => {
+    if (!sameTarget(page.url(), original)) throw Error('Target changed.');
+    const size = await page.evaluate(() => ({
+      width: Math.max(document.documentElement.scrollWidth, innerWidth),
+      height: Math.max(document.documentElement.scrollHeight, document.body.scrollHeight, innerHeight),
+      scroll: [scrollX, scrollY],
+    }));
+    const width = Math.min(size.width, 4096);
+    const height = Math.min(size.height, 14000, Math.floor(20000000 / width));
+    const png = await page.screenshot({
+      fullPage: true, clip: { x: 0, y: 0, width, height }, scale: 'css', timeout: 8000,
+      style: ':host([data-wdes-live]), [data-wdes-live] { visibility: hidden !important }',
+      mask: [page.locator('body :is(input, textarea, [contenteditable], iframe):visible')],
+      maskColor: '#495064',
+    });
+    if (!sameTarget(page.url(), original)) throw Error('Target changed.');
+    const { dirname, join } = require('node:path');
+    const path = join(dirname(config.variants), 'page.png');
+    fs.writeFileSync(path, png, { mode: 0o600 });
+    return { path, width, height, pixelWidth: png.readUInt32BE(16), pixelHeight: png.readUInt32BE(20),
+      scroll: size.scroll, cropped: width < size.width || height < size.height };
+  });
+  let connection;
+  try {
+    while (!page.isClosed()) {
+      try {
+        if (file) {
+          const current = revision(file)?.id;
+          if (current && current !== stamp) {
+            editor?.capture();
+            stamp = current;
+            await page.reload({ waitUntil: 'load' });
           }
-          break;
         }
-      }
-      const next = revision(config.variants);
-      if (next && next.id !== loaded) {
-        loaded = next.id;
-        try {
-          if (next.size > 16384) throw Error('Preview data must fit in 16 KiB.');
-          const data = parseVariants(fs.readFileSync(config.variants, 'utf8'));
-          const accepted = await handle.evaluate(({ panel }, value) => {
-            if (!value.variants.every(item => Object.entries(item.styles)
-                .every(([key, style]) => CSS.supports(key, style)))) return false;
-            return panel.update(value);
-          }, data);
-          emit({ event: accepted ? 'previews' : 'rejected', selector: data.selector });
-        } catch {
-          emit({ event: 'rejected', reason: 'Check preview JSON, size and style properties.' });
+        if (mounted !== generation) {
+          if (!sameTarget(page.url(), original)) throw Error('The page left the local target.');
+          mounted = generation;
+          handle = await attach(page, config, initial ? config.selector : null);
+          connection = null;
+          loaded = revision(config.variants)?.id;
+          if (initial) emit({ event: 'ready', variants: config.variants, session: config.session });
+          initial = false;
         }
+        for (const event of await handle.evaluate(state => state.events.splice(0))) {
+          agent?.observe(event);
+          emit(event);
+          if (editor && (event.event === 'choice' || event.event === 'undo')) {
+            const result = await editor.review(page, event);
+            emit(result);
+            if (result.event === 'applied' || result.event === 'undone') {
+              stamp = null;
+            } else {
+              await handle.evaluate(({ panel }, args) => panel.reviewed(...args),
+                [result.message, config.preferences]);
+            }
+            break;
+          }
+        }
+        const next = revision(config.variants);
+        const reply = agent?.reply;
+        if (reply || (next && next.id !== loaded)) {
+          if (!reply) loaded = next.id;
+          let result;
+          try {
+            if (!reply && next.size > 16384) throw Error('Preview data must fit in 16 KiB.');
+            const data = parseVariants(reply || fs.readFileSync(config.variants, 'utf8'));
+            const accepted = await handle.evaluate(({ panel }, value) => {
+              if (!value.variants.every(item => [item, ...(item.parts || [])].every(part =>
+                  Object.entries(part.styles).every(([key, style]) => CSS.supports(key, style))))) return false;
+              return panel.update(value);
+            }, data);
+            result = { event: accepted ? 'previews' : 'rejected', selector: data.selector };
+          } catch {
+            result = { event: 'rejected', reason: 'Check preview JSON, size and style properties.' };
+          }
+          if (reply) agent.acknowledge(result);
+          agent?.observe(result);
+          emit(result);
+        }
+        if (agent && connection !== agent.status) {
+          connection = agent.status;
+          await handle.evaluate(({ panel }, status) => panel.connection(status), connection);
+        }
+      } catch (error) {
+        if (page.isClosed()) return;
+        // A reload invalidates the old handle before the next DOM is ready.
+        if (!/Execution context was destroyed|Cannot find context|navigation/.test(error.message)) throw error;
       }
-    } catch (error) {
-      if (page.isClosed()) return;
-      // A reload invalidates the old handle before the next DOM is ready.
-      if (!/Execution context was destroyed|Cannot find context|navigation/.test(error.message)) throw error;
+      await sleep(200);
     }
-    await sleep(200);
+  } finally {
+    agent?.close();
   }
 }
 
