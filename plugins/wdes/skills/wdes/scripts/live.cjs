@@ -17,7 +17,9 @@ const allowed = new Set([
 
 // Only send reviewed style data into the page. No markup, script or CSS rules.
 function parseVariants(text) {
-  const { selector, variants, requestId } = JSON.parse(text);
+  const { selector, variants = [], requestId, message } = JSON.parse(text);
+  if (message !== undefined && (!requestId || typeof message !== 'string' ||
+      !message.trim() || message.length > 1200)) throw Error('Invalid assistant response.');
   if (requestId !== undefined && (typeof requestId !== 'string' || !/^[a-f0-9]{32}$/.test(requestId))) {
     throw Error('Invalid design request.');
   }
@@ -34,11 +36,12 @@ function parseVariants(text) {
     }
   }
   if (typeof selector !== 'string' || !selector.trim() || selector.length > 512 ||
-      !Array.isArray(variants) || !variants.length || variants.length > 4) {
+      !Array.isArray(variants) || (!variants.length && !message) || variants.length > 4) {
     throw Error('Provide a selector and one to four alternatives.');
   }
   const names = new Set(['original', 'choose']);
-  return { selector, ...(requestId && { requestId }), variants: variants.map(({ name, styles, parts }) => {
+  return { selector, ...(requestId && { requestId }), ...(message && { message: message.trim() }),
+    variants: variants.map(({ name, styles, parts }) => {
     if (typeof name !== 'string' || !name.trim() || name.length > 40 ||
         names.has(name.trim().toLowerCase())) {
       throw Error('Each alternative needs a distinct short name and styles.');

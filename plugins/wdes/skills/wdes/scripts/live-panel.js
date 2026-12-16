@@ -59,9 +59,22 @@
       small { font:12px/1.35 ui-monospace,Consolas,monospace; color:var(--quiet); white-space:nowrap; margin-left:auto }
       .preview { padding:0 14px 13px }
       #parent { min-height:28px; color:var(--blue); font-size:12px; padding:0 5px }
-      .request { display:flex; align-items:center; gap:6px; margin-bottom:11px }
-      #brief { min-width:0; flex:1; background:#101115; color:var(--ink); font:inherit; padding:9px;
-        border-radius:9px; border:1px solid #494b55; min-height:40px }
+      .request { display:flex; align-items:center; gap:6px; margin:6px 0 11px }
+      #brief { width:100%; display:block; resize:vertical; background:#101115; color:var(--ink); font:inherit;
+        padding:9px; border-radius:9px; border:1px solid #494b55; min-height:54px }
+      #critique { border-color:#494b55; min-height:38px }
+      #generate { flex:1 }
+      #tools { margin-right:auto; color:var(--quiet); font-size:12px; padding:0 4px }
+      #conversation { overflow-wrap:anywhere; white-space:pre-wrap; line-height:1.5 }
+      #conversation p { margin:0 0 10px }
+      #conversation .question { color:var(--quiet); font-size:12px }
+      #conversation details { color:var(--quiet); font-size:12px; margin-bottom:8px }
+      #conversation summary { cursor:pointer; padding:5px 0; color:var(--blue) }
+      #conversation strong { color:var(--blue); display:block; margin-bottom:3px; font-size:12px }
+      .preview.guided .tabs,.preview.guided .variants:not(.custom),
+      .preview.guided .action:has(#original:disabled):has(#previous[hidden]) { display:none }
+      .variants:has(button:only-child) { grid-template-columns:1fr }
+      .variants.custom button { justify-content:center; min-height:42px; padding:9px 6px }
       #brief::placeholder { color:var(--quiet) }
       #brief:focus-visible { outline:2px solid var(--blue); outline-offset:1px }
       #generate { background:#30416a; color:#e6edff; min-height:40px; padding:0 11px }
@@ -145,9 +158,12 @@
         <div class="scope"><span data-selection></span><button id="parent" title="Select the containing element" hidden>Parent</button><small data-size></small></div>
         <button id="start">Pick an element to compare styles</button>
         <div class="preview" hidden>
+          <div id="conversation" aria-live="polite"></div>
+          <textarea id="brief" rows="2" maxlength="640" autocomplete="off" aria-label="Message for your design assistant" placeholder="What would you like to change?"></textarea>
           <div class="request">
-            <input type="text" id="brief" maxlength="280" autocomplete="off" aria-label="Design brief for the session agent" placeholder="Optional agent brief">
-            <button id="generate" title="Preview local designs and request alternatives from the session agent">Generate</button>
+            <button id="tools" hidden aria-pressed="false">Tools</button>
+            <button id="critique" hidden>Critique</button>
+            <button id="generate">Generate</button>
           </div>
           <div class="tabs" role="group" aria-label="Preview focus">
             <button data-focus="design">Design</button>
@@ -159,6 +175,7 @@
           </div>
           <div class="variants"></div>
           <div class="action">
+            <button id="previous" hidden>Previous</button>
             <button id="original"><svg viewBox="0 0 20 20"><path d="M6 3L2 7l4 4M2 7h9a5 5 0 0 1 0 10H8"/></svg>Original</button>
             <button id="choose" disabled><svg viewBox="0 0 20 20"><path d="M3 10l4 4L17 4"/></svg>Choose</button>
           </div>
@@ -194,20 +211,61 @@
   const assistant = get('#assistant');
   const connect = get('#connect');
   const prompt = get('#connect-prompt');
+  const conversation = get('#conversation');
+  const previous = get('#previous');
+  const tools = get('#tools');
+  const generateButton = get('#generate');
+  const history = [];
+  let preview = null;
+  let prior = null;
   let request = null;
+  function guided(enabled) {
+    get('.preview').classList.toggle('guided', enabled);
+    tools.setAttribute('aria-pressed', String(!enabled));
+    tools.textContent = enabled ? 'Tools' : 'Hide tools';
+  }
+  tools.onclick = () => guided(!get('.preview').classList.contains('guided'));
+  function renderThread() {
+    conversation.replaceChildren();
+    const earlier = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = 'Earlier feedback';
+    earlier.append(summary);
+    if (history.length > 1) conversation.append(earlier);
+    for (const turn of history) {
+      const target = turn === history.at(-1) ? conversation : earlier;
+      if (turn.brief) {
+        const question = document.createElement('p');
+        question.className = 'question';
+        question.textContent = turn.brief;
+        target.append(question);
+      }
+      const label = document.createElement('strong');
+      label.textContent = turn.intent === 'critique' ? 'Feedback' : 'Design notes';
+      const answer = document.createElement('p');
+      answer.textContent = turn.message;
+      target.append(label, answer);
+    }
+  }
   function connection(label) {
     const state = label === 'Connect AI' ? 'offline' : label === 'Working' ? 'busy' : 'online';
     assistant.textContent = label;
     assistant.dataset.state = state;
     assistant.title = state === 'offline' ? 'Connect your current AI assistant' :
       state === 'busy' ? 'Request delivered. Waiting for a design.' : label + ' is listening';
-    if (request && state === 'busy') status.textContent = assistant.title;
+    if (request && state === 'busy') {
+      status.textContent = request.intent === 'critique' ? 'Reviewing your selection…' : assistant.title;
+    } else if (request && state === 'offline') {
+      status.textContent = 'Connect AI to resume this request.';
+    }
     get('#connection-note').textContent = state === 'offline'
       ? 'Paste this into your current AI chat with WDES in this project. No API key needed.'
       : assistant.title + '. Use this prompt to resume if interrupted.';
-    brief.placeholder = state === 'online' ? 'Describe your change' : 'Optional agent brief';
+    brief.placeholder = preview ? 'What should stay? What should change?' : 'What would you like to change?';
   }
   if (session) {
+    get('#critique').hidden = false;
+    tools.hidden = false;
     get('#live').hidden = true;
     assistant.hidden = false;
     prompt.value = '$wdes live connect ' + session;
@@ -245,7 +303,6 @@
   let hovered = null;
   let picking = false;
   let proposal = null;
-  let preview = null;
   let lastFindings = '';
   let timer;
   let frame;
@@ -308,6 +365,9 @@
     if (!preview) return;
     for (const change of preview.changes) restoreNode(change);
     preview = null;
+    generateButton.textContent = 'Generate';
+    brief.placeholder = 'What would you like to change?';
+    original.disabled = true;
     choose.disabled = true;
     for (const button of variants.children) button.setAttribute('aria-pressed', 'false');
   }
@@ -317,6 +377,11 @@
     proposal = null;
     supplied = null;
     request = null;
+    prior = null;
+    previous.hidden = true;
+    history.length = 0;
+    conversation.replaceChildren();
+    guided(!!session && autoDesign);
     brief.value = '';
     custom.hidden = true;
     variants.replaceChildren();
@@ -371,6 +436,11 @@
         return { node, before, after: node.getAttribute('style'), properties: Object.keys(styles) };
       });
       preview = { name: variant.name, changes };
+      original.disabled = false;
+      if (session) {
+        generateButton.textContent = 'Refine';
+        brief.placeholder = 'What should stay? What should change?';
+      }
       for (const option of variants.children) option.setAttribute('aria-pressed', String(button === option));
       choose.disabled = false;
     }
@@ -449,12 +519,15 @@
       return false;
     }
     proposal = next;
+    original.disabled = true;
     variants.replaceChildren();
+    variants.classList.toggle('custom', mode === 'custom');
     variants.classList.toggle('two', proposal.variants.length !== 3);
     for (const tab of tabs.children) tab.setAttribute('aria-pressed', String(tab.dataset.focus === mode));
     for (const variant of proposal.variants) {
       const button = document.createElement('button');
-      button.append(thumbnail(variant), document.createTextNode(variant.name));
+      if (mode !== 'custom' || !next.message) button.append(thumbnail(variant));
+      button.append(document.createTextNode(variant.name));
       button.setAttribute('aria-pressed', 'false');
       button.title = [variant, ...(variant.parts || [])].map(({ path, styles }) =>
         (path ? path + ' · ' : '') + Object.entries(styles).map(([key, value]) => key + ' ' + value).join(' · ')
@@ -471,38 +544,77 @@
   }
 
   function update(next) {
-    if (!next?.variants?.length || !selected || unique(next.selector) !== selected ||
+    if (!next?.variants || !selected || unique(next.selector) !== selected ||
         unique(selectedKey) !== selected) return false;
     if (next.requestId !== request?.id || (request && !sameParts(request.elements))) return false;
     const parts = next.variants.flatMap(item => item.parts || []);
     if (parts.some(part => !request?.elements.has(part.path))) return false;
+    const turn = request;
+    if (turn?.intent === 'critique' && (!next.message || next.variants.length)) return false;
+    request = null;
+    status.textContent = '';
+    if (next.message) {
+      history.push({ intent: turn.intent, brief: turn.brief, message: next.message });
+      if (history.length > 5) history.shift();
+      renderThread();
+    }
+    if (!next.variants.length) return true;
     next.elements = bindParts(parts);
     supplied = next;
-    request = null;
     custom.hidden = false;
+    if (turn?.intent === 'refine' && preview && preview === turn.base) {
+      prior = { proposal, mode, name: preview.name };
+      previous.hidden = false;
+      present('custom');
+      variants.firstElementChild.click();
+      return true;
+    }
     if (preview) {
+      guided(false);
       status.textContent = 'Agent designs ready in Custom. Current preview kept.';
       return true;
     }
-    return present('custom');
+    if (!present('custom')) return false;
+    if (next.message && next.variants.length === 1 && turn?.brief && !turn.base) {
+      variants.firstElementChild.click();
+    }
+    return true;
   }
 
   for (const tab of tabs.children) tab.onclick = () => present(tab.dataset.focus);
-  function generate() {
-    if (!present('design')) return;
+  previous.onclick = () => {
+    if (!prior || !isCurrent()) return;
+    const target = prior;
+    prior = preview && { proposal, mode, name: preview.name };
+    previous.hidden = !prior;
+    if (target.mode === 'custom') supplied = target.proposal;
+    if (!present(target.mode)) return;
+    const index = proposal.variants.findIndex(item => item.name === target.name);
+    variants.children[index]?.click();
+  };
+  function generate(intent = preview ? 'refine' : 'design') {
+    if ((!proposal || (intent === 'design' && !supplied)) && !present('design')) return;
+    if (!isCurrent()) return refresh();
+    const current = preview && proposal.variants.find(item => item.name === preview.name);
     const result = scan(selected, true);
     const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
-    request = { id, elements: bindParts(result.context.parts) };
-    supplied = null;
-    custom.hidden = true;
-    report({ event: 'generate', requestId: id, brief: brief.value.trim().slice(0, 280), ...result });
-    status.textContent = assistant.dataset.state === 'online' ? 'Local designs ready. Request sent.' :
-      session ? 'Local designs ready. Connect AI for custom options.' : 'Local designs ready.';
+    const text = brief.value.trim().slice(0, 640);
+    if (session && !history.length && !preview && !supplied) guided(true);
+    request = { id, intent, brief: text, base: preview, elements: bindParts(result.context.parts) };
+    report({ event: 'generate', requestId: id, intent, brief: text, history: history.slice(),
+      ...(current && { current }), ...result });
+    if (session) brief.value = '';
+    status.textContent = !session ? 'Local designs ready.' : assistant.dataset.state === 'offline'
+      ? 'Connect AI to continue this request.' : text || 'Request sent.';
   }
-  get('#generate').onclick = generate;
+  generateButton.onclick = () => generate();
+  get('#critique').onclick = () => generate('critique');
   brief.onkeydown = event => {
     event.stopPropagation();
-    if (event.key === 'Enter' && !event.isComposing) generate();
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      generate();
+    }
   };
   parent.onclick = () => {
     if (selected?.parentElement) select(selected.parentElement);

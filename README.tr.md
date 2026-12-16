@@ -148,7 +148,7 @@ Codex’te **`$wdes live demo`** yaz veya terminalde `wdes-native live --demo --
 2. Bir seçeneğe tıkla. Sağ ve sol oklarla diğerlerini karşılaştır. **Original** veya Esc ilk stile döner.
 3. **Choose** tercihini oturuma iletir. Projede kalıcı değişiklik istiyorsan Codex’e seçimi hangi bileşene uygulayacağını söyle.
 
-Kendi sayfanda **Pick** ile bir öğe seç. Örneğin butonu seçtikten sonra **Parent** ile kartın tamamına geçebilirsin. **Generate**, seçimin boyutlarına, çevresindeki öğelere ve sayfanın renklerine göre üç tasarımı **Design** sekmesinde sunar. Kartı seçtiğinde başlık, açıklama ve butonu birlikte karşılaştırabilirsin. Paneli küçültünce önizleme açık kalır.
+Kendi sayfanda **Pick** ile bir öğe seç. Örneğin butonu seçtikten sonra **Parent** ile kartın tamamına geçebilirsin. **Critique** ile asistanına neyin iyi çalıştığını ve neyi değiştireceğini sor. İsteğini yazıp **Generate** ile önerisini sayfada gör. Kartı seçtiğinde başlık, açıklama ve butonu birlikte karşılaştırabilirsin. Paneli küçültünce önizleme açık kalır.
 
 ```text
 $wdes live layout http://localhost:5173
@@ -157,7 +157,7 @@ Kartların arasındaki boşlukları karşılaştıralım.
 $wdes generate http://localhost:5173 Ödeme formunda sonraki adımı belirginleştir.
 ```
 
-İsteğini paneldeki metin alanına da yazabilirsin. Açık bir Codex oturumu bu isteği yorumlayıp seçimine özel seçenekleri **Custom** sekmesine ekler. Terminal tek başına çalışırken yalnızca yerel öneriler üretilir. [Live kılavuzunda](plugins/wdes/skills/wdes/references/workflows/LIVE.md#generate-for-a-selection) oturumun nasıl çalıştığını görebilirsin.
+Önizleme açıkken örneğin “Başlığın yerini koru, fiyatı okumayı kolaylaştır” yazıp **Refine**’a bas. Asistan seçili tasarımı ve son konuşmayı dikkate alır. **Previous** ile bir önceki hâli karşılaştır. **Tools** altında elle düzenleme araçları ve asistansız çalışan yerel öneriler bulunur. [Live kılavuzunda](plugins/wdes/skills/wdes/references/workflows/LIVE.md#generate-for-a-selection) oturumun nasıl çalıştığını görebilirsin.
 
 **Connect AI** ile açık Live oturumunu kullandığın asistana bağlayabilirsin. **Copy** ile komutu kopyala ve aynı yerel projede WDES’in yüklü olduğu sohbete yapıştır. Panelde asistanının adı göründüğünde isteğini yazıp **Generate**’e bas. Bağlantı kesilirse aynı komutla bekleyen son isteğe dönebilirsin. Ek API anahtarı gerekmez.
 
