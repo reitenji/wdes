@@ -374,8 +374,10 @@ async function metrics({action, probe, ink, alternate, detailIds}) {
       location.push([a.localName,a.id,index]);
       if(a.id)break;
     }
+    const value=n.matches('input,textarea')&&!['password','file'].includes(n.type)?n.value:null;
+    const selected=n.matches('select')?[...n.selectedOptions].map(option=>[option.index,option.value]):null;
     const data=JSON.stringify([location,n.textContent,n.getAttribute('name'),n.getAttribute('itemprop'),
-      n.matches('input:checked'),n.selectedOptions&&[...n.selectedOptions].map(option=>option.index)]);
+      n.matches('input:checked'),value,selected]);
     const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data));
     return btoa(String.fromCharCode(...new Uint8Array(hash)));
   }
@@ -583,9 +585,16 @@ async function main(config) {
   const checkDocuments=()=>Promise.all(pages.map(page=>detailIds.get(page).evaluate(()=>true)));
   try {
     for(const [width,height] of sizes){
-      const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'});
+      const context=await browser.newContext({
+        viewport:{width,height},reducedMotion:'reduce',serviceWorkers:'block',offline:true,acceptDownloads:false,
+      });
+      await context.route('**/*',route=>{
+        const request=route.request();
+        return ['GET','HEAD'].includes(request.method())&&withinProject(request.url())?route.continue():route.abort();
+      });
+      await context.routeWebSocket(/.*/,socket=>socket.close());
+      const page=await context.newPage();
       page.setDefaultTimeout(10000);
-      await page.route('**/*',route=>withinProject(route.request().url())?route.continue():route.abort());
       await page.goto(config.url);
       pages.push(page);
     }

@@ -742,3 +742,58 @@ fn refine_scope_uses_the_settled_document_after_an_initial_reload() {
         assert_eq!(view["detailVisible"], 2);
     }
 }
+
+#[test]
+#[ignore = "needs Playwright with Chromium"]
+fn refine_review_routes_the_first_popup_request_within_the_project() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("project");
+    fs::create_dir(&dir).unwrap();
+    fs::write(
+        dir.join("local.html"),
+        "<script>opener.postMessage('local','*');close()</script>",
+    )
+    .unwrap();
+    fs::write(
+        tmp.path().join("outside.html"),
+        "<script>opener.postMessage('outside','*');close()</script>",
+    )
+    .unwrap();
+    let fixture = HTML.replace(
+        "</body>",
+        r#"<script>if(innerWidth===390) {
+          addEventListener('message', e => {
+            if(e.data==='local') document.querySelector('h1').style.fontSize='31px';
+            if(e.data==='outside') document.querySelector('p').style.fontSize='8px';
+          });
+          open('local.html'); open('../outside.html');
+        }</script></body>"#,
+    );
+    fs::write(dir.join("a.html"), fixture).unwrap();
+    let r = parsed(&dir, &["refine", "--page", "a.html", "--out", "proof"]);
+    let view = &r["attempts"][0]["checks"][0];
+    assert_eq!(view["heading"], 31);
+    assert_eq!(view["small"], 0);
+}
+
+#[test]
+#[ignore = "needs Playwright with Chromium"]
+fn refine_review_rejects_changed_input_facts_without_disclosing_values() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let fixture = HTML.replace(
+        "</main>",
+        r#"<input data-wdes-price value="PrivatePrice9284"></main>
+        <script>if(document.querySelector("style[data-wdes-refine]"))
+          document.querySelector("input").value = "PrivatePrice9285"</script>"#,
+    );
+    fs::write(dir.join("a.html"), &fixture).unwrap();
+    let r = run(
+        dir,
+        &["refine", "--page", "a.html", "--out", "proof", "--apply"],
+        false,
+    );
+    let message = String::from_utf8_lossy(&r.stderr);
+    assert!(message.contains("Original restored") && !message.contains("PrivatePrice"));
+    assert_eq!(fs::read_to_string(dir.join("a.html")).unwrap(), fixture);
+}
