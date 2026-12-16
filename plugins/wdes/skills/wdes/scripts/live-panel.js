@@ -58,7 +58,9 @@
       [data-selection] { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
       small { font:12px/1.35 ui-monospace,Consolas,monospace; color:var(--quiet); white-space:nowrap; margin-left:auto }
       .preview { padding:0 14px 13px }
-      #parent { min-height:28px; color:var(--blue); font-size:12px; padding:0 5px }
+      #parent,#whole { min-height:28px; color:var(--blue); font-size:12px; padding:0 4px }
+      #pending { padding:8px 10px; background:#242e43; color:var(--ink); border-radius:8px;
+        margin-bottom:8px; overflow-wrap:anywhere; max-height:6em; overflow:auto }
       .request { display:flex; align-items:center; gap:6px; margin:6px 0 11px }
       #brief { width:100%; display:block; resize:vertical; background:#101115; color:var(--ink); font:inherit;
         padding:9px; border-radius:9px; border:1px solid #494b55; min-height:54px }
@@ -155,10 +157,11 @@
           <div><textarea id="connect-prompt" aria-label="Assistant connection prompt" readonly rows="2"></textarea>
             <button id="copy">Copy</button></div>
         </div>
-        <div class="scope"><span data-selection></span><button id="parent" title="Select the containing element" hidden>Parent</button><small data-size></small></div>
+        <div class="scope"><span data-selection></span><button id="parent" title="Select the containing element" hidden>Parent</button><button id="whole" hidden>Whole page</button><small data-size></small></div>
         <button id="start">Pick an element to compare styles</button>
         <div class="preview" hidden>
           <div id="conversation" aria-live="polite"></div>
+          <div id="pending" aria-live="polite" hidden></div>
           <textarea id="brief" rows="2" maxlength="640" autocomplete="off" aria-label="Message for your design assistant" placeholder="What would you like to change?"></textarea>
           <div class="request">
             <button id="tools" hidden aria-pressed="false">Tools</button>
@@ -212,6 +215,7 @@
   const connect = get('#connect');
   const prompt = get('#connect-prompt');
   const conversation = get('#conversation');
+  const pending = get('#pending');
   const previous = get('#previous');
   const tools = get('#tools');
   const generateButton = get('#generate');
@@ -287,6 +291,7 @@
     };
   }
   const parent = get('#parent');
+  const whole = get('#whole');
   const autoDesign = focus === 'design';
   let supplied = null;
   let mode = focus;
@@ -295,6 +300,7 @@
     h1: 'Heading 1', h2: 'Heading 2', h3: 'Heading 3', h4: 'Heading 4',
     p: 'Paragraph', button: 'Button', a: 'Link', img: 'Image', input: 'Input',
     nav: 'Navigation', div: 'Container', header: 'Header', span: 'Text', main: 'Main content',
+    body: 'Whole page', li: 'List item',
   };
   document.documentElement.append(host);
 
@@ -381,6 +387,7 @@
     previous.hidden = true;
     history.length = 0;
     conversation.replaceChildren();
+    pending.hidden = true;
     guided(!!session && autoDesign);
     brief.value = '';
     custom.hidden = true;
@@ -552,6 +559,7 @@
     const turn = request;
     if (turn?.intent === 'critique' && (!next.message || next.variants.length)) return false;
     request = null;
+    pending.hidden = true;
     status.textContent = '';
     if (next.message) {
       history.push({ intent: turn.intent, brief: turn.brief, message: next.message });
@@ -599,8 +607,12 @@
     const result = scan(selected, true);
     const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
     const text = brief.value.trim().slice(0, 640);
+    if (request && request.intent === intent && request.base === preview && !text) return;
     if (session && !history.length && !preview && !supplied) guided(true);
     request = { id, intent, brief: text, base: preview, elements: bindParts(result.context.parts) };
+    pending.hidden = !session;
+    pending.textContent = text || (intent === 'critique' ? 'Review this selection' :
+      intent === 'refine' ? 'Improve ' + current.name : 'Design for ' + selection.textContent.toLowerCase());
     report({ event: 'generate', requestId: id, intent, brief: text, history: history.slice(),
       ...(current && { current }), ...result });
     if (session) brief.value = '';
@@ -618,6 +630,10 @@
   };
   parent.onclick = () => {
     if (selected?.parentElement) select(selected.parentElement);
+  };
+  whole.onclick = () => {
+    select(document.body);
+    if (!autoDesign) generate();
   };
   original.onclick = () => showVariant(null);
   start.onclick = () => setPicking(true);
@@ -687,6 +703,7 @@
     selection.title = result.selector || '';
     start.hidden = !!proposal;
     parent.hidden = !selected?.parentElement || selected === document.body;
+    whole.hidden = !session || selected === document.body;
     const styles = result.styles || {};
     const lines = result.lines ? result.lines + (result.lines === 1 ? ' line' : ' lines') : '';
     get('#metrics').textContent = [styles['font-size'], styles['font-weight'], lines].filter(Boolean).join(' · ');

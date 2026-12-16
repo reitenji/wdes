@@ -161,6 +161,8 @@ $wdes generate http://localhost:5173 Ödeme formunda sonraki adımı belirginle�
 
 **Connect AI** ile açık Live oturumunu kullandığın asistana bağlayabilirsin. **Copy** ile komutu kopyala ve aynı yerel projede WDES’in yüklü olduğu sohbete yapıştır. Panelde asistanının adı göründüğünde isteğini yazıp **Generate**’e bas. Bağlantı kesilirse aynı komutla bekleyen son isteğe dönebilirsin. Ek API anahtarı gerekmez.
 
+**Whole page** ile tasarımı tüm sayfaya uygulayabilirsin. Örneğin `$wdes generate http://localhost:5173 Sayfanın tamamını yolcunun değişen peronu hızla bulacağı şekilde tasarla` yaz. Asistan `live-poll --view` ile tek bir öğeyi düzenlerken bile sayfanın tamamının ekran görüntüsünü inceleyebilir. Panel ve giriş alanları gizlenir. Sayfadaki diğer bilgiler görünebileceği için test verisi kullan.
+
 ```sh
 wdes-native live --url http://localhost:5173 --focus design
 wdes-native live --url http://localhost:5173 --focus typeset --selector h1

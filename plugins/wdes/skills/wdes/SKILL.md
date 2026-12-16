@@ -74,7 +74,7 @@ Examples include `$wdes typeset ArticleHeader`, `$wdes critique layout checkout`
 | `journey` | [Simulate a user task](references/workflows/JOURNEY.md) on a disposable local fixture and verify the result. |
 | `consistency` | [Compare components across pages](references/workflows/CONSISTENCY.md), including focus and hover states. |
 | `visual` | [Compare a Figma frame, PNG or local page](references/workflows/VISUAL.md) with a rendered screen. |
-| `generate` | Redesign the actual selection in [Live](references/workflows/LIVE.md#generate-for-a-selection) with `--focus design`. Discuss the user's goal, critique what is visible, preview a tailored direction and refine it from feedback. Reserve Studio for a standalone brief. |
+| `generate` | Redesign the actual page or selection in [Live](references/workflows/LIVE.md#generate-for-a-selection) with `--focus design`. Inspect the full page with `live-poll --view` for visual work. Use `--selector body` for whole-page redesigns. Preview a considered direction and refine it from feedback. |
 | `compare` | [Compare local variants](references/workflows/COMPARE.md) at identical widths. For a blind review use two pages and `--blind`. |
 | `feedback` | [Review blind preferences](references/workflows/FEEDBACK.md), keep later judgments separate and test a design hypothesis. |
 | `audit` | Evidence-backed WDES rule findings and gate statuses; no edits by default. |

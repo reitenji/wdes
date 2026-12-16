@@ -22,7 +22,9 @@ function pollAssistant(id, assistant, action) {
     return;
   }
   const socket = require('node:net').connect(assistantAddress(id));
-  socket.on('connect', () => socket.write(JSON.stringify({ assistant, reply, project: assistantProject() }) + '\n'));
+  socket.on('connect', () => socket.write(JSON.stringify({
+    assistant, reply, project: assistantProject(), view: action === 'view',
+  }) + '\n'));
   socket.on('error', () => {
     console.error('Live session unavailable. Check the code and keep the browser session open.');
     process.exitCode = 2;
@@ -30,7 +32,7 @@ function pollAssistant(id, assistant, action) {
   socket.pipe(process.stdout);
 }
 
-async function createAssistant(id) {
+async function createAssistant(id, capture) {
   const labels = { codex: 'Codex', claude: 'Claude', cursor: 'Cursor', gemini: 'Gemini', agent: 'Agent' };
   const project = assistantProject();
   let listener, pending, response, workingUntil = 0;
@@ -39,15 +41,25 @@ async function createAssistant(id) {
     if (!socket.destroyed && !socket.writableEnded) socket.end(JSON.stringify(value) + '\n');
     if (listener === socket) listener = null;
   }
-  function deliver() {
-    if (!listener || !pending) return;
-    send(listener, pending);
+  async function deliver() {
+    if (!listener || !pending || listener.capturing) return;
+    const socket = listener;
+    const event = pending;
+    let view;
+    if (socket.view && event.event === 'generate') {
+      socket.capturing = true;
+      try { view = await capture(); }
+      catch { view = { unavailable: true }; }
+      socket.capturing = false;
+      if (socket !== listener || event !== pending) return deliver();
+    }
+    send(socket, view ? { ...event, view } : event);
     // Keep a design request available for a resumed assistant until answered.
     if (pending.event === 'generate') workingUntil = Date.now() + 120000;
     else pending = null;
   }
   function receive(socket, message) {
-    const { assistant, reply, project: requested } = JSON.parse(message);
+    const { assistant, reply, project: requested, view } = JSON.parse(message);
     if (requested !== project) return send(socket, { event: 'wrong_project' });
     if (!Object.hasOwn(labels, assistant)) throw Error();
     if (reply !== undefined) {
@@ -60,6 +72,7 @@ async function createAssistant(id) {
     }
     if (listener) return send(socket, { event: 'busy' });
     listener = socket;
+    socket.view = view === true;
     socket.label = labels[assistant];
     socket.setTimeout(600000, () => send(socket, { event: 'timeout' }));
     deliver();

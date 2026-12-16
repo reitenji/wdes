@@ -22,7 +22,7 @@ const PANEL: &str = include_str!("../../scripts/live-panel.js");
 const OPTIONS: &str = include_str!("../../scripts/live-options.js");
 const DEMO: &str = include_str!("../../assets/live.html");
 
-pub fn poll(session: &str, assistant: &str, reply: bool) -> Result<()> {
+pub fn poll(session: &str, assistant: &str, reply: bool, view: bool) -> Result<()> {
     ensure!(
         session.len() == 20 && session.bytes().all(|b| b.is_ascii_alphanumeric()),
         "Use the session code from WDES Live"
@@ -36,7 +36,11 @@ pub fn poll(session: &str, assistant: &str, reply: bool) -> Result<()> {
         ),
         session,
         assistant,
-        if reply { "reply" } else { "poll" },
+        match (reply, view) {
+            (true, _) => "reply",
+            (_, true) => "view",
+            _ => "poll",
+        },
     ]);
     // Interrupting a foreground poll must close its socket immediately.
     #[cfg(unix)]

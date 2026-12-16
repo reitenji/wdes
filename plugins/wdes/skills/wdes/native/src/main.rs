@@ -77,6 +77,9 @@ enum Command {
         /// Display label for the assistant running this command.
         #[arg(long, default_value = "agent", value_parser = ["codex", "claude", "gemini", "cursor", "agent"])]
         assistant: String,
+        /// Include a local full-page screenshot for an authorized visual review.
+        #[arg(long, conflicts_with = "reply")]
+        view: bool,
         #[arg(long)]
         reply: bool,
     },
@@ -221,8 +224,9 @@ fn run(command: Command) -> Result<u8> {
             session,
             assistant,
             reply,
+            view,
         } => {
-            wdes_native::live::poll(&session, &assistant, reply)?;
+            wdes_native::live::poll(&session, &assistant, reply, view)?;
             return Ok(0);
         }
         Command::Live {

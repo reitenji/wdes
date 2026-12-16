@@ -15,9 +15,10 @@ async function run() {
   const id = randomBytes(10).toString('hex');
   const dir = path.join(require('node:os').tmpdir(), 'wdes-live-' + id);
   fs.mkdirSync(dir, { mode: 0o700 });
-  const connect = (reply, cwd) => {
+  const connect = (reply, cwd, view = false) => {
     const args = ['live-poll', '--session', id, '--assistant', 'codex'];
     if (reply) args.push('--reply');
+    if (view) args.push('--view');
     const child = spawn(process.argv[3], args, { cwd, timeout: 45000 });
     child.stdin.end(reply);
     return new Promise((resolve, reject) => {
@@ -33,7 +34,7 @@ async function run() {
   };
   const config = {
     session: id,
-    url: pathToFileURL(file).href, variants: file + '.json',
+    url: pathToFileURL(file).href, variants: path.join(dir, 'variants.json'),
     scan: fs.readFileSync('../scripts/live-scan.js', 'utf8'),
     typography: fs.readFileSync('../scripts/live-type.js', 'utf8'),
     panel: fs.readFileSync('../scripts/live-panel.js', 'utf8'),
@@ -164,6 +165,7 @@ async function run() {
           parts: [{ path, styles: { 'border-radius': '18px' } }] }] });
       const action = 'button:nth-child(3)';
       assert.throws(() => parseVariants(reply(request.requestId, action + ', body')));
+      await panel.locator('#brief').fill('Focus on the button');
       await click('Generate');
       const latest = await next('generate');
       assert.deepEqual(await connect(), latest);
@@ -216,6 +218,33 @@ async function run() {
       await click('Page');
       assert.equal((await next('selected')).selector, null);
       assert.equal(await panel.locator('#conversation').textContent(), '');
+      await page.evaluate(() => {
+        const section = document.createElement('section');
+        section.style.minHeight = '1600px';
+        section.innerHTML = '<div><div><div><div><b>Deep</b></div></div></div></div>';
+        document.body.append(section);
+      });
+      await click('Whole page');
+      await next('selected');
+      const whole = await next('generate');
+      assert.equal(whole.context.target.tag, 'body');
+      const deep = whole.context.parts.find(p => p.tag === 'b');
+      assert(deep);
+      assert.equal(whole.view, undefined);
+      const received = await connect(null, undefined, true);
+      const png = fs.readFileSync(received.view.path);
+      assert.equal(png.readUInt32BE(16), received.view.width);
+      assert(png.readUInt32BE(20) >= 1600);
+      assert.equal(received.view.cropped, false);
+      const pageDesign = { selector: whole.selector, requestId: whole.requestId,
+        message: 'Align the page hierarchy.', variants: [{ name: 'Station', styles: { color: 'navy' },
+          parts: [{ path: deep.path, styles: { 'font-family': 'monospace' } }] }] };
+      assert.equal((await connect(JSON.stringify(pageDesign))).event, 'previews');
+      await next('previews');
+      await click('Station');
+      assert.equal(await page.locator('section b').evaluate(b => b.style.fontFamily), 'monospace');
+      await click('Original');
+      assert.equal(await page.locator('section b').evaluate(b => b.style.fontFamily), '');
       await page.reload();
       assert.equal((await next('selected')).selector, null);
       assert.equal(await panel.count(), 1);
@@ -227,7 +256,7 @@ async function run() {
     await Promise.all([session, test()]);
   } finally {
     await browser.close();
-    fs.rmdirSync(dir);
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 }
 run().catch(error => { console.error(error); process.exitCode = 1; });

@@ -226,10 +226,12 @@
           width: Math.round(box.width), height: Math.round(box.height), styles: styleContext(node) };
       };
       const parts = [];
+      const whole = element === document.body || element === document.documentElement;
+      const partLimit = whole ? 64 : 12;
       const queue = [{ node: element, path: '', depth: 0 }];
-      while (queue.length && parts.length < 12) {
+      while (queue.length && parts.length < partLimit) {
         const { node, path, depth } = queue.shift();
-        for (let i = 0; i < Math.min(node.children.length, 24) && parts.length < 12; i++) {
+        for (let i = 0; i < Math.min(node.children.length, 24) && parts.length < partLimit; i++) {
           const child = node.children[i];
           if (!(child instanceof HTMLElement) || child.matches(excluded) ||
               !/^[a-z][a-z0-9-]{0,39}$/.test(child.localName) ||
@@ -237,7 +239,7 @@
           const step = child.localName + ':nth-child(' + (i + 1) + ')';
           const key = path ? path + ' > ' + step : step;
           parts.push({ path: key, ...describe(child) });
-          if (depth < 2) queue.push({ node: child, path: key, depth: depth + 1 });
+          if (depth < (whole ? 7 : 2)) queue.push({ node: child, path: key, depth: depth + 1 });
         }
       }
       const neighbors = [element.previousElementSibling, element.nextElementSibling]

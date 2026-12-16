@@ -5,7 +5,7 @@ const { fileURLToPath } = require('node:url');
 const { setTimeout: sleep } = require('node:timers/promises');
 
 const allowed = new Set([
-  'font-size', 'font-weight', 'font-style', 'line-height', 'letter-spacing',
+  'font-family', 'font-variant-numeric', 'font-size', 'font-weight', 'font-style', 'line-height', 'letter-spacing',
   'word-spacing', 'text-align', 'text-wrap', 'text-wrap-style', 'text-transform', 'max-width',
   'min-height', 'min-width', 'padding', 'padding-block', 'padding-inline',
   'margin', 'margin-block', 'margin-inline', 'gap', 'row-gap', 'column-gap',
@@ -50,11 +50,11 @@ function parseVariants(text) {
     validateStyles(styles);
     const item = { name: name.trim(), styles };
     if (parts !== undefined) {
-      if (!Array.isArray(parts) || !parts.length || parts.length > 12) throw Error('Invalid part count.');
+      if (!Array.isArray(parts) || !parts.length || parts.length > 64) throw Error('Invalid part count.');
       const paths = new Set();
       item.parts = parts.map(({ path, styles }) => {
         const steps = typeof path === 'string' ? path.split(' > ') : [];
-        if (!steps.length || steps.length > 3 || paths.has(path) ||
+        if (!steps.length || steps.length > 8 || paths.has(path) ||
             steps.some(step => !/^[a-z][a-z0-9-]{0,39}:nth-child\(([1-9]|1[0-9]|2[0-4])\)$/.test(step))) {
           throw Error('Use only paths from the selected component.');
         }
@@ -181,7 +181,30 @@ async function inspect(page, config, emit) {
     return;
   }
   const connect = typeof createAssistant === 'function' ? createAssistant : require('./live-agent.cjs');
-  const agent = config.session && await connect(config.session);
+  // Only a local poll with --view can request pixels. The page receives neither
+  // the capture nor its filesystem path. Keep one image in the private session.
+  const agent = config.session && await connect(config.session, async () => {
+    if (!sameTarget(page.url(), original)) throw Error('Target changed.');
+    const size = await page.evaluate(() => ({
+      width: Math.max(document.documentElement.scrollWidth, innerWidth),
+      height: Math.max(document.documentElement.scrollHeight, document.body.scrollHeight, innerHeight),
+      scroll: [scrollX, scrollY],
+    }));
+    const width = Math.min(size.width, 4096);
+    const height = Math.min(size.height, 14000, Math.floor(20000000 / width));
+    const png = await page.screenshot({
+      fullPage: true, clip: { x: 0, y: 0, width, height }, scale: 'css', timeout: 8000,
+      style: ':host([data-wdes-live]), [data-wdes-live] { visibility: hidden !important }',
+      mask: [page.locator('body :is(input, textarea, [contenteditable], iframe):visible')],
+      maskColor: '#495064',
+    });
+    if (!sameTarget(page.url(), original)) throw Error('Target changed.');
+    const { dirname, join } = require('node:path');
+    const path = join(dirname(config.variants), 'page.png');
+    fs.writeFileSync(path, png, { mode: 0o600 });
+    return { path, width, height, pixelWidth: png.readUInt32BE(16), pixelHeight: png.readUInt32BE(20),
+      scroll: size.scroll, cropped: width < size.width || height < size.height };
+  });
   let connection;
   try {
     while (!page.isClosed()) {
