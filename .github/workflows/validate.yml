@@ -38,6 +38,8 @@ jobs:
       MANIFEST: plugins/wdes/skills/wdes/native/Cargo.toml
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: Verify native runner and Rust host
         run: |
           uname -sm
@@ -69,14 +71,15 @@ jobs:
           "$cli" assess "$RUNNER_TEMP/sample" --policy examples/minimal-policy.json
       - name: Install from the marketplace in an isolated Codex home
         run: |
-          npm install --prefix "$RUNNER_TEMP/wdes-codex" --no-audit --no-fund @openai/codex@0.175.0
+          npm install --prefix "$RUNNER_TEMP/wdes-codex" --ignore-scripts --no-audit --no-fund @openai/codex@0.175.0
           cargo run --release --locked --manifest-path "$MANIFEST" --example smoke_plugin -- --codex "$RUNNER_TEMP/wdes-codex/node_modules/.bin/codex"
       - name: Verify Git marketplace installation from this ref
         if: github.event_name == 'push'
         env:
-          WDES_TEST_REF: ${{ github.ref_name }}
+          WDES_TEST_REPO: ${{ github.repository }}
+          WDES_TEST_REF: ${{ github.sha }}
         run: |
-          cargo run --release --locked --manifest-path "$MANIFEST" --example smoke_plugin -- --codex "$RUNNER_TEMP/wdes-codex/node_modules/.bin/codex" --source reitenji/wdes --ref "$WDES_TEST_REF"
+          cargo run --release --locked --manifest-path "$MANIFEST" --example smoke_plugin -- --codex "$RUNNER_TEMP/wdes-codex/node_modules/.bin/codex" --source "$WDES_TEST_REPO" --ref "$WDES_TEST_REF"
       - name: Verify portable skill and generate the offline studio
         if: runner.os == 'Linux'
         run: |
