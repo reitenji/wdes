@@ -381,8 +381,11 @@ async function run() {
     assert.match(await dock.getByRole('status').innerText(), /same AI chat/);
     for (const [width, height] of [[320, 640], [844, 390], [1280, 780]]) {
       await live.setViewportSize({ width, height });
+      // Wide system fonts can push the copy button onto a third row.
+      await button('Copy request').evaluate((el, wrap) => el.style.flexBasis = wrap ? '100%' : '', width === 320);
       const bounds = await dock.locator('section').boundingBox();
       const hint = await dock.getByRole('status').boundingBox();
+      assert.ok(await dialog.locator('iframe').evaluate(el => el.clientHeight > 130));
       assert.ok(hint.y + hint.height <= bounds.y + bounds.height,
         `Keep the implementation hint in view at ${width} × ${height}`);
     }

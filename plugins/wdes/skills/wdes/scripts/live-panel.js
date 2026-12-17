@@ -203,6 +203,7 @@
       dialog .bar #conversation p { margin-bottom:6px }
       @media(max-width:610px), (max-height:600px) {
         .bar .preview:has(#handoff:not([hidden])) #conversation { display:none }
+        dialog section.bar:has(#handoff:not([hidden])) { max-height:60% }
       }
       @media(max-width:610px) {
         dialog { padding:5px 6px 8px; gap:6px }
