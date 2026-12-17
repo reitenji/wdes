@@ -7,7 +7,7 @@ For `$wdes generate [page] [element] [direction]` use the actual route and [gene
 ## Open a session
 
 1. Use a trusted development page with test data. Select a project-relative HTML file or an existing HTTP(S) loopback server. Respect the project’s dev command, authentication and state. A fresh browser profile has no user cookies. Local pages can still run scripts and contact their backends.
-2. From the project root run `node <skill-dir>/scripts/wdes.cjs doctor` for a read-only setup check. It reports the offline preview path, Playwright availability and browser path. Use a project installation or make an isolated one available through `NODE_PATH`. Set `WDES_CHROMIUM` to an absolute Chrome or Edge executable to override detection. If browser automation is unavailable, offer a [standalone preview](PREVIEW.md) or source review. Do not install tools silently.
+2. From the project root run `node <skill-dir>/scripts/wdes.cjs doctor` for a read-only setup check. It reports the offline preview path, Playwright availability and browser path. Live checks the project and `NODE_PATH` before `$HOME/.wdes/tools`. If Playwright is missing, explain the one-time setup command in `next` and offer a [standalone preview](PREVIEW.md) or source review. Do not install tools silently. Set `WDES_CHROMIUM` to an absolute Chrome or Edge executable to override detection.
 3. Use the portable launcher below for read-only work. The examples further down use `wdes-native`. For `live` and `live-poll` substitute `node <skill-dir>/scripts/wdes.cjs` with the absolute directory of the installed skill. The native CLI is required for `--project`, project preferences, `--edit` and `--undo`. Keep the live command running while the user compares options.
 
 ```sh

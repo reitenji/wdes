@@ -163,15 +163,13 @@ wdes-native --version
 
 Depo kökünde `cargo install --locked --path plugins/wdes/skills/wdes/native` çalıştır. Yerel eklentiyi denemek için marketplace komutunda `reitenji/wdes --ref main` yerine depo klasörünün tam yolunu ver. Katalog, rehberler, demo ve tarayıcı bağlantısı derleme sırasında uygulamaya eklenir. Yeni sürüme geçerken CLI’ı da güncelle.
 
-Canlı mod Node.js, Playwright ve Chromium kullanır. Projende Playwright zaten kuruluysa onu kullan. Yoksa ayrı bir deneme klasöründe aşağıdaki komutları çalıştır.
+`doctor` çıktısında `"playwright":false` görüyorsan terminalde veya PowerShell’de şu komutu bir kez çalıştır. Her iki Live başlatıcısı bu kurulumu tüm projelerde bulur. Projenin bağımlılıkları ve kilit dosyası değişmez.
 
 ```sh
-npm install --no-save --package-lock=false playwright@1.56.0
-npx playwright install chromium
-wdes-native live --demo --lang tr
+npm install --prefix "$HOME/.wdes/tools" --no-save --package-lock=false --ignore-scripts playwright@1.56.0
 ```
 
-Başka bir klasördeki Playwright kurulumunu kullanmak için `NODE_PATH` değişkenine o kurulumun `node_modules` yolunu ver. Yerel Chrome veya Edge için `WDES_CHROMIUM` değişkenine uygulamanın çalıştırılabilir dosya yolunu ver. CSS token denetimi ayrıca PostCSS kullanır. Ayrıntılar [denetim kılavuzunda](plugins/wdes/skills/wdes/references/workflows/ENGINE.md).
+`doctor` komutunu tekrar çalıştır. Tarayıcı bulunamazsa `WDES_CHROMIUM` değişkenine Chrome veya Edge’in tam çalıştırılabilir dosya yolunu ver. Ortak kurulum için Chromium indirmek istersen `node "$HOME/.wdes/tools/node_modules/playwright/cli.js" install chromium` çalıştır. Projedeki Playwright veya `NODE_PATH` ile belirttiğin kurulum önceliklidir. Diğer tarayıcı kontrolleri ve PostCSS için [denetim kılavuzuna](plugins/wdes/skills/wdes/references/workflows/ENGINE.md) bak.
 
 </details>
 

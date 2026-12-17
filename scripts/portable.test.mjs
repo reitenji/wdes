@@ -13,7 +13,8 @@ function setup(t) {
   mkdirSync(cwd);
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const run = (...args) => spawnSync(process.execPath, [script, ...args], { cwd, encoding: 'utf8',
-    timeout: 10000, env: { ...process.env, TMPDIR: root, NODE_PATH: '', WDES_CHROMIUM: join(root, 'absent') },
+    timeout: 10000, env: { ...process.env, TMPDIR: root, HOME: root, USERPROFILE: root,
+      NODE_PATH: '', WDES_CHROMIUM: join(root, 'absent') },
   });
   return { cwd, root, run };
 }
@@ -26,11 +27,26 @@ test('doctor offers a real offline preview when browser tools are absent', t => 
   assert.equal(report.live, false);
   assert.ok(existsSync(report.preview));
   assert.match(report.next, /Playwright|WDES_CHROMIUM/);
+  if (!report.playwright) assert.ok(report.next.includes('npm install --prefix "$HOME/.wdes/tools"'));
   const launch = run('live', '--demo');
   assert.equal(launch.status, 2);
   assert.match(launch.stderr, /Playwright|WDES_CHROMIUM/);
   assert.deepEqual(readdirSync(cwd), []);
   assert.deepEqual(readdirSync(root).filter(name => name.startsWith('wdes-live-')), []);
+});
+
+test('Live finds a shared Playwright installation without configuring the project', t => {
+  const { cwd, root, run } = setup(t);
+  const library = join(root, '.wdes', 'tools', 'node_modules', 'playwright');
+  mkdirSync(library, { recursive: true });
+  writeFileSync(join(library, 'package.json'), '{"main":"index.js"}');
+  writeFileSync(join(library, 'index.js'), 'exports.chromium = {};');
+  const result = run('doctor');
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.playwright, true);
+  assert.equal(report.live, false, 'Respect an invalid WDES_CHROMIUM override');
+  assert.deepEqual(readdirSync(cwd), []);
 });
 
 test('the portable launcher only accepts local read-only requests', t => {
