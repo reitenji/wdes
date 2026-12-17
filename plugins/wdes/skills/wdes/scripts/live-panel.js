@@ -183,7 +183,25 @@
       .bar.guidance .variants.custom { display:none }
       .bar.working .request { opacity:.65 }
       .bar.working #pending { margin-bottom:4px }
+      dialog { border:0; padding:10px 16px 14px; width:100%; height:100%; max-width:none;
+        max-height:none; color:#e2e6f4; background:#0e1015; pointer-events:auto;
+        font:13px/1.35 system-ui,sans-serif; overscroll-behavior:contain }
+      dialog::backdrop { background:transparent }
+      dialog[open] { display:flex; flex-direction:column; gap:10px; align-items:center }
+      dialog nav { display:flex; align-items:center; gap:4px; width:100% }
+      dialog nav b { font-weight:600; margin-right:auto }
+      dialog nav button[aria-pressed=true] { background:#303644 }
+      dialog .stage { display:flex; justify-content:center; flex:1; width:100%; min-height:0 }
+      dialog iframe { border:0; background:white; color-scheme:light; border-radius:8px; width:100%; height:100% }
+      dialog.phone iframe { width:min(100%,390px) }
+      dialog section,dialog section.bar { position:static; max-height:46%; transform:none; flex:none }
+      dialog :is(#pick,#parent,#whole,#page,#rescan,#undo,.issues) { display:none }
+      dialog .bar header [data-selection] { max-width:180px }
+      dialog .bar #conversation { max-height:min(9em,18vh) }
+      dialog .bar #conversation p { margin-bottom:6px }
       @media(max-width:610px) {
+        dialog { padding:5px 6px 8px; gap:6px }
+        dialog section.bar { width:100% }
         .bar { bottom:8px; max-height:58vh; width:calc(100% - 12px) }
         .bar header { flex-wrap:wrap; gap:4px; padding:5px 7px }
         .bar .mark,.bar header [data-selection] { display:none }
@@ -197,6 +215,12 @@
       }
     </style>
     <div class="outline" hidden></div>
+    <dialog aria-label="Concept preview">
+      <nav aria-label="Preview width"><b>Concept preview</b>
+        <button id="fit" aria-pressed="true">Fit</button><button id="phone" aria-pressed="false">Phone</button>
+      </nav>
+      <div class="stage"></div>
+    </dialog>
     <section aria-label="WDES Live">
       <header>
         <svg class="mark" viewBox="0 0 26 22" aria-hidden="true"><path d="M2 4l5 14L13 4l5 14 6-14"/></svg>
@@ -223,7 +247,8 @@
           <div class="request">
             <select id="direction" aria-label="Design direction" hidden>
               <option value="auto">Freeform</option><option value="critique">Critique</option>
-              <option value="layout">Layout</option><option value="simplify">Simplify</option>
+              <option value="concept">Concept</option><option value="layout">Layout</option>
+              <option value="simplify">Simplify</option>
               <option value="bolder">Bolder</option><option value="quieter">Quieter</option>
               <option value="type">Typography</option><option value="color">Color</option>
             </select>
@@ -296,12 +321,41 @@
   const bar = !!session && focus === 'design';
   const history = [];
   const controls = get('#controls');
+  const dialog = get('dialog');
+  const stage = get('.stage');
+  const fit = get('#fit');
+  const phone = get('#phone');
+  function sizeConcept(narrow) {
+    dialog.classList.toggle('phone', narrow);
+    fit.setAttribute('aria-pressed', String(!narrow));
+    phone.setAttribute('aria-pressed', String(narrow));
+  }
+  fit.onclick = () => sizeConcept(false);
+  phone.onclick = () => sizeConcept(true);
+  dialog.oncancel = event => {
+    event.preventDefault();
+    if (!controls.disabled) showVariant(null);
+  };
+  let activeFrame = null;
+  function showConcept(variant) {
+    const frame = document.createElement('iframe');
+    frame.setAttribute('sandbox', '');
+    frame.referrerPolicy = 'no-referrer';
+    frame.title = variant.name;
+    frame.srcdoc = variant.srcdoc;
+    activeFrame = frame;
+    stage.replaceChildren(frame);
+    dialog.append(panel);
+    dialog.showModal();
+    choose.lastChild.textContent = 'Choose';
+  }
   function lockControls(locked) {
     panel.classList.toggle('working', locked);
     controls.disabled = locked;
     for (const details of controls.querySelectorAll('details')) details.inert = locked;
     controls.setAttribute('aria-busy', String(locked));
     tools.disabled = locked;
+    fit.disabled = phone.disabled = stage.inert = locked;
     for (const button of [assistant, pick, get('#page'), get('#rescan')]) button.disabled = locked;
     if (locked && picking) setPicking(false);
   }
@@ -435,6 +489,7 @@
   }
 
   function highlight() {
+    if (dialog.open) { outline.hidden = true; return; }
     if (bar) placeBar();
     const node = picking ? hovered : selected;
     outline.hidden = !node?.isConnected || panel.classList.contains('compact');
@@ -488,6 +543,13 @@
     resume.hidden = true;
     original.hidden = false;
     if (!preview) return;
+    if (dialog.open) {
+      dialog.close();
+      activeFrame = null;
+      stage.replaceChildren();
+      shadow.append(panel);
+      choose.lastChild.textContent = editing ? 'Review' : 'Choose';
+    }
     for (const change of preview.changes) restoreNode(change);
     preview = null;
     if (!bar) generateButton.textContent = 'Generate';
@@ -500,6 +562,7 @@
 
   function clearVariants() {
     restore();
+    sizeConcept(false);
     proposal = null;
     supplied = null;
     request = null;
@@ -542,7 +605,7 @@
   // A bottom dock can hide the very lines a user is comparing on a phone.
   // Only adjust the page in response to a preview or opening the profile.
   function revealPreview() {
-    if (!selected?.isConnected || panel.classList.contains('compact')) return;
+    if (dialog.open || !selected?.isConnected || panel.classList.contains('compact')) return;
     const target = selected.getBoundingClientRect();
     const dock = panel.getBoundingClientRect();
     if (target.right <= dock.left || target.left >= dock.right ||
@@ -563,7 +626,8 @@
     if (!isCurrent()) return refresh();
     status.textContent = '';
     if (variant) {
-      const changes = [variant, ...(variant.parts || [])].map(({ path, styles }) => {
+      if (variant.concept) showConcept(variant);
+      const changes = variant.concept ? [] : [variant, ...(variant.parts || [])].map(({ path, styles }) => {
         const node = path ? proposal.elements.get(path) : selected;
         const before = node.getAttribute('style');
         for (const [property, value] of Object.entries(styles)) node.style.setProperty(property, value, 'important');
@@ -672,10 +736,10 @@
     for (const tab of tabs.children) tab.setAttribute('aria-pressed', String(tab.dataset.focus === mode));
     for (const variant of proposal.variants) {
       const button = document.createElement('button');
-      if (mode !== 'custom' || !next.message) button.append(thumbnail(variant));
+      if (!variant.concept && (mode !== 'custom' || !next.message)) button.append(thumbnail(variant));
       button.append(document.createTextNode(variant.name));
       button.setAttribute('aria-pressed', 'false');
-      button.title = [variant, ...(variant.parts || [])].map(({ path, styles }) =>
+      button.title = variant.concept ? 'Preview a separate layout' : [variant, ...(variant.parts || [])].map(({ path, styles }) =>
         (path ? path + ' · ' : '') + Object.entries(styles).map(([key, value]) => key + ' ' + value).join(' · ')
       ).join('\n');
       if (mode !== 'custom' && votes(variant)) button.title += ' · Project votes ' + votes(variant);
@@ -752,7 +816,8 @@
     if (controls.disabled) return;
     if ((!proposal || (intent === 'design' && !supplied)) && !present('design')) return;
     if (!isCurrent()) return refresh();
-    const current = preview && proposal.variants.find(item => item.name === preview.name);
+    const option = preview && proposal.variants.find(item => item.name === preview.name);
+    const current = option?.concept ? { name: option.name, concept: option.concept } : option;
     const result = scan(selected, true);
     const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
     const text = brief.value.trim().slice(0, 640);
@@ -917,11 +982,12 @@
     const choice = { event: 'choice', selector: editing ? selectedKey : proposal.selector, name: preview.name };
     if (mode !== 'custom') choice.focus = mode;
     const item = proposal.variants.find(item => item.name === preview.name);
-    if (editing || mode !== 'custom' || proposal.requestId) choice.styles = item.styles;
+    if (item.concept) choice.concept = true;
+    else if (editing || mode !== 'custom' || proposal.requestId) choice.styles = item.styles;
     if (item.parts) choice.parts = item.parts;
     if (proposal.requestId) choice.requestId = proposal.requestId;
     report(choice);
-    status.textContent = editing ? 'Confirm in the WDES review tab.' : 'Choice sent to the session. Source files unchanged.';
+    status.textContent = editing && !item.concept ? 'Confirm in the WDES review tab.' : 'Choice sent to the session. Source files unchanged.';
   };
   pick.onclick = () => setPicking(!picking);
   get('#page').onclick = () => select(null);
@@ -984,5 +1050,9 @@
     choose.disabled = !preview;
     if (scores) preferences = scores;
   }
-  return { update, refresh, reviewed, connection };
+  function conceptFrame() {
+    if (!dialog.open || activeFrame?.parentNode !== stage || activeFrame.getAttribute('sandbox') !== '') return null;
+    return activeFrame;
+  }
+  return { update, refresh, reviewed, connection, conceptFrame };
 }

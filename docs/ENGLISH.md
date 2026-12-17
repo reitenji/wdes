@@ -2,7 +2,7 @@
 
 WDES is a UI/UX skill for designing and testing web interfaces. Start from a product task, compare visual directions with real content, then verify how the chosen design works in a browser. [Full guide](../README.md) · [Türkçe](../README.tr.md)
 
-![WDES Studio showing three design directions, an interactive booking example and color settings](wdes-studio-en.png)
+[Try the interactive demo](https://reitenji.github.io/wdes/) or open [the same file locally](../plugins/wdes/skills/wdes/assets/preview.html). Compare three ways to show the same train departures, museum schedule or cash flow.
 
 ## Try it
 
@@ -19,10 +19,11 @@ codex plugin marketplace add reitenji/wdes --ref main
 codex plugin add wdes@wdes-marketplace
 ```
 
-For a different agent with directory-based skills, follow the [portable skill guide](STANDALONE.md). The written guidance works without installing a CLI. Browser automation and generated exports need the optional tools below.
+For Claude Code, Cursor and other clients, see [installation](../README.md#installation) or the [portable skill guide](STANDALONE.md). Standalone design reviews need Node.js 20+ only. Live additionally needs Playwright and Chromium. Studio and audit commands use the native CLI.
 
 | Ask WDES | What to expect |
 | --- | --- |
+| `$wdes preview Show two layouts for the workshop queue` | An offline HTML review of two approaches to the same visitor task |
 | `$wdes studio Design a booking page for a lakeside cabin` | A product brief, three visual directions and a task to verify |
 | `$wdes typeset Fix the cramped mobile title in ProductHeader` | A scoped adjustment to type and wrapping |
 | `$wdes live demo` | An interactive preview of a sample page |

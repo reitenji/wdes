@@ -15,9 +15,10 @@ const allowed = new Set([
   'grid-template-columns', 'grid-column', 'flex-wrap', 'flex-direction', 'flex-basis',
 ]);
 
-// Only send reviewed style data into the page. No markup, script or CSS rules.
+// Only the declaration map can touch the original nodes. Structural concepts
+// are separate sandbox documents and are never candidates for a source edit.
 function parseVariants(text) {
-  const { selector, variants = [], requestId, message } = JSON.parse(text);
+  const { selector, variants = [], requestId, message, lang } = JSON.parse(text);
   if (message !== undefined && (!requestId || typeof message !== 'string' ||
       !message.trim() || message.length > 1200)) throw Error('Invalid assistant response.');
   if (requestId !== undefined && (typeof requestId !== 'string' || !/^[a-f0-9]{32}$/.test(requestId))) {
@@ -41,12 +42,17 @@ function parseVariants(text) {
   }
   const names = new Set(['original', 'choose']);
   return { selector, ...(requestId && { requestId }), ...(message && { message: message.trim() }),
-    variants: variants.map(({ name, styles, parts }) => {
+    variants: variants.map(({ name, styles, parts, concept }) => {
     if (typeof name !== 'string' || !name.trim() || name.length > 40 ||
         names.has(name.trim().toLowerCase())) {
-      throw Error('Each alternative needs a distinct short name and styles.');
+      throw Error('Each alternative needs a distinct short name.');
     }
     names.add(name.trim().toLowerCase());
+    if (concept !== undefined) {
+      if (styles !== undefined || parts !== undefined) throw Error('Keep concepts separate from style edits.');
+      const compile = typeof conceptDocument === 'function' ? conceptDocument : require('./concept.cjs');
+      return { name: name.trim(), concept, srcdoc: compile(concept, lang) };
+    }
     validateStyles(styles);
     const item = { name: name.trim(), styles };
     if (parts !== undefined) {
@@ -182,7 +188,7 @@ async function inspect(page, config, emit) {
   }
   const connect = typeof createAssistant === 'function' ? createAssistant : require('./live-agent.cjs');
   // Only a local poll with --view can request pixels. The page receives neither
-  // the capture nor its filesystem path. Keep one image in the private session.
+  // the capture nor its filesystem path. Keep only the latest pair in the private session.
   const agent = config.session && await connect(config.session, async () => {
     if (!sameTarget(page.url(), original)) throw Error('Target changed.');
     const size = await page.evaluate(() => ({
@@ -194,7 +200,9 @@ async function inspect(page, config, emit) {
     const height = Math.min(size.height, 14000, Math.floor(20000000 / width));
     const png = await page.screenshot({
       fullPage: true, clip: { x: 0, y: 0, width, height }, scale: 'css', timeout: 8000,
-      style: ':host([data-wdes-live]), [data-wdes-live] { visibility: hidden !important }',
+      // A modal renders in the top layer, independently of its host.
+      style: ':host([data-wdes-live]), [data-wdes-live] { visibility: hidden !important } ' +
+        ':host([data-wdes-live]) dialog[open] { opacity: 0 !important }',
       mask: [page.locator('body :is(input, textarea, [contenteditable], iframe):visible')],
       maskColor: '#495064',
     });
@@ -202,8 +210,22 @@ async function inspect(page, config, emit) {
     const { dirname, join } = require('node:path');
     const path = join(dirname(config.variants), 'page.png');
     fs.writeFileSync(path, png, { mode: 0o600 });
+    // Show the assistant the design being refined as well as the masked original.
+    // Only the isolated concept surface is eligible, never an app iframe.
+    const frame = await handle.evaluateHandle(({ panel }) => panel.conceptFrame());
+    let concept;
+    try {
+      const element = frame.asElement();
+      const bounds = await element?.boundingBox();
+      if (bounds && bounds.width <= 4096 && bounds.height <= 4096) {
+        const image = await element.screenshot({ scale: 'css', timeout: 3000 });
+        const path = join(dirname(config.variants), 'concept.png');
+        fs.writeFileSync(path, image, { mode: 0o600 });
+        concept = { path, width: image.readUInt32BE(16), height: image.readUInt32BE(20) };
+      }
+    } finally { await frame.dispose(); }
     return { path, width, height, pixelWidth: png.readUInt32BE(16), pixelHeight: png.readUInt32BE(20),
-      scroll: size.scroll, cropped: width < size.width || height < size.height };
+      scroll: size.scroll, cropped: width < size.width || height < size.height, concept };
   });
   let connection;
   try {
@@ -229,7 +251,7 @@ async function inspect(page, config, emit) {
         for (const event of await handle.evaluate(state => state.events.splice(0))) {
           agent?.observe(event);
           emit(event);
-          if (editor && (event.event === 'choice' || event.event === 'undo')) {
+          if (editor && ((event.event === 'choice' && !event.concept) || event.event === 'undo')) {
             const result = await editor.review(page, event);
             emit(result);
             if (result.event === 'applied' || result.event === 'undone') {
@@ -250,7 +272,7 @@ async function inspect(page, config, emit) {
             if (!reply && next.size > 16384) throw Error('Preview data must fit in 16 KiB.');
             const data = parseVariants(reply || fs.readFileSync(config.variants, 'utf8'));
             const accepted = await handle.evaluate(({ panel }, value) => {
-              if (!value.variants.every(item => [item, ...(item.parts || [])].every(part =>
+              if (!value.variants.every(item => item.concept || [item, ...(item.parts || [])].every(part =>
                   Object.entries(part.styles).every(([key, style]) => CSS.supports(key, style))))) return false;
               return panel.update(value);
             }, data);
@@ -450,8 +472,12 @@ async function main() {
     return;
   }
   const { chromium } = require('playwright');
+  return runBrowser(config, chromium, process.env.WDES_CHROMIUM);
+}
+
+async function runBrowser(config, chromium, executablePath) {
   const browser = await chromium.launch({
-    headless: config.once, executablePath: process.env.WDES_CHROMIUM || undefined,
+    headless: config.once, executablePath: executablePath || undefined,
   });
   try {
     if (config.pages) return await compare(browser, config);
@@ -462,7 +488,7 @@ async function main() {
   }
 }
 
-module.exports = { inspect, parseVariants, sameTarget };
+module.exports = { inspect, parseVariants, sameTarget, runBrowser };
 if (!module.parent) main().catch(error => {
   console.error(error.message);
   process.exitCode = 1;

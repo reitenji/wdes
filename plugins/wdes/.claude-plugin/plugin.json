@@ -1,0 +1,22 @@
+{
+  "name": "wdes",
+  "icon": "./skills/wdes/assets/wdes.png",
+  "version": "4.3.2",
+  "license": "MIT",
+  "description": "Design, compare and refine web interfaces with your coding assistant. Preview layouts, review accessibility and test the result in a browser.",
+  "author": {
+    "name": "reitenji"
+  },
+  "homepage": "https://github.com/reitenji/wdes",
+  "repository": "https://github.com/reitenji/wdes",
+  "keywords": [
+    "web-design",
+    "ui",
+    "ux",
+    "frontend",
+    "accessibility",
+    "design-system",
+    "responsive-design",
+    "design-engineering"
+  ]
+}

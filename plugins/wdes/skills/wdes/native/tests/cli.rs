@@ -27,9 +27,28 @@ fn plugin_manifests_and_cli_have_one_version() {
     let manifest = read_json(&plugin.join("plugin.json")).unwrap();
     let compat = read_json(&plugin.join(".codex-plugin/plugin.json")).unwrap();
     let market = read_json(&repo().join(".agents/plugins/marketplace.json")).unwrap();
-    for key in ["name", "description", "version"] {
+    let claude = read_json(&plugin.join(".claude-plugin/plugin.json")).unwrap();
+    let claude_market = read_json(&repo().join(".claude-plugin/marketplace.json")).unwrap();
+    assert_eq!(manifest["license"], "MIT");
+    for key in ["name", "description", "version", "license"] {
         assert_eq!(manifest[key], compat[key]);
+        assert_eq!(manifest[key], claude[key]);
     }
+    assert_eq!(
+        manifest["extensions"]["com.openai"]["interface"],
+        compat["interface"]
+    );
+    for key in ["composerIcon", "logo"] {
+        assert!(plugin
+            .join(compat["interface"][key].as_str().unwrap())
+            .is_file());
+    }
+    assert_eq!(claude_market["name"], market["name"]);
+    assert_eq!(claude_market["plugins"][0]["name"], claude["name"]);
+    assert_eq!(
+        claude_market["plugins"][0]["source"],
+        market["plugins"][0]["source"]["path"]
+    );
     let version = env!("CARGO_PKG_VERSION");
     assert_eq!(manifest["version"], version);
     let readme = std::fs::read_to_string(repo().join("README.md")).unwrap();

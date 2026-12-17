@@ -1,0 +1,128 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { chromium } = require('playwright');
+
+async function check() {
+  const skill = path.resolve(__dirname, '../plugins/wdes/skills/wdes');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wdes-review-'));
+  const launcher = path.join(skill, 'scripts/wdes.cjs');
+  const demo = spawnSync(process.execPath, [launcher, 'live', '--demo', '--lang', 'tr', '--once', '--focus', 'design'],
+    { cwd: dir, encoding: 'utf8', timeout: 30000 });
+  assert.equal(demo.status, 0, demo.stderr);
+  const resultDemo = JSON.parse(demo.stdout);
+  assert.equal(resultDemo.selector, '#headline');
+  assert.ok(resultDemo.variants.length >= 2);
+  const browser = await chromium.launch({ executablePath: process.env.WDES_CHROMIUM || undefined });
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' });
+    const errors = [];
+    page.setDefaultTimeout(5000);
+    page.on('pageerror', err => errors.push(err.message));
+    await page.route(/^https?:/, route => { errors.push('External request'); return route.abort(); });
+    await page.goto(pathToFileURL(path.join(skill, 'assets/preview.html')).href);
+    const frame = page.frameLocator('iframe');
+    const options = page.locator('#variants button');
+    const fit = node => node.evaluate(el => el.scrollWidth <= el.clientWidth + 1);
+    await frame.getByText('Bern', { exact: true }).waitFor();
+    assert.equal(await page.locator('iframe').getAttribute('sandbox'), '');
+    assert.equal(await page.locator('iframe').evaluate(el => el.contentDocument), null);
+    await page.getByRole('button', { name: 'Install WDES' }).click();
+    const install = page.locator('#install-dialog');
+    for (const [client, agent] of [['Codex','codex'], ['Claude Code','claude-code'], ['Cursor','cursor']]) {
+      await install.getByRole('button', { name: client }).click();
+      assert.equal(await install.locator('#command').inputValue(), 'npx skills add reitenji/wdes --skill wdes --agent ' + agent);
+      for (const width of [320, 390, 451, 512, 1280]) {
+        await page.setViewportSize({ width, height: 720 });
+        assert.ok(await install.locator('#command').evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight));
+        assert.ok(await install.locator('#copy-command').evaluate(el => el.scrollWidth <= el.clientWidth && el.clientHeight <= 44));
+      }
+    }
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'install');
+    await page.getByRole('button', { name: 'Phone' }).click();
+    assert.equal((await page.locator('iframe').boundingBox()).width, 390);
+    await page.getByRole('button', { name: 'Fit' }).click();
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await options.last().getAttribute('aria-pressed'), 'true');
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await options.nth(1).getAttribute('aria-pressed'), 'true');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
+      configurable: true, value: { writeText: async text => { window.lastBrief = text; } },
+    }));
+    await page.getByRole('button', { name: 'Copy brief' }).click();
+    assert.match(await page.evaluate(() => window.lastBrief), /Station board/);
+    assert.ok(await page.locator('#copy .check').isVisible(), 'Phone users need visible copy confirmation');
+    await options.last().click();
+    assert.ok(!await page.locator('#copy .check').isVisible());
+    await options.nth(1).click();
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+    await page.locator('#copy').click();
+    await page.locator('dialog[open]').waitFor();
+    assert.match(await page.locator('#brief').inputValue(), /Station board/);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'copy');
+
+    await page.goto(pathToFileURL(path.join(skill, 'assets/preview.html')).href + '?example=exhibition&design=2#tr');
+    assert.equal(await page.locator('#cases').inputValue(), 'Sergi');
+    assert.equal(await options.last().getAttribute('aria-pressed'), 'true');
+    await frame.locator('summary').first().click();
+    assert.match(await frame.locator('details').first().innerText(), /Rıhtım/);
+
+    for (const lang of ['en', 'tr']) {
+      await page.locator('#' + lang).click();
+      for (const [index, sample] of ['Bern', '17:30', '1,790'].entries()) {
+        await page.locator('select').selectOption({ index });
+        assert.equal(await options.count(), 3);
+        for (let i = 0; i < 3; i++) {
+          await options.nth(i).click();
+          const name = await options.nth(i).textContent();
+          await page.frames()[1].waitForFunction(title => document.title === title, name);
+          assert.equal(await frame.locator('html').getAttribute('lang'), lang);
+          const content = await frame.locator('body').innerText();
+          assert.ok(content.replaceAll('.', ',').includes(sample), name + ' lost ' + sample);
+          if (index === 2 && i === 1) {
+            const shares = await frame.locator('figure div').allTextContents();
+            assert.equal(shares.reduce((sum, label) => sum + parseInt(label, 10), 0), 100);
+          }
+          for (const [width, height] of [[320, 640], [390, 844], [820, 900], [1440, 900]]) {
+            await page.setViewportSize({ width, height });
+            await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+            assert.ok(await fit(page.locator('html')), 'Toolbar ' + lang + ' ' + name + ' ' + width);
+            assert.ok(await fit(frame.locator('html')), 'Layout ' + lang + ' ' + name + ' ' + width);
+          }
+        }
+      }
+    }
+    const title = 'Orders </script><script>alert(1)</script>';
+    const html = '<main><h1>Orders</h1><details><summary>2 open</summary>Pending approval</details></main>';
+    fs.writeFileSync(path.join(dir, 'review.json'), JSON.stringify({ title, lang: 'tr',
+      variants: [{ name: 'Approval', reason: 'Surface the blocker.', concept: {
+        html, css: 'h1{animation:move 2s infinite}@keyframes move{to{transform:rotateX(30deg)}}',
+      } }],
+    }));
+    const result = spawnSync(process.execPath, [path.join(skill, 'scripts/preview.cjs'),
+      '--input', 'review.json', '--out', 'review.html'], { cwd: dir, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    await page.goto(pathToFileURL(path.join(dir, 'review.html')).href);
+    assert.equal(await page.locator('html').getAttribute('lang'), 'tr');
+    assert.equal(await page.locator('#install').count(), 0);
+    assert.equal(await options.count(), 1);
+    assert.equal(await frame.locator('h1').evaluate(el => getComputedStyle(el).animationName), 'none');
+    await frame.locator('summary').click();
+    assert.match(await frame.locator('details').innerText(), /Pending approval/);
+    assert.equal(await page.locator('iframe').evaluate(el => el.contentDocument), null);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+check().catch(error => { console.error(error); process.exitCode = 1; });
