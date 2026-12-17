@@ -176,9 +176,23 @@
     return hasContent(node);
   }
 
+  function visible(node) {
+    return !node.closest(excluded) &&
+      node.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  }
+
+  function hasLabelTarget(node) {
+    if (!node.matches('input[type="radio" i], input[type="checkbox" i]')) return false;
+    return Array.from(node.labels).some(label => {
+      if (!visible(label) || getComputedStyle(label).pointerEvents === 'none') return false;
+      if (Array.from(label.querySelectorAll(controls)).some(other => other !== node)) return false;
+      // A wrapped inline label may have a large bounding box but only thin clickable lines.
+      return Array.from(label.getClientRects()).some(box => box.width >= 24 && box.height >= 24);
+    });
+  }
+
   function inspect(node) {
-    if (node.closest(excluded) ||
-        !node.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return;
+    if (!visible(node)) return;
     if (node.matches('img:not([alt]):not([role="presentation" i], [role="none" i])')) {
       add(node, 'A11Y-011', 'Image has no alt attribute. Check whether it conveys information or is decorative.');
     }
@@ -188,7 +202,7 @@
     }
     if (node.matches(':disabled, [aria-disabled="true" i]') || getComputedStyle(node).pointerEvents === 'none') return;
     const box = node.getBoundingClientRect();
-    if (box.width < 24 || box.height < 24) {
+    if ((box.width < 24 || box.height < 24) && !hasLabelTarget(node)) {
       add(node, 'A11Y-007', 'Target is under 24 × 24 CSS px. Check spacing and other applicable exceptions.');
     }
   }

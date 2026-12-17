@@ -57,8 +57,9 @@
       #assistant[data-state=busy] { background:#413421; color:#ffda97 }
       #connect { border-top:1px solid var(--line); padding:12px 15px; color:var(--quiet) }
       #connect div + div { display:flex; gap:6px; margin-top:8px }
-      #connect-prompt { flex:1; min-width:0; border:1px solid #494b55; border-radius:7px; padding:6px;
+      #connect-prompt,#implementation { flex:1; min-width:0; border:1px solid #494b55; border-radius:7px; padding:6px;
         color:var(--ink); background:#101115; font:12px/1.4 ui-monospace,monospace; resize:none }
+      #implementation { width:100%; margin-top:6px }
       #copy { background:#34363f }
       #pick { color:var(--blue); background:#93acff1a }
       #pick:hover,#pick[aria-pressed=true] { color:#121934; background:var(--blue) }
@@ -113,8 +114,8 @@
       .sample.breaks em { height:4px }
       .action button { flex:1; min-height:36px; border-radius:9px }
       #original { border-color:#ffffff2b; color:#dcdee8 }
-      #choose { background:var(--blue); color:#141a2b; font-weight:650 }
-      #choose:enabled:hover { background:#c2d2ff }
+      #choose,#handoff { background:var(--blue); color:#141a2b; font-weight:650 }
+      :is(#choose,#handoff):enabled:hover { background:#c2d2ff }
       .issues { padding:0 15px; border-top:1px solid var(--line) }
       .summary { padding:11px 0; font-size:12px; color:var(--quiet) }
       #count { font-weight:500; display:flex; align-items:center; gap:7px }
@@ -176,6 +177,7 @@
       .bar #conversation { font-size:13px; max-height:9em; overflow:auto; padding:0 7px }
       .bar #conversation strong { display:none }
       .bar .action { gap:4px; margin-top:7px; flex-wrap:wrap }
+      .bar [role=status]:not(:empty) { padding:0 12px 7px }
       .bar .action button { min-height:34px; padding:4px 7px; flex:auto }
       .bar .action #back,.bar .action #forward { font-size:17px; flex:0 0 34px }
       .bar #name { padding:0 5px; font-size:12px; text-align:center; overflow-wrap:anywhere; flex:1 1 100px }
@@ -199,6 +201,10 @@
       dialog .bar header [data-selection] { max-width:180px }
       dialog .bar #conversation { max-height:min(9em,18vh) }
       dialog .bar #conversation p { margin-bottom:6px }
+      @media(max-width:610px), (max-height:600px) {
+        .bar .preview:has(#handoff:not([hidden])) #conversation { display:none }
+        dialog section.bar:has(#handoff:not([hidden])) { max-height:60% }
+      }
       @media(max-width:610px) {
         dialog { padding:5px 6px 8px; gap:6px }
         dialog section.bar { width:100% }
@@ -216,7 +222,7 @@
     </style>
     <div class="outline" hidden></div>
     <dialog aria-label="Concept preview">
-      <nav aria-label="Preview width"><b>Concept preview</b>
+      <nav aria-label="Preview width"><b>Concept · Layout only</b>
         <button id="fit" aria-pressed="true">Fit</button><button id="phone" aria-pressed="false">Phone</button>
       </nav>
       <div class="stage"></div>
@@ -276,7 +282,9 @@
             <button id="previous" hidden>Previous</button>
             <button id="original"><svg viewBox="0 0 20 20"><path d="M6 3L2 7l4 4M2 7h9a5 5 0 0 1 0 10H8"/></svg>Original</button>
             <button id="choose" disabled><svg viewBox="0 0 20 20"><path d="M3 10l4 4L17 4"/></svg>Choose</button>
+            <button id="handoff" hidden>Copy request</button>
           </div>
+          <textarea id="implementation" aria-label="Implementation request" readonly hidden rows="3"></textarea>
         </div>
         <div class="issues"><div class="summary"><strong id="count"></strong><span id="metrics"></span></div>
           <details id="profile" hidden><summary>Line widths</summary><ol></ol></details>
@@ -295,6 +303,8 @@
   const status = get('[role=status]');
   const variants = get('.variants');
   const choose = get('#choose');
+  const handoff = get('#handoff');
+  const implementation = get('#implementation');
   if (editing) {
     choose.lastChild.textContent = 'Review';
     get('#undo').hidden = false;
@@ -539,7 +549,14 @@
     }
   }
 
+  function clearHandoff() {
+    handoff.hidden = implementation.hidden = true;
+    implementation.value = '';
+    choose.hidden = false;
+  }
+
   function restore() {
+    clearHandoff();
     resume.hidden = true;
     original.hidden = false;
     if (!preview) return;
@@ -640,16 +657,23 @@
         brief.placeholder = 'What should stay? What should change?';
       }
       for (const option of variants.children) option.setAttribute('aria-pressed', String(button === option));
-      if (bar && mode === 'custom') {
+      if (bar && mode !== 'custom' && !panel.classList.contains('guidance')) {
+        const box = selected.getBoundingClientRect();
+        if (Math.max(box.top, innerHeight - box.bottom) <= panel.offsetHeight + 24) {
+          guided(true);
+          original.focus({ preventScroll: true });
+        }
+      }
+      if (bar && (mode === 'custom' || panel.classList.contains('guidance'))) {
         const index = proposal.variants.indexOf(variant);
         const total = proposal.variants.length;
         get('#name').hidden = false;
         get('#name').textContent = (total > 1 ? (index + 1) + '/' + total + ' · ' : '') + variant.name;
         get('#back').hidden = get('#forward').hidden = total === 1;
-        amount.value = '1';
+        if (mode === 'custom') amount.value = '1';
       }
       choose.disabled = false;
-    } else if (bar && last && mode === 'custom') {
+    } else if (bar && last && (mode === 'custom' || panel.classList.contains('guidance'))) {
       original.hidden = true;
       resume.hidden = false;
       resume.onclick = () => variants.children[proposal.variants.findIndex(v => v.name === last)]?.click();
@@ -820,6 +844,7 @@
     const current = option?.concept ? { name: option.name, concept: option.concept } : option;
     const result = scan(selected, true);
     const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
+    clearHandoff();
     const text = brief.value.trim().slice(0, 640);
     if (bar && direction.value === 'critique') intent = 'critique';
     if (session && !history.length && !preview && !supplied) guided(true);
@@ -987,7 +1012,34 @@
     if (item.parts) choice.parts = item.parts;
     if (proposal.requestId) choice.requestId = proposal.requestId;
     report(choice);
-    status.textContent = editing && !item.concept ? 'Confirm in the WDES review tab.' : 'Choice sent to the session. Source files unchanged.';
+    if (editing && !item.concept) {
+      status.textContent = 'Confirm in the WDES review tab.';
+    } else if (choice.requestId) {
+      // Keep inspected content, assistant prose and the connection code out of the prompt.
+      const number = proposal.variants.indexOf(item) + 1;
+      implementation.value = /^tr(-|$)/i.test(document.documentElement.lang)
+        ? 'WDES Live’da seçtiğim ' + number + '. tasarımı mevcut bileşenlere uygula (istek ' + choice.requestId + '). İşlevleri koru, telefonda ve masaüstünde doğrula. Seçimi bulamıyorsan tekrar seçmemi iste.'
+        : 'Implement my WDES Live choice, design ' + number + ' (request ' + choice.requestId + '), in the existing components. Preserve behavior and verify on phone and desktop. If you cannot find the choice, ask me to select it again.';
+      choose.hidden = true;
+      handoff.hidden = false;
+      handoff.focus({ preventScroll: true });
+      status.textContent = 'Files unchanged. To apply, paste the request in the same AI chat.';
+    } else status.textContent = 'Choice sent to the session. Source files unchanged.';
+  };
+  handoff.onclick = async () => {
+    const text = implementation.value;
+    try {
+      await navigator.clipboard.writeText(text);
+      if (implementation.value !== text) return;
+      implementation.hidden = true;
+      status.textContent = 'Copied. Paste the request in the same AI chat to apply this design.';
+    } catch {
+      if (implementation.value !== text) return;
+      implementation.hidden = false;
+      implementation.focus();
+      implementation.select();
+      status.textContent = 'Copy the selected text and paste it in the same AI chat.';
+    }
   };
   pick.onclick = () => setPicking(!picking);
   get('#page').onclick = () => select(null);

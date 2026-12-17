@@ -377,10 +377,59 @@ async function run() {
     assert.equal(decision.concept, true);
     assert.equal(decision.styles, undefined);
     assert.equal(decision.name, 'New hierarchy');
+    assert.equal(decision.requestId, request.requestId);
+    assert.match(await dock.getByRole('status').innerText(), /same AI chat/);
+    for (const [width, height] of [[320, 640], [844, 390], [1280, 780]]) {
+      await live.setViewportSize({ width, height });
+      // Wide system fonts can push the copy button onto a third row.
+      await button('Copy request').evaluate((el, wrap) => el.style.flexBasis = wrap ? '100%' : '', width === 320);
+      const bounds = await dock.locator('section').boundingBox();
+      const hint = await dock.getByRole('status').boundingBox();
+      assert.ok(await dialog.locator('iframe').evaluate(el => el.clientHeight > 130));
+      assert.ok(hint.y + hint.height <= bounds.y + bounds.height,
+        `Keep the implementation hint in view at ${width} × ${height}`);
+    }
+    await live.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: {
+      writeText: async text => { window.copied = text; },
+    } }));
+    await button('Copy request').click();
+    const copied = await live.evaluate(() => window.copied);
+    assert.ok(copied.includes(request.requestId) && copied.includes('design 1'));
+    assert.ok(!copied.includes(id) && !copied.includes(decision.name));
+    await live.evaluate(() => { navigator.clipboard.writeText = async () => { throw Error('Denied'); }; });
+    await button('Copy request').click();
+    const manual = dock.getByRole('textbox', { name: 'Implementation request' });
+    await manual.waitFor();
+    assert.equal(await manual.inputValue(), copied);
+    assert.equal(await manual.evaluate(el => el.selectionEnd - el.selectionStart), copied.length);
     await live.keyboard.press('Escape');
     assert.equal(await dialog.count(), 0);
+    assert(await manual.isHidden() && await button('Copy request').isHidden());
     assert.equal(await live.locator('#draft').inputValue(), 'Unsaved draft');
     assert.equal(await live.locator('#title').evaluate(el => el.style.color), '');
+    await live.setViewportSize({ width: 1100, height: 850 });
+    await live.evaluate(() => {
+      const card = document.createElement('main');
+      card.id = 'return';
+      card.style.cssText = 'position:absolute;left:250px;top:90px;width:600px;height:530px;box-sizing:border-box';
+      card.innerHTML = '<h1>Return</h1><p>Choose a method</p><button>Continue</button>';
+      document.body.append(card);
+    });
+    const card = live.locator('#return');
+    await button('Pick').click();
+    await card.click({ position: { x: 4, y: 4 } });
+    await button('Tools').click();
+    await dock.locator('.variants button').filter({ hasText: 'Action first' }).click();
+    const bounds = await card.boundingBox();
+    assert.ok((await dock.locator('section').boundingBox()).y >= bounds.y + bounds.height,
+      'Tools must make room for the selection when the compact controls fit below it.');
+    await button('Next design').click();
+    assert.doesNotMatch(await dock.locator('#name').innerText(), /Action first/);
+    await button('Original').click();
+    await button('Show design').click();
+    await button('Original').click();
+    await button('Tools').click();
+    assert.ok(await dock.locator('.variants').isVisible());
     await live.close();
     await design;
   } finally {

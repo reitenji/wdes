@@ -167,6 +167,32 @@ fn headless_page_and_component_checks() {
 
 #[test]
 #[ignore = "requires Chromium and Playwright"]
+fn live_accounts_for_the_clickable_label_of_a_small_choice() {
+    let dir = tempfile::tempdir().unwrap();
+    let html = r#"<!doctype html><style>
+      label, a { display:block; width:160px; height:48px }
+      input { width:13px; height:13px }
+    </style>
+    <label><input type="radio" id="pickup">Pickup</label>
+    <input type="checkbox" id="gift"><label for="gift">Gift wrap</label>
+    <label style="height:20px"><input type="radio" id="small">Other</label>
+    <input type="checkbox" id="hidden"><label for="hidden" hidden>Insurance</label>
+    <input type="radio" id="blocked"><label for="blocked" style="pointer-events:none">Courier</label>
+    <input type="radio" id="link"><label for="link"><a href="/">Terms</a></label>"#;
+    fs::write(dir.path().join("choices.html"), html).unwrap();
+    let page = live(dir.path(), "choices.html", None, true);
+    let targets: Vec<_> = page["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|row| row["rule"] == "A11Y-007")
+        .map(|row| row["selector"].as_str().unwrap())
+        .collect();
+    assert_eq!(targets, ["#small", "#hidden", "#blocked", "#link"]);
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
 fn typography_prompts_are_separate_and_do_not_quote_the_page() {
     let dir = tempfile::tempdir().unwrap();
     let html = r#"<!doctype html><html lang="en"><title>Review</title>

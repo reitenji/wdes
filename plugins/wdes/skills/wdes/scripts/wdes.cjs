@@ -8,6 +8,7 @@ const path = require('node:path');
 const { randomBytes } = require('node:crypto');
 const { pathToFileURL } = require('node:url');
 const { parseArgs } = require('node:util');
+const { browserTools, runBrowser } = require('./live.cjs');
 
 const usage = `node scripts/wdes.cjs doctor
 node scripts/wdes.cjs live (--demo [--lang en|tr] | --url <project.html or loopback URL>)
@@ -29,31 +30,6 @@ function target(source) {
   if (relative.startsWith('..' + path.sep) || path.isAbsolute(relative) ||
       !/\.html?$/i.test(file) || !fs.statSync(file).isFile()) throw Error(error);
   return pathToFileURL(file).href;
-}
-
-function browserTools() {
-  let playwright;
-  for (const name of ['playwright', '@playwright/test', 'playwright-core']) {
-    try { playwright = require.resolve(name, { paths: [process.cwd(), __dirname] }); break; }
-    catch (error) { if (error.code !== 'MODULE_NOT_FOUND') throw error; }
-  }
-  const chrome = process.platform === 'darwin'
-    ? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']
-    : process.platform === 'win32'
-    ? [process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA]
-        .filter(Boolean).map(dir => path.join(dir, 'Google/Chrome/Application/chrome.exe'))
-    : ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'];
-  const { chromium } = playwright ? require(playwright) : {};
-  const candidates = process.env.WDES_CHROMIUM ? [process.env.WDES_CHROMIUM] : [...chrome, chromium?.executablePath()];
-  const executable = candidates.find(file => {
-    if (!file || !path.isAbsolute(file)) return false;
-    try { fs.accessSync(file, fs.constants.X_OK); return fs.statSync(file).isFile(); }
-    catch { return false; }
-  });
-  const next = !playwright ? 'Install Playwright in a separate tools folder and point NODE_PATH to its node_modules.'
-    : !executable ? 'Set WDES_CHROMIUM to the absolute path of Chrome or install Chromium with Playwright.'
-    : 'Try live --demo or live --url with a trusted local page.';
-  return { chromium, executable, next };
 }
 
 async function run() {
@@ -88,7 +64,7 @@ async function run() {
   }
   const page = demo ? null : target(url);
   const { chromium, executable, next } = browserTools();
-  if (!chromium || !executable) throw Error(next + ' The offline preview still works. Run doctor for its path.');
+  if (!chromium || !executable) throw Error(next + '\nThe offline preview still works. Run doctor for its path.');
   const session = randomBytes(10).toString('hex');
   const dir = path.join(os.tmpdir(), 'wdes-live-' + session);
   fs.mkdirSync(dir, { mode: 0o700 });
@@ -101,7 +77,7 @@ async function run() {
       fs.writeFileSync(sample, lang === 'tr' ? source.replace('<html lang="en">', '<html lang="tr">') : source);
     }
     const script = name => fs.readFileSync(path.join(__dirname, 'live-' + name + '.js'), 'utf8');
-    await require('./live.cjs').runBrowser({
+    await runBrowser({
       url: page || pathToFileURL(sample).href, selector, focus, once, session,
       variants: path.join(dir, 'variants.json'), scan: script('scan'), typography: script('type'),
       panel: script('panel'), options: script('options'),
