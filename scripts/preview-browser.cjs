@@ -31,10 +31,22 @@ async function check() {
     const fit = node => node.evaluate(el => el.scrollWidth <= el.clientWidth + 1);
     async function openDetails(expected) {
       const details = frame.locator('details').first();
+      const summary = details.locator('summary');
+      const content = details.getByText(expected);
       assert.equal(await details.evaluate(el => el.open), false);
-      await details.locator('summary').click();
-      // Wait outside the script-free frame for the disclosure and its content.
-      await frame.locator('details[open]').first().getByText(expected).waitFor({ state: 'visible' });
+      await summary.press('Enter');
+      await content.waitFor({ state: 'visible' });
+      assert.equal(await details.evaluate(el => el.open), true);
+      await summary.press('Space');
+      await content.waitFor({ state: 'hidden' });
+      assert.equal(await details.evaluate(el => el.open), false);
+
+      // Confirm that pointer events reach the newly navigated frame before clicking.
+      await summary.hover();
+      await details.locator('summary:hover').waitFor();
+      await summary.click();
+      await content.waitFor({ state: 'visible' });
+      assert.equal(await details.evaluate(el => el.open), true);
       assert.ok((await details.innerText()).includes(expected));
     }
     await frame.getByText('Bern', { exact: true }).waitFor();
