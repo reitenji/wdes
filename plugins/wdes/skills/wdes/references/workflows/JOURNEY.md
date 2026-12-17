@@ -28,7 +28,24 @@ Use 2 to 50 steps with at least one interaction and a final assertion. Keep the 
 | `press` | `key` string | Focus the target and press a key such as Tab or Enter |
 | `click`, `check`, `uncheck` | None | Interact using Playwright's actionability checks |
 | `expect_visible`, `expect_focus` | None | Wait for visibility or focus |
+| `expect_in_view` | None | Wait for the whole target to be in the viewport and exposed, without scrolling |
 | `expect_text`, `expect_value` | `value` string | Match normalized text or a control's current value |
+
+## Check what stays in view
+
+A rendered element can be below the fold or behind a fixed bar. Use `expect_visible` for a rendered state. Use `expect_in_view` only when the person needs to see that target at this step. Place the checks immediately after the change, before another interaction can scroll the page.
+
+```json
+{
+  "steps": [
+    {"action":"click", "selector":"#change-plan"},
+    {"action":"expect_in_view", "selector":"#new-rate"},
+    {"action":"expect_in_view", "selector":"#review"}
+  ]
+}
+```
+
+Each assertion samples one target independently. The `exposure` field records the intersection and nine hit tests. The strict check requires a `full` result within three seconds. It does not move focus or scroll to reveal a target. An opaque layer that ignores pointer events, a small overlap between samples or a transparent hit target can mislead hit testing. Inspect the actual view. Ordinary scrolling can be appropriate for a long form.
 
 ## Run and inspect
 

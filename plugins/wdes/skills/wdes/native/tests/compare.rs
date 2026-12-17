@@ -41,6 +41,7 @@ fn blind_comparison_requires_a_pair_and_separates_diagnostics() {
     let dir = project();
     let root = dir.path();
     reject(root, &["--blind"], "exactly two");
+    reject(root, &["--first-screen", "--page", "b.html"], "--blind");
     reject(
         root,
         &["--blind", "--page", "b.html", "--page", "a.html"],
@@ -59,6 +60,37 @@ fn blind_comparison_requires_a_pair_and_separates_diagnostics() {
         reject(root, &args, "--blind");
     }
     assert!(!root.join("report.html").exists());
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
+fn blind_first_screen_captures_the_viewport_instead_of_the_document() {
+    let dir = project();
+    let root = dir.path();
+    fs::write(
+        root.join("a.html"),
+        "<!doctype html><main style='height:2200px'>Tall page</main>",
+    )
+    .unwrap();
+    let capture = |first: bool| {
+        let mut cmd = compare(root);
+        cmd.args(["--blind", "--page", "b.html", "--viewports", "390x844"]);
+        if first {
+            cmd.arg("--first-screen");
+        }
+        let output = cmd.output().unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let result: Value = serde_json::from_slice(&output.stdout).unwrap();
+        let file = root.join("report.html");
+        let html = fs::read_to_string(&file).unwrap();
+        fs::remove_file(file).unwrap();
+        // PNG signature and IHDR for 390 x 844.
+        let header = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAYYAAANM";
+        assert_eq!(html.matches(header).count(), if first { 2 } else { 1 });
+        assert_eq!(result["firstScreen"], first);
+        result["reportId"].clone()
+    };
+    assert_ne!(capture(true), capture(false));
 }
 
 #[test]

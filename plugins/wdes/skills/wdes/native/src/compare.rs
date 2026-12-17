@@ -17,6 +17,9 @@ pub struct Args {
     /// Make an offline A/B ballot for exactly two pages. Hide labels until reveal.
     #[arg(long, conflicts_with_all = ["selector", "anchor", "wraps", "text_stress"])]
     blind: bool,
+    /// Capture only what fits before scrolling in a blind comparison.
+    #[arg(long, requires = "blind")]
+    first_screen: bool,
     /// Measure one unique element on every page. Omit for page scope.
     #[arg(long)]
     selector: Option<String>,
@@ -120,7 +123,7 @@ pub fn run(args: Args) -> Result<()> {
         &args.project,
         json!({
             "pages":pages, "viewports":viewports, "selector":args.selector, "anchor":args.anchor, "wraps":args.wraps,
-            "textStress":args.text_stress,
+            "textStress":args.text_stress, "firstScreen":args.first_screen,
             "once":true,"out":serde_json::to_value(&out)?,"template":template,"blind":args.blind,
         }),
     )

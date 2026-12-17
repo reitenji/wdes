@@ -215,6 +215,10 @@ Canlı panel olası erişilebilir ad, hedef boyutu, alternatif metin ve yatay ta
 
 ## Karşılaştırma
 
+İlk izlenimi ölçmek için `compare --blind` komutuna `--first-screen` ekle. Değerlendiren kişi kaydırmadan görünen alanı, araç adı gizlenmiş olarak görür. Bu seçeneği kullanmazsan sayfanın tamamı görüntülenir. İnsan tercihlerini ve model yorumlarını ayrı değerlendir.
+
+[Akış testinde](plugins/wdes/skills/wdes/references/workflows/JOURNEY.md#check-what-stays-in-view) `expect_visible`, öğenin sayfada görünür biçimde oluşturulduğunu kontrol eder. Seçimin sonucunu kaydırmadan ve başka bir öğe tarafından örtülmeden görmek gerekiyorsa ilgili adımdan hemen sonra `expect_in_view` kullan.
+
 **İsimleri gizleyerek oy vermek için** iki yerel sayfayı aynı ekran boyutlarında hazırla. Her değerlendiren aynı HTML dosyasını kendi tarayıcısında açsın. A ve B sırası rastgele belirlenir. Tipografi, görsel karakter, ana görevin anlaşılırlığı ve genel tercih ayrı ayrı oylanır. İsimleri açtıktan sonra değiştirdiğin oylar ilk turdan ayrı tutulur.
 
 ```sh

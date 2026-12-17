@@ -4,19 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-  <title>WDES</title>
+  <title>Blind comparison</title>
   <style>
     :root { color-scheme:dark; --ink:#f3f5f9; --dim:#bcc1cc; --accent:#bdccff; --edge:#383a44; font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:var(--ink); background:#15161b }
     * { box-sizing:border-box }
     [hidden] { display:none!important }
     body { margin:auto; max-width:2240px; padding:0 clamp(12px,2.5vw,44px) 24px }
-    header,.brand,.bar,.switch,.progress,.names { display:flex; align-items:center; gap:12px }
+    header,.bar,.switch,.progress,.names { display:flex; align-items:center; gap:12px }
     header,.progress { justify-content:space-between; flex-wrap:wrap }
     header { padding:16px 0; border-bottom:1px solid var(--edge) }
-    .brand { font-size:17px; font-weight:700; letter-spacing:-.03em; gap:9px }
-    svg { width:26px; color:var(--accent) }
     h1,h2,p,fieldset { margin:0 }
-    h1 { font-size:15px; font-weight:500; color:var(--dim); border-left:1px solid #555966; padding-left:14px; margin-left:5px; letter-spacing:0 }
+    h1 { font-size:18px; font-weight:600; letter-spacing:-.015em }
     h2 { font-size:18px; font-weight:600; letter-spacing:-.015em }
     .bar { flex-wrap:wrap }
     select,button,.option span { font:inherit; color:inherit; cursor:pointer; min-height:38px; border-radius:8px; border:1px solid var(--edge); background:#202229; padding:6px 10px }
@@ -66,7 +64,7 @@
 </head>
 <body>
   <header>
-    <div class="brand"><svg aria-hidden="true" viewBox="0 0 26 22"><path d="M2 4l5 14L13 4l5 14 6-14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>WDES<h1></h1></div>
+    <h1></h1>
     <div class="bar">
       <label><span id="size"></span><select id="viewport" autocomplete="off"></select></label>
       <div class="switch" role="group"><button id="both"></button><button id="onlyA">A</button><button id="onlyB">B</button></div>
@@ -76,7 +74,7 @@
   <main>
     <section>
       <div class="names" aria-live="polite"><b>A</b><b>B</b></div>
-      <div class="images" tabindex="0" role="region"><img alt="A" draggable="false"><img alt="B" draggable="false"></div>
+      <div class="images" tabindex="0" role="region"></div>
     </section>
     <aside>
       <div class="progress"><h2></h2><span id="count" aria-live="polite"></span></div>
@@ -89,7 +87,7 @@
   <script type="application/json" id="data"><!--WDES_DATA--></script>
   <script>
     const get = selector => document.querySelector(selector);
-    const { sources, reportId, viewports, images, language } = JSON.parse(get('#data').textContent);
+    const { sources, reportId, viewports, images, language, firstScreen } = JSON.parse(get('#data').textContent);
     const tr = (en, turkish) => language === 'tr' ? turkish : en;
     document.documentElement.lang = language;
     const viewport = get('#viewport'), frame = get('.images'), action = get('#action');
@@ -163,11 +161,15 @@
         }
         sides.forEach((side,i) => {
           const heading = document.querySelectorAll('.names b')[i];
-          const image = frame.children[i];
+          const image = frame.children[i] || new Image();
           heading.hidden = image.hidden = mode !== 'both' && mode !== 'only' + side;
           heading.textContent = side + (state.revealed ? ' · ' + sources[order[i]].label : '');
           image.alt = heading.textContent + ' · ' + viewport.selectedOptions[0].text;
           if (reset) image.src = images[order[i]][viewport.selectedIndex];
+          if (!image.isConnected) {
+            image.draggable = false;
+            frame.append(image);
+          }
         });
         if (reset) frame.scrollTop = 0;
       }
@@ -218,9 +220,11 @@
         get('#votes').append(group);
       }
       function update() {
-        const title = state.revealed ? tr('Review results','Değerlendirme sonucu') : tr('Blind comparison','Kör karşılaştırma');
+        const title = state.revealed ? tr('Review results','Değerlendirme sonucu')
+          : firstScreen ? tr('Blind comparison · First screen','Kör karşılaştırma · İlk ekran')
+          : tr('Blind comparison','Kör karşılaştırma');
         get('h1').textContent = title;
-        document.title = 'WDES · ' + title;
+        document.title = title;
         get('h2').textContent = state.revealed ? tr('After reveal','Açıklama sonrası') : tr('Your preference','Tercihin');
         get('#count').textContent = Object.keys(state.blind).length + ' / ' + Object.keys(criteria).length;
         get('#intro').textContent = state.revealed

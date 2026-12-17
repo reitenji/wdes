@@ -22,6 +22,8 @@ Read the JSON on standard output alongside the report. Check dimensions, measure
 
 ## Collect blind preferences
 
+For first impressions or fixed navigation use `--blind --first-screen`. It captures the initial viewport at each size, including its actual bottom edge. Omit `--first-screen` for full-page captures. Use the same mode for both pages. Give reviewers the same short task and distinguish a first-glance judgment from a completed interaction.
+
 Use `--blind` for two matched pages. Give each reviewer the same task and the same HTML report in a separate browser profile. Choose a neutral report filename. Remove identifying text from the designs themselves before capture.
 
 ```sh
