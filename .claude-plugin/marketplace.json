@@ -1,0 +1,13 @@
+{
+  "name": "wdes-marketplace",
+  "description": "Design, preview and verify web interfaces with WDES.",
+  "owner": {
+    "name": "reitenji"
+  },
+  "plugins": [
+    {
+      "name": "wdes",
+      "source": "./plugins/wdes"
+    }
+  ]
+}

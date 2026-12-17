@@ -1,20 +1,101 @@
 # WDES
 
-**Web Design Engineering Standard** · [Türkçe](README.tr.md) · [Installation](#installation) · [Portable skill](docs/STANDALONE.md) · [Changelog](CHANGELOG.md)
+**Design and refine web interfaces with your coding assistant.** Compare two ways to solve the same problem, adjust the one you like on a live page, then verify the result on a phone and desktop.
 
-Design a web interface around a real task, compare alternatives and test the chosen design in a browser. WDES combines a Codex skill, an offline design studio and a Rust CLI for visual review and repeatable checks.
+[Try the interactive demo](https://reitenji.github.io/wdes/) · [Install](#installation) · [Türkçe](README.tr.md) · [Support](https://github.com/reitenji/wdes/issues) · [MIT](LICENSE) · [Changelog](CHANGELOG.md)
 
-Try it in your project with the [Skills CLI](https://github.com/vercel-labs/skills).
+[![WDES comparing a station timetable with a trip view. The Bern train has moved from platform 5 to 9.](docs/wdes-review-en.png)](https://reitenji.github.io/wdes/)
+
+Which train changed platforms? Compare **Original** and **Station board**. Then find the last entry time at an [exhibition](https://reitenji.github.io/wdes/?example=exhibition) or the money left after [scheduled payments](https://reitenji.github.io/wdes/?example=cash-flow). Try [phone width](docs/wdes-review-phone.png) and copy the design brief. The demo uses fictional data. [The same HTML file](plugins/wdes/skills/wdes/assets/preview.html) also works offline.
+
+## Installation
+
+Install the skill in a project with the [Skills CLI](https://github.com/vercel-labs/skills). Choose your assistant. For Claude Code or Cursor, replace `codex` with `claude-code` or `cursor`.
 
 ```sh
 npx skills add reitenji/wdes --skill wdes --agent codex
 ```
 
-![WDES Studio showing the arrival date and boat times for a lake house, with three layouts and editable colors](docs/wdes-studio-en.png)
+Start a new chat. Ask in your own language. For example, try one of these requests.
+
+| Goal | Ask your assistant |
+|---|---|
+| Explore an idea | Use WDES to show two layouts for my booking page. Keep the total price visible on mobile. Give me a preview before changing files. |
+| Get an honest critique | Use WDES to review checkout. Where could someone miss a delivery charge? Show me the evidence. |
+| Work together | Use WDES Live on http://localhost:5173. Let me pick a section, then show me two ways to rearrange it. |
+| Implement a change | Use WDES to fix the selected layout in our existing components and test the keyboard flow. |
+
+The skill works from your project’s existing components and content. [Preview](plugins/wdes/skills/wdes/references/workflows/PREVIEW.md) produces one portable HTML review with Node.js 20+ and no package dependencies. The agent prepares the designs. You can switch between them and return a brief without sending anything automatically.
+
+<details>
+<summary>Install as a Codex or Claude Code plugin instead</summary>
+
+Choose one installation path for each client to avoid duplicate skills.
+
+**Codex**
+
+```sh
+codex plugin marketplace add reitenji/wdes --ref main
+codex plugin add wdes@wdes-marketplace
+codex plugin list --marketplace wdes-marketplace
+```
+
+**Claude Code**
+
+```sh
+claude plugin marketplace add reitenji/wdes
+claude plugin install wdes@wdes-marketplace
+```
+
+Restart the client after installation. Try `$wdes preview demo` in Codex or `/wdes:wdes preview demo` with the Claude Code plugin. For other clients, use the [portable skill](docs/STANDALONE.md).
+
+</details>
+
+## Live with your assistant
+
+Live needs Node.js 20+, Playwright and a local Chromium browser. The read-only launcher detects installed Chrome in common locations. A project with Playwright and Chrome can try Live without building Rust. With the project skill installed via the Codex command above, run these from the project root.
+
+```sh
+node .agents/skills/wdes/scripts/wdes.cjs doctor
+node .agents/skills/wdes/scripts/wdes.cjs live --demo
+```
+
+To use your own trusted page, replace `--demo` with `--url index.html` or `--url http://localhost:5173`. The launcher uses a fresh browser profile. Use test data. Your app can still contact its backends.
+
+**Connect AI** lets your existing assistant join the session. Paste the prompt into a chat in the same local project. Once the panel shows the assistant’s name, select a section or **Whole page** and describe the goal. **Working** locks edits until the reply or disconnect. No separate model key is needed.
+
+- **Critique** asks what should change and why.
+- **Concept** tries a new layout, hierarchy or CSS motion in an isolated frame. Compare **Phone** with **Fit**. **Original** or Esc restores the page. A concept cannot write to source or run scripts.
+- **Tools** previews style adjustments directly on the existing elements. **Choose** sends your preference. Ask the assistant to implement the chosen design in the real project when ready.
+
+A visual session with `live-poll --view` shares a local screenshot with your assistant. Fields, editable regions and embedded frames are masked. Other visible information may still be sensitive. See [Live and privacy](plugins/wdes/skills/wdes/references/workflows/LIVE.md).
+
+<details>
+<summary>Browser setup and the optional native CLI</summary>
+
+If your project has no Playwright installation, run the following in a separate tools directory. Skip the browser download if Chrome is already available.
+
+```sh
+npm install --no-save --package-lock=false playwright@1.56.0
+npx playwright install chromium
+```
+
+Point `NODE_PATH` to that directory’s `node_modules` in the shell that runs WDES. Set `WDES_CHROMIUM` to a Chrome or Edge executable to pick a particular browser. The [audit guide](plugins/wdes/skills/wdes/references/workflows/ENGINE.md) covers optional checks.
+
+For Studio, repeatable audits, screenshot comparison and reviewed file edits, install the native CLI with Git and stable Rust. It embeds the guides, catalog, previews and browser scripts at build time. Rebuild it when you update the plugin.
+
+```sh
+cargo install --locked --git https://github.com/reitenji/wdes --branch main wdes-native
+wdes-native --version
+```
+
+</details>
 
 ## Try a design
 
-Ask Codex to `$wdes studio Design a booking page for a lakeside cabin`. The skill works from the visitor's task and the components already in your project. You can also [install the optional CLI](#installation) to generate an interactive example.
+![WDES Studio showing a cabin booking flow with editable colors and three layouts](docs/wdes-studio-en.png)
+
+Ask your assistant to design a booking page for a lakeside cabin with WDES Studio. The skill works from the visitor's task and the components already in your project. You can also [install the optional CLI](#live-with-your-assistant) to generate an interactive example.
 
 ```sh
 wdes-native studio "Lake house booking" --out cabin
@@ -38,40 +119,9 @@ wdes-native live --demo --lang tr
 wdes-native visual --reference frame.png --page index.html --lang tr --out fark
 ```
 
-## Installation
-
-The written skill works without a native binary. Choose the Skills CLI above, the [portable package](docs/STANDALONE.md) or the Codex marketplace plugin. For the plugin, run these commands and start a new Codex session.
-
-```sh
-codex plugin marketplace add reitenji/wdes --ref main
-codex plugin add wdes@wdes-marketplace
-codex plugin list --marketplace wdes-marketplace
-```
-
-Install the optional CLI with Git and stable Rust. The CLI bundles its guides, catalog, previews and browser scripts at build time. Update it when you update the plugin.
-
-```sh
-cargo install --locked --git https://github.com/reitenji/wdes --branch main wdes-native
-wdes-native --version
-```
-
-Live inspection, browser measurements and screenshot comparisons need Node.js, Playwright and Chromium. Reuse an existing installation or run the following in a separate test directory.
-
-```sh
-npm install --no-save --package-lock=false playwright@1.56.0
-npx playwright install chromium
-wdes-native live --demo
-```
-
-Set `NODE_PATH` to a separate installation’s `node_modules` directory if needed. Set `WDES_CHROMIUM` to a local Chrome or Edge executable to reuse that browser. See the [audit guide](plugins/wdes/skills/wdes/references/workflows/ENGINE.md) for optional checks such as CSS token analysis.
-
 ## Review real work
 
-Ask for a whole-page redesign with `$wdes generate http://localhost:5173 Redesign the whole page around the primary task`. **Whole page** expands the preview to the document. For visual requests on trusted test pages, the assistant can inspect a full-page screenshot with `live-poll --view` even when editing one component. The panel and input values are hidden, but other visible information may appear in the image. Use test data.
-
-To redesign a selection on your own page, ask Codex `$wdes generate http://localhost:5173 Make the next action clear on the checkout form`. Select an element or use **Parent** to expand to its container. In the compact bar, enter a direction, choose one to three designs and press Enter. Choose **Critique** for feedback alone. Compare with the arrows, then type a follow-up to refine that version. **Working** locks edits while the assistant responds. **Tools** opens manual adjustments. **Original** or Esc restores the selection. Previewing leaves the source unchanged.
-
-**Connect AI** links a running Live session to your existing assistant. Copy the prompt into a chat with WDES in the same local project. Once the panel shows your assistant's name, describe the change and press Enter. Use the same prompt to resume a pending request. The [local connection](plugins/wdes/skills/wdes/references/workflows/LIVE.md#connect-the-current-assistant) needs no extra API key.
+The `wdes-native` examples below use the optional CLI. `$wdes` examples are requests to your coding assistant.
 
 | Goal | Example |
 | --- | --- |
@@ -124,7 +174,7 @@ For your product, choose the relevant routes, actions, viewports and expected re
 ```sh
 cargo install --locked --path plugins/wdes/skills/wdes/native
 cargo test --locked --manifest-path plugins/wdes/skills/wdes/native/Cargo.toml
-node --test scripts/export-skill.test.mjs
+node --test scripts/*.test.mjs
 wdes-native rules validate
 ```
 
@@ -133,3 +183,5 @@ Feature pull requests target `develop`. Promote to `main` through a separate pul
 WDES 4.3.2, core standard 1.0.0 and evidence format 2 cover 96 catalog rules. Use `rules validate-report` to check report structure and `assess` to evaluate an evidence bundle.
 
 [Architecture](docs/ADR-001.md) · [Adapters](docs/ADAPTERS.md) · [Studio guide](plugins/wdes/skills/wdes/references/workflows/STUDIO.md)
+
+WDES stands for Web Design Engineering Standard. The [MIT license](LICENSE) applies to WDES. [External tools](docs/ADAPTERS.md) have their own licenses.

@@ -10,6 +10,8 @@ use anyhow::{ensure, Context, Result};
 use serde_json::{json, Value};
 
 const BRIDGE: &str = concat!(
+    include_str!("../../scripts/concept.cjs"),
+    "\n",
     include_str!("../../scripts/live-agent.cjs"),
     "\n",
     include_str!("../../scripts/live.cjs"),

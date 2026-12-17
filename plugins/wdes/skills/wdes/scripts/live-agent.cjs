@@ -123,4 +123,7 @@ async function createAssistant(id, capture) {
     },
   };
 }
-if (module.parent) module.exports = createAssistant;
+if (module.parent) {
+  module.exports = createAssistant;
+  module.exports.poll = pollAssistant;
+}

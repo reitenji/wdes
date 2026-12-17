@@ -1,22 +1,35 @@
 # WDES
 
-**Web Design Engineering Standard** · [English](README.md) · [Bağımsız skill paketi](docs/STANDALONE.md)
+**Kullandığın kod asistanıyla web arayüzleri tasarla.** Aynı sorun için farklı düzenleri karşılaştır, beğendiğin seçeneği sayfanın üzerinde geliştir ve sonucu telefonla masaüstünde doğrula.
 
-Bir ürün fikrini tasarım sistemine dönüştür, mevcut arayüzde seçenekleri dene ve sonucu gerçek tarayıcıda ölç. WDES, Codex için Türkçe ve İngilizce tasarım rehberleri, çevrimdışı bir stüdyo ve Rust ile yazılmış denetim araçları sunar.
+[Demoyu dene](https://reitenji.github.io/wdes/#tr) · [Kurulum](#kurulum) · [English](README.md) · [Destek](https://github.com/reitenji/wdes/issues) · [MIT lisansı](LICENSE) · [Değişiklikler](CHANGELOG.md)
 
-[Kurulum](#kurulum) · [Canlı deneme](#canlı-deneme) · [Karşılaştırma](#karşılaştırma) · [16 tasarım komutu](#tasarım-komutları) · [Denetim](#denetim) · [Değişiklikler](CHANGELOG.md)
+[![WDES sefer panosu, Bern treninin 5. perondan 9. perona alındığını gösteriyor](docs/wdes-review-tr.png)](https://reitenji.github.io/wdes/#tr)
 
-Proje klasöründe [Skills CLI](https://github.com/vercel-labs/skills) ile kurmak için aşağıdaki komutu kullan. Codex eklentisiyle kurulum da [aşağıda](#kurulum).
+Hangi trenin peronu değişti? **İlk hâli** ile **Pano** görünümlerini karşılaştır. [Serginin](https://reitenji.github.io/wdes/?example=exhibition#tr) son giriş saatini veya [ödemelerden sonra kalan tutarı](https://reitenji.github.io/wdes/?example=cash-flow#tr) bul. Telefon genişliğini dene ve seçtiğin tasarımın talebini kopyala. Demodaki veriler kurgusal. [Tek HTML dosyasını](plugins/wdes/skills/wdes/assets/preview.html) indirip çevrimdışı da açabilirsin.
+
+Proje klasöründe [Skills CLI](https://github.com/vercel-labs/skills) ile kur. Claude Code veya Cursor için `codex` yerine `claude-code` ya da `cursor` yaz.
 
 ```sh
 npx skills add reitenji/wdes --skill wdes --agent codex
 ```
 
-![WDES Studio içinde göl evi rezervasyonunun gün ve saat seçimi, renkleri ve tasarım yönleri](docs/wdes-studio.png)
+Yeni bir sohbette amacını kendi sözcüklerinle anlatabilirsin.
 
-Studio, Live demosu ve görsel karşılaştırma raporu varsayılan olarak İngilizce açılır. Türkçe çıktı için komuta `--lang tr` ekle. WDES’e Türkçe yazdığında Türkçe yanıt alırsın.
+| Ne yapmak istiyorsun? | Örnek istek |
+|---|---|
+| Önce görmek | WDES ile rezervasyon sayfam için iki düzen göster. Mobilde toplam ücret görünsün. Dosyalara dokunmadan önizleme hazırla. |
+| Eleştiri almak | WDES ile ödeme adımını incele. Kargo ücretini nerede gözden kaçırabilirim? Ekranda göster. |
+| Birlikte düzenlemek | WDES Live ile http://localhost:5173 sayfamı aç. Bölümü ben seçeyim, sen iki farklı yerleşim öner. |
+| Uygulamak | Seçtiğim tasarımı mevcut bileşenlerimize uygula. Klavyeyle ödeme akışını doğrula. |
+
+[Önizleme](plugins/wdes/skills/wdes/references/workflows/PREVIEW.md) için asistan Node.js 20 veya üzeriyle tek bir HTML dosyası oluşturur. Ek paket gerekmez. Tasarımlar arasında geçiş yapabilir, seçtiğini düzenletmek için talebi kopyalayabilirsin. Dosya kendiliğinden gönderilmez.
+
+WDES Türkçe taleplerine Türkçe yanıt verir. Studio, Live’ın örnek dergi sayfası ve görsel karşılaştırma raporu varsayılan olarak İngilizcedir. Türkçe örnekler için `--lang tr` kullan.
 
 ## İlk tasarımını dene
+
+![WDES Studio içinde göl evi rezervasyonunun gün ve saat seçimi, renkleri ve tasarım yönleri](docs/wdes-studio.png)
 
 Codex'te `$wdes studio Bir göl evi için Türkçe rezervasyon ekranı tasarla` yaz. WDES, 16 ürün türü arasından anahtar kelimelere göre bir öneri sunar. Stüdyoda aynı içeriği üç farklı düzende deneyebilir, renkleri ve boşlukları değiştirip sonucu açık ve koyu temada görebilirsin.
 
@@ -106,7 +119,9 @@ wdes-native critique --page examples/departures.html --intent scan \
 
 ## Kurulum
 
-Codex CLI ile eklentiyi kur, ardından yeni bir Codex oturumunda `$wdes` yaz. Tasarım rehberlerini doğrudan kullanabilirsin.
+Her istemci için tek kurulum yolunu seç. [Taşınabilir skill](docs/STANDALONE.md) veya yukarıdaki Skills CLI kurulumu da çalışır.
+
+**Codex eklentisi**
 
 ```sh
 codex plugin marketplace add reitenji/wdes --ref main
@@ -114,7 +129,29 @@ codex plugin add wdes@wdes-marketplace
 codex plugin list --marketplace wdes-marketplace
 ```
 
-Canlı önizleme ve otomatik denetimler için Git ve güncel Rust araç zinciriyle komut satırı aracını kur.
+**Claude Code eklentisi**
+
+```sh
+claude plugin marketplace add reitenji/wdes
+claude plugin install wdes@wdes-marketplace
+```
+
+Yeni oturum aç. Codex’te `$wdes preview demo`, Claude Code eklentisinde `/wdes:wdes preview demo` yaz.
+
+**Rust olmadan Live**
+
+Node.js 20 veya üzeri, Playwright ve yerel bir Chromium tarayıcısı gerekir. Başlatıcı, yaygın konumlara kurulmuş Chrome’u bulur. Skills CLI ile Codex kurulumu yaptıysan proje klasöründe şu komutları çalıştırabilirsin.
+
+```sh
+node .agents/skills/wdes/scripts/wdes.cjs doctor
+node .agents/skills/wdes/scripts/wdes.cjs live --demo --lang tr
+```
+
+Kendi sayfan için `--demo --lang tr` yerine `--url index.html` veya `--url http://localhost:5173` kullan. Yalnızca güvendiğin yerel projeleri test verisiyle aç. Tarayıcı profili ayrıdır, ancak uygulaman kendi sunucusuyla iletişime geçebilir.
+
+**İsteğe bağlı komut satırı aracı**
+
+Studio, otomatik denetimler, ekran görüntüsü karşılaştırması ve onaylı dosya düzenlemeleri için Git ve güncel Rust araç zinciriyle CLI’ı kur.
 
 ```sh
 cargo install --locked --git https://github.com/reitenji/wdes --branch main wdes-native
@@ -144,9 +181,11 @@ Başka bir klasördeki Playwright kurulumunu kullanmak için `NODE_PATH` değiş
 
 Codex’te **`$wdes live demo`** yaz veya terminalde `wdes-native live --demo --lang tr` çalıştır. Dergi sayfası başlık seçili olarak açılır.
 
-1. **Type**, **Layout** veya **Color** sekmesini aç. Her biri seçilen öğenin stiline göre üç seçenek sunar.
+1. **Tools** menüsünde **Type**, **Layout** veya **Color** sekmesini aç. Her biri seçilen öğenin stiline göre üç seçenek sunar.
 2. Bir seçeneğe tıkla. Sağ ve sol oklarla diğerlerini karşılaştır. **Original** veya Esc ilk stile döner.
 3. **Choose** tercihini oturuma iletir. Projede kalıcı değişiklik istiyorsan Codex’e seçimi hangi bileşene uygulayacağını söyle.
+
+Birden fazla öğenin sırasını ve ilişkisini değiştirmek için **Concept** seç. Asistan HTML ve CSS ile ayrı bir düzen önizler. **Phone** ve **Fit** ile farklı genişlikleri karşılaştır. **Original** veya Esc ile sayfaya geri dön. Bu önizleme betik çalıştıramaz ve kaynak dosyaya yazamaz. Uygulanmasını istediğinde seçtiğin düzeni gerçek bileşenlere taşımasını asistandan iste.
 
 Kendi sayfanda **Pick** ile bir öğe seç. Örneğin butonu seçtikten sonra **Parent** ile kartın tamamına geçebilirsin. Çubuktan **Critique** seçerek değerlendirme isteyebilirsin. Tasarım için isteğini yaz, yönünü ve kaç öneri istediğini seçip Enter’a bas. Öneriler arasında oklarla gez. **Working** sırasında düzenleme kontrolleri kilitlenir. Kartı seçtiğinde başlık, açıklama ve butonu birlikte karşılaştırabilirsin. Paneli küçültünce önizleme açık kalır.
 
@@ -299,3 +338,5 @@ Mevcut bir hook zincirine isteğe bağlı olarak [staged politika denetimini](ex
 WDES 4.3.2, standart 1.0.0 ve kanıt biçimi 2 kullanır. Katalog kimlikleri ve v1 rapor biçimi korunur. `wdes-native rules validate-report` komutu raporun yapısını doğrular. Yayın kararı için `wdes-native assess` kanıt paketini yeniden değerlendirir. Görsel eleştiri, tasarım kararı, manuel erişilebilirlik incelemesi ve saha performansı ayrıca değerlendirilir.
 
 [Değişiklikler](CHANGELOG.md) · [Mimari karar](docs/ADR-001.md) · [Araç seçimi](docs/ADAPTERS.md)
+
+WDES [MIT lisansıyla](LICENSE) dağıtılır. [Haricî araçlar](docs/ADAPTERS.md) kendi lisanslarına tabidir.

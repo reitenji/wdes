@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Compare web layouts at phone and desktop widths. Take a design brief into your coding assistant with WDES.">
+<title>WDES · Design review</title>
+<style>
+  :root { color-scheme:light; font:100%/1.4 system-ui,sans-serif; color:#101117; --line:#d1d5de; --active:#e4e7ef }
+  * { box-sizing:border-box }
+  [hidden] { display:none!important }
+  body { margin:0; height:100vh; height:100dvh; display:grid; grid-template-rows:auto minmax(22rem,1fr) auto }
+  header,footer,.group,.brand,.sizes,.lang,button { display:flex; align-items:center }
+  header,footer { gap:clamp(.6rem,1.6vw,2rem); padding:.72rem clamp(.85rem,2.5vw,2.8rem); min-width:0 }
+  header { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) }
+  .group { min-width:0; gap:clamp(.65rem,1.5vw,2rem) }
+  .brand { font-weight:880; font-size:1.2rem; letter-spacing:-.035em; gap:.52rem; margin:0 }
+  .brand svg { width:2.4rem; height:1.45rem; stroke:none; fill:currentColor }
+  button,select { font:inherit; font-weight:550; font-size:.94rem; border:0; background:transparent; color:inherit;
+    cursor:pointer; border-radius:8px; min-height:42px; padding:.45rem .8rem; line-height:1.25 }
+  select { width:100%; padding-inline:.55rem 1.8rem; appearance:none; overflow:hidden; text-overflow:ellipsis }
+  .menu { position:relative; display:flex; min-width:0; max-width:19rem; border-left:1px solid var(--line); padding-left:clamp(.35rem,1vw,1rem) }
+  .menu svg { position:absolute; right:.4rem; top:calc(50% - .52rem); pointer-events:none; width:1.05rem; height:1.05rem }
+  #project { font-weight:580; padding-inline:.3rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  :focus-visible { outline:3px solid #004dd9; outline-offset:3px }
+  ::selection { color:white; background:#132daf }
+  svg { width:1.25rem; height:1.25rem; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+  button { justify-content:center; gap:.5rem; overflow-wrap:anywhere }
+  button[aria-pressed=true] { background:var(--active); font-weight:700 }
+  @media (hover:hover) { button:hover,select:hover { background:#eef1f7 } #copy:hover { background:#292f3d } }
+  .sizes,.arrows button { border:1px solid var(--line); border-radius:10px }
+  .sizes button { width:3.6rem; min-height:38px }
+  .sizes button[aria-pressed=true] { box-shadow:0 0 0 1px #c2c7d2 }
+  .actions { justify-content:flex-end }
+  .lang button { font-size:.875rem; min-width:40px; padding:.4rem; color:#5d6474 }
+  .lang button[aria-pressed=true] { color:#0c0e14; font-weight:780; background:none }
+  .lang span { color:#81889c }
+  #copy { background:#101117; color:white; padding-inline:1rem; white-space:nowrap }
+  #copy svg { width:1.05rem }
+  #copy:active { background:#2e3751 }
+  main { min-width:0; padding:clamp(16px,4.4vh,60px) clamp(.8rem,3.2vw,5rem); display:flex; justify-content:center; background:#d7e2f1 }
+  iframe { border:0; background:white; display:block; width:min(100%,1720px); height:100%; border-radius:12px }
+  main.phone iframe { width:min(100%,390px) }
+  footer { padding-block:1rem; flex-wrap:wrap }
+  #variants { display:flex; flex-wrap:wrap; gap:.35rem; max-width:100% }
+  #variants button { padding-inline:clamp(.65rem,1.4vw,1.45rem); max-width:100% }
+  #reason { margin:0; padding-inline-start:clamp(.8rem,1.5vw,2rem); border-left:1px solid var(--line);
+    flex:1 1 15rem; font-size:.94rem; text-wrap:pretty; overflow-wrap:anywhere }
+  .arrows { margin-inline-start:auto; gap:.5rem }
+  .arrows button { min-width:2.9rem }
+  dialog { padding:1.5rem; border:0; border-radius:14px; max-width:min(92vw,32rem); color:inherit }
+  dialog::backdrop { background:#1011178c }
+  textarea { display:block; font:inherit; margin:1rem 0; padding:.6rem; width:100%; border:1px solid #788094; border-radius:6px }
+  dialog button { margin-inline-start:auto; background:var(--active) }
+  #install { outline:1px solid var(--line); outline-offset:-1px; white-space:nowrap }
+  #install:focus-visible { outline:3px solid #004dd9; outline-offset:3px }
+  #install-dialog { width:min(32rem,92vw); padding:clamp(1rem,4vw,1.7rem) }
+  #install-dialog h2 { font-size:1.7rem; margin:0; letter-spacing:-.03em }
+  #install-dialog .group { gap:.25rem; flex-wrap:wrap }
+  #install-dialog .client { margin:0; font-size:.875rem; padding-inline:.65rem; background:none }
+  #install-dialog .client[aria-pressed=true] { background:#e1e9ff; color:#0d219a }
+  #install-dialog .client:hover { background:#eef1f7 }
+  #install-dialog .command { display:flex; align-items:center; gap:.5rem; margin:1rem 0 .6rem }
+  #install-dialog textarea { min-width:0; margin:0; resize:none; font:.875rem/1.45 ui-monospace,monospace;
+    border:1px solid #848fa4; border-radius:6px; padding:.7rem }
+  #copy-command { flex:none; white-space:nowrap; background:#12151e; color:white }
+  @media(max-width:450px) {
+    #install-dialog textarea { height:calc(5.8em + 1.7rem) }
+    #install-dialog .client { padding-inline:.45rem }
+  }
+  #install-dialog small { display:block; min-height:1.3em; color:#27344e }
+  #install-dialog a { color:#0813ad; text-underline-offset:.18em }
+  #install-dialog form { margin-left:auto }
+  #install-dialog form button { width:42px; background:none }
+  #install-dialog form button:hover { background:var(--active) }
+  @media(min-width:981px) and (max-width:1120px) { .actions { gap:.8rem } }
+  @media(max-width:980px) {
+    header { display:flex; justify-content:space-between }
+    .sizes button { width:2.75rem }
+    .actions { gap:.4rem }
+    .lang button { min-width:35px }
+    footer { display:grid; grid-template-columns:minmax(0,1fr) auto; row-gap:.65rem }
+    #reason { grid-row:2; grid-column:1/-1; border:0; padding:0 .3rem }
+    .brand span { display:none }
+  }
+  @media(max-width:720px) {
+    header,footer { padding:.6rem .7rem; gap:.55rem }
+    .sizes { display:none }
+    main { padding:12px }
+    .menu { border:0; padding:0 }
+    .group { gap:.3rem }
+    .brand svg { width:1.9rem }
+    #install { padding-inline:.6rem; font-size:.86rem }
+    #copy { min-width:42px; padding:.5rem }
+    #copy span { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+    #copy svg { width:1.25rem }
+    #variants { gap:.18rem }
+    #variants button { font-size:.875rem; flex:1 1 auto; min-height:44px; padding-inline:.5rem }
+    .arrows { display:none }
+    footer { display:flex; align-items:stretch; flex-direction:column }
+    #reason { font-size:.875rem; flex:auto; padding-inline:.4rem }
+  }
+  @media(max-width:380px) {
+    .brand { display:none }
+    .lang button { padding:.2rem; min-width:32px }
+    #variants button { font-size:.8125rem; padding-inline:.35rem }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="group">
+    <h1 class="brand" aria-label="WDES">
+      <svg viewBox="0 0 56 24" aria-hidden="true"><path d="M0 14 11 0l8 10L27 0h14L22 24l-8-10-8 10zm31 0L42 0h14L37 24z"/></svg><span>WDES</span>
+    </h1>
+    <div class="menu">
+      <select id="cases" aria-label="Example"></select>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      <span id="project" hidden></span>
+    </div>
+  </div>
+  <div class="sizes">
+    <button id="fit" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-4 0h8"/></svg></button>
+    <button id="phone" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11.5 19h1"/></svg></button>
+  </div>
+  <div class="group actions">
+    <div class="lang"><button id="en" lang="en" aria-label="English">EN</button><span aria-hidden="true">/</span><button id="tr" lang="tr" aria-label="Türkçe">TR</button></div>
+    <button id="copy">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><g><rect x="8" y="7" width="13" height="15" rx="2"/><path d="M4 17a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/></g><path class="check" d="M4 12l5 5L20 6" hidden/></svg>
+      <span role="status">Copy brief</span>
+    </button>
+  </div>
+</header>
+<main>
+  <iframe title="Design" sandbox="" referrerpolicy="no-referrer"></iframe>
+</main>
+<footer>
+  <div id="variants"></div>
+  <p id="reason" aria-live="polite"></p>
+  <div class="group arrows">
+    <button id="prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5-7 7 7 7M3 12h18"/></svg></button>
+    <button id="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 7 7-7 7M21 12H3"/></svg></button>
+  </div>
+</footer>
+<dialog aria-labelledby="manual">
+  <label id="manual" for="brief"></label>
+  <textarea id="brief" readonly rows="8" autofocus></textarea>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+<!--examples-->
+<button id="install" aria-haspopup="dialog" hidden>Install</button>
+<dialog id="install-dialog" aria-labelledby="install-title">
+  <div class="group"><h2 id="install-title">Install WDES</h2>
+    <form method="dialog"><button id="close-install" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></form>
+  </div>
+  <p id="install-intro"></p>
+  <div class="group">
+    <button class="client" data-agent="codex">Codex</button>
+    <button class="client" data-agent="claude-code">Claude Code</button>
+    <button class="client" data-agent="cursor">Cursor</button>
+  </div>
+  <div class="command">
+    <textarea id="command" rows="2" readonly spellcheck="false"></textarea>
+    <button id="copy-command"></button>
+  </div>
+  <small id="install-status" role="status"></small>
+  <p id="install-next"></p>
+  <a id="repo" href="https://github.com/reitenji/wdes#installation" target="_blank" rel="noopener noreferrer">GitHub</a>
+</dialog>
+<script>
+function setupInstall() {
+  const install = get('#install');
+  const dialog = get('#install-dialog');
+  const command = get('#command');
+  const status = get('#install-status');
+  const clients = [...dialog.querySelectorAll('.client')];
+  const select = client => {
+    for (const item of clients) pressed(item, item === client);
+    command.value = 'npx skills add reitenji/wdes --skill wdes --agent ' + client.dataset.agent;
+    status.textContent = '';
+  };
+  for (const client of clients) client.onclick = () => select(client);
+  select(clients[0]);
+  get('#copy-command').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(command.value);
+      status.textContent = t('Command copied.', 'Komut kopyalandı.');
+    } catch {
+      command.focus();
+      command.select();
+      status.textContent = t('Copy the selected command.', 'Seçili komutu kopyala.');
+    }
+  };
+  install.onclick = () => {
+    status.textContent = '';
+    get('#install-title').textContent = t('Install WDES', 'WDES’i kur');
+    label('#close-install', t('Close', 'Kapat'));
+    label('#command', t('Install command', 'Kurulum komutu'));
+    get('#install-intro').textContent = t('Choose your assistant. Run this command in your project folder with Node.js installed.',
+      'Asistanını seç. Node.js kuruluysa komutu projenin klasöründe çalıştır.');
+    get('#copy-command').textContent = t('Copy', 'Kopyala');
+    get('#install-next').textContent = t('Start a new chat and paste the design brief from this page.',
+      'Yeni bir sohbet başlat ve bu sayfadan kopyaladığın tasarım talebini yapıştır.');
+    get('#repo').textContent = t('More ways to install on GitHub', 'GitHub’da diğer kurulum seçenekleri');
+    get('#repo').href = 'https://github.com/reitenji/wdes' + t('#installation', '/blob/main/README.tr.md#kurulum');
+    dialog.showModal();
+  };
+  get('#copy').before(install);
+  install.hidden = false;
+  if (/^https?:$/.test(location.protocol)) {
+    const icon = document.createElement('link');
+    icon.rel = 'icon';
+    icon.href = 'wdes.png';
+    document.head.append(icon);
+  }
+}
+
+// Local studies. The exporter replaces this entire block with the user's own review.
+function examples(tr) {
+  const t = (en, turkish) => tr ? turkish : en;
+  const base = `*{box-sizing:border-box}body,h1,h2,p,ul,figure{margin:0}
+    body{font:100%/1.4 system-ui,sans-serif;color:#141822;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+    h1,h2{line-height:1.04;letter-spacing:-.035em;text-wrap:balance}svg{display:block;max-width:100%}
+    table{width:100%;border-collapse:collapse;text-align:left}td,th{padding:.5em .25em}
+    :focus-visible{outline:3px solid currentColor;outline-offset:2px}summary{cursor:pointer}
+    ::selection{background:#fdc900;color:#101216}`;
+  function design(name, reason, html, css, brief) {
+    return { name, reason, brief, srcdoc: `<!doctype html><html lang="${tr ? 'tr' : 'en'}"><head>
+      <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+      <title>${name}</title><style>${base}${css}</style></head><body>${html}</body></html>` };
+  }
+  function original(title, description, rows, reason) {
+    return design(t('Original', 'İlk hâli'), reason,
+      `<main><h1>${title}</h1><p>${description}</p><ul>${rows.map(row => `<li>${row}</li>`).join('')}</ul></main>`,
+      `main{max-width:52rem;margin:auto;padding:6vh 6vw}h1{font-size:clamp(1.65rem,4vw,2.5rem)}
+       p{color:#454e60;padding:.8rem 0 2rem}ul{padding:0;list-style:none}
+       li{font-size:clamp(1rem,2vw,1.1875rem);padding:min(1.25rem,3.2vh) .2rem;border-top:1px solid #cdd2dc}
+       @media(max-height:480px){main{padding-block:4vh}p{padding:.6rem 0 1rem}li{padding-block:2.1vh}}`);
+  }
+
+  const trains = [['14:08','IC 5','Genève',12],['14:12','IC 8','Bern',9],['14:16','IR 75','Luzern',4],
+    ['14:21','S 6','Baden',41],['14:32','IC 3','Basel SBB',7]];
+  const departures = t('Departures', 'Kalkışlar'), platform = t('Platform','Peron');
+  const changed = t('Changed', 'Değişti');
+  const train = `<svg viewBox="0 0 100 116" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M26 6Q50 0 74 6Q85 8 88 19L95 50V72Q95 88 81 88H19Q5 88 5 72V50L12 19Q15 8 26 6M40 12a4 4 0 000 8h20a4 4 0 000-8zM23 26q-4 0-5 5l-4 17q-1 5 5 5h24q4 0 4-4V30q0-4-4-4zM77 26q4 0 5 5l4 17q1 5-5 5H57q-4 0-4-4V30q0-4 4-4zM23 62a7 7 0 100 14 7 7 0 100-14M77 62a7 7 0 100 14 7 7 0 100-14"/><path stroke="currentColor" stroke-width="7" d="m5 113 25-29m40 0 25 29m-82-10h74"/></svg>`;
+  const clock = `<svg viewBox="-52 -52 104 104" aria-hidden="true">
+    <circle r="50" fill="white"/>
+    ${Array.from({length:60}, (_,i) => `<path stroke="#101114" stroke-width="${i%5 ? 1.2 : 2.8}" transform="rotate(${i*6})" d="M0-47v${i%5 ? 4 : 10}"/>`).join('')}
+    <path stroke="#101114" stroke-width="5" d="M-4 2 26-13"/><path stroke="#101114" stroke-width="3" d="M-4 6 25-34"/>
+    <path stroke="#ed301f" stroke-width="1.5" d="m4-7-22 39"/><circle r="4" fill="#ed301f"/><circle r="4" cx="-18" cy="32" fill="#ed301f"/></svg>`;
+  const board = design(t('Station board','Pano'),
+    t('A single yellow signal marks the platform change.', 'Sarı işaret yalnızca peronu değişen trende görünüyor.'),
+    `<main><header><div class="icon">${train}</div><h1>Zürich HB <span>${departures}</span></h1>
+      <div class="clock">${clock}</div><time>14:06</time></header>
+      <table><thead><tr><th scope="col">${t('Time','Saat')}</th><th scope="col">${t('Train','Tren')}</th>
+      <th scope="col">${t('Destination','Varış')}</th><th scope="col">${platform}</th></tr></thead>
+      <tbody>${trains.map(([time,number,to,track]) => `<tr><td>${time}</td><td>${number}</td>
+        <td>${to}</td><td>${track === 9 ? `<mark><span>${changed}</span> <s>5</s> → <b>9</b></mark>` : track}</td></tr>`).join('')}</tbody></table></main>`,
+    `body{background:#0813ad;color:white;font-family:"Helvetica Neue",Helvetica,"Liberation Sans",sans-serif}
+    main{padding:min(2.1vw,3.5vh) 3.1vw;min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:min(1.7vw,3vh)}
+    header{display:flex;align-items:center;gap:2.7vw;line-height:1}header .icon{width:min(12vw,22vh);padding-right:2.4vw;border-right:.18vw solid}
+    h1{font-size:clamp(2rem,min(7.8vw,14.4vh),6rem);line-height:1.08;white-space:nowrap}
+    h1 span{display:block;font-size:.5em;letter-spacing:-.015em;margin-top:.08em}
+    .clock{width:min(13vw,24vh);margin-left:auto}header time{font-size:clamp(1.4rem,min(6.2vw,10.8vh),5.5rem);font-weight:650;
+      border-left:.18vw solid;padding:.18em 0 .18em 2.5vw;letter-spacing:.025em}
+    table{font-size:clamp(1.2rem,min(4.15vw,6.8vh),4rem);line-height:1.1;font-weight:650;letter-spacing:-.018em}
+    th{font-size:.71em;letter-spacing:0}tr{border-bottom:max(1px,.16vw) solid #ffffffd6}thead tr{border-bottom-width:max(2px,.25vw)}
+    tbody tr:last-child{border-bottom:0}td,th{padding:.2em .15em}td:first-child,th:first-child{width:19%}
+    td:nth-child(2),th:nth-child(2){width:18%}td:last-child,th:last-child{text-align:right}
+    mark{display:inline-flex;align-items:center;font-size:.63em;color:#0d1015;background:#ffdf00;letter-spacing:0;
+      gap:.45em;font-weight:700;line-height:1.35;border-radius:.12em;padding:0 .36em;white-space:nowrap}
+    mark b{font-size:1.32em}mark s{font-weight:500}
+    @media(prefers-reduced-motion:no-preference){mark b{animation:turn .48s cubic-bezier(.2,.8,.2,1);transform-origin:center}
+      @keyframes turn{from{transform:perspective(5em) rotateX(-80deg)}to{transform:perspective(5em) rotateX(0)}}}
+    @media(max-width:610px){
+      main{padding:min(5vw,3vh) 5vw;gap:min(6vw,3.5vh)}header{gap:3vw}.clock{display:none}header time{margin-left:auto;font-size:6vw;padding-left:2.5vw}
+      h1{font-size:8.2vw}h1 span{font-size:.54em}header .icon{width:14vw}
+      table{font-size:clamp(1rem,min(5vw,3.9vh),1.6rem)}tr{display:grid;grid-template-columns:23% 1fr auto;align-items:center}
+      td,th{padding:0}td:first-child,td:nth-child(2),th:first-child{width:auto}
+      td:nth-child(2){font-weight:500;font-size:.74em;grid-area:2/1;margin-top:.25em}
+      th:nth-child(2){position:absolute;clip-path:inset(50%);width:1px;height:1px}
+      td:nth-child(3),td:last-child{grid-row:span 2}th{font-size:.78em;padding-block:.6em}
+      tbody tr{padding-block:clamp(.38rem,2.4vh,1.4rem)}mark{display:grid;grid-template-columns:auto auto auto;
+        row-gap:0;line-height:1.05;font-size:.73em;padding:.35em .65em;text-align:center}
+      mark b{font-size:1.3em}mark span{grid-column:1/-1}
+    }`,
+    t('Keep aligned time, train and destination columns. Show both old and new platforms on the affected row.', 'Saat, tren ve varış sütunlarını hizala. İlgili satırda eski ve yeni peronu birlikte göster.'));
+  const trip = design(t('Trip view','Yolculuk'),
+    t('For a passenger going to Bern, the new platform comes first.', 'Bern yolcusunun ilk gördüğü bilgi yeni peron.'),
+    `<main><header>${train}<strong>Zürich HB</strong><time>14:06</time></header>
+    <article><div><p>14:12 &nbsp; / &nbsp; IC 8</p><h1>Bern</h1></div>
+    <div class="route"><span>${platform}</span><strong><s>5</s><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M1 20h40M24 4l17 16-17 16" stroke="currentColor" stroke-width="6" fill="none"/></svg>9</strong></div></article>
+    <h2>${t('Other departures','Diğer kalkışlar')}</h2>
+    ${trains.filter(row => row[3] !== 9).map(([time,id,to,n]) => `<div class="row"><time>${time}</time><span>${id}</span>
+      <b>${to}</b><span>${platform} ${n}</span></div>`).join('')}</main>`,
+    `body{background:#fff;color:#17191d}main{max-width:84rem;padding:3vh 5vw;margin:auto}header,article,.row,.route strong{display:flex;align-items:center}
+      header{gap:.6em;font-size:clamp(1.1rem,2vw,2rem)}header svg{width:1.5em}header time,.row span:last-child{margin-left:auto}
+      article{justify-content:space-between;margin:4vh 0 5vh;border-block:3px solid;padding-block:3.5vh;gap:1rem}
+      h1,.route strong{font-size:min(14vw,25vh);line-height:1;font-weight:750;letter-spacing:-.04em}
+      .route{text-align:right}.route strong{color:#c22b22;gap:.15em}.route svg{width:.55em}.route s{font-size:.52em;color:#636873}
+      article p,article span,h2{font-size:clamp(.92rem,min(2.6vw,3.6vh),2rem);font-weight:600}
+      h2{margin-bottom:.8em}.row{border-top:1px solid #b0b5bc;font-size:clamp(.875rem,min(2.2vw,3.6vh),2rem);
+        padding-block:1.25vh;gap:2vw}.row span:nth-child(2){width:16%;color:#575c66}
+      @media(max-width:510px){article{margin:3vh 0 4vh}.row{padding-block:2vh;font-size:4vw}.row span:last-child{font-size:.9em}}`,
+    t('Give one selected train priority. Keep all other departures below.', 'Seçili treni öne al. Diğer kalkışları aşağıda tut.'));
+  const rail = { title: t('Rail departures','Tren saatleri'), variants: [
+    original('Zürich HB', departures + ' · 14:06', trains.map(([time,id,to,n]) =>
+      `${time} · ${id} · ${to} · ${platform} ${n} ${n === 9 ? t('(was 5)','(önceki 5)') : ''}`),
+      t('The change is buried in the timetable text.', 'Peron değişikliği satırın sonunda gözden kaçıyor.')), board, trip] };
+
+  const showName = t('Light in Motion', 'Işık ve Hareket');
+  const museum = t('Aperture Museum', 'Açıklık Müzesi');
+  const last = t('Last entry', 'Son giriş');
+  const today = t('Saturday, 18 July', '18 Temmuz Cumartesi');
+  const times = [
+    ['10:00',t('Doors open','Açılış'),t('Use the entrance on the quay.', 'Rıhtım girişini kullanın.')],
+    ['14:00',t('Guided tour','Rehberli tur'),t('Meet at the stairs in Hall 2.', 'Buluşma noktası Salon 2 merdivenleri.')],
+    ['17:30',last,t('Allow 30 minutes for the installation.', 'Yerleştirmeyi gezmek için 30 dakika ayırın.')],
+    ['18:00',t('Museum closes','Kapanış'),t('The installation stops at 18:00.', 'Yerleştirme 18:00’de durur.')],
+  ];
+  const artwork = `<svg viewBox="0 0 500 550" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+    <rect width="500" height="550" fill="#fe6035"/>
+    ${Array.from({length:37}, (_,i) =>
+      `<ellipse cx="${145+i*5.8}" cy="${105+i*9.5}" rx="215" ry="103" transform="rotate(${i*3.55-42} ${145+i*5.8} ${105+i*9.5})" fill="none" stroke="#271127" stroke-width="4"/>`
+    ).join('')}</svg>`;
+  const poster = design(t('Poster','Afiş'),
+    t('The exhibition leads. Last entry sits beside the opening hours.', 'Sergi ön planda. Son giriş, ziyaret saatlerinin yanında.'),
+    `<main><header>${museum}<time>${today}</time></header><figure>${artwork}</figure>
+    <h1>${tr ? 'Işık ve<br><em>Hareket</em>' : 'Light in<br><em>Motion</em>'}</h1>
+    <div class="hours"><p>10:00 — 18:00</p><p>${last} <strong>17:30</strong></p>
+    <div>14:00 &nbsp; ${times[1][1]}</div></div></main>`,
+    `body{background:#f9e9fa;color:#281329}main{min-height:100vh;display:grid;grid-template-columns:54% 46%;grid-template-rows:auto 1fr auto}
+    header{grid-column:1/-1;font-size:clamp(1rem,2vw,1.6rem);font-weight:740;letter-spacing:-.025em;
+      display:flex;justify-content:space-between;align-items:center;gap:.4rem;padding:2.2vh 3.2vw;border-bottom:2px solid}
+    header time{font-size:.82em;font-weight:550;text-align:end}
+    figure{grid-column:2;grid-row:2/4;position:relative;min-height:18rem;border-left:2px solid}
+    figure svg{width:100%;height:100%;position:absolute}h1{align-self:center;font:400 min(12.2vw,20vh)/.98 "Bodoni 72",Didot,Georgia,serif;
+      letter-spacing:-.04em;margin:4vh 0 4vh 3vw}h1 em{font-size:.92em}
+    .hours{font-size:clamp(1rem,min(3vw,5.8vh),3.2rem);margin:0 3.2vw 4vh;letter-spacing:-.02em}
+    .hours p:first-child{font-weight:600}.hours div{font-size:.67em;margin-top:3vh;padding-top:1.7vh;border-top:1px solid}
+    @media(max-width:600px){main{display:flex;flex-direction:column}header{padding:1rem;gap:1rem}
+      figure{height:30vh;min-height:7rem;border:0;border-bottom:1px solid}h1{font-size:min(16vw,10vh);line-height:.98;margin:3vh 5vw;align-self:start}
+      .hours{font-size:5.4vw;margin:0 5vw 3vh}.hours div{font-size:.84em;margin-top:1.5vh}}`,
+    t('Use a moving-light motif, a high-contrast serif and one continuous print layout.', 'Hareket eden ışığı çağrıştıran bir desen, baskı karakteri ve kesintisiz bir sayfa düzeni kullan.'));
+  const agenda = design(t('Visitor guide','Ziyaret'),
+    t('Check the cutoff first. Open a time for practical details.', 'Önce son girişe bak. Ayrıntılar için bir saati aç.'),
+    `<main><div>${museum} &nbsp; / &nbsp; ${today}</div><h1>${showName}</h1>
+      <p>${t('Arrive by','En geç')} <b>17:30</b>${tr ? '’da gelin' : ''}</p>
+      ${times.map(([at,title,detail]) => `<details><summary><time>${at}</time>${title}</summary>
+        <div>${detail}</div></details>`).join('')}</main>`,
+    `body{background:#241328;color:#faedf9}main{padding:4vh 7vw;max-width:78rem;margin:auto}
+    main>div{font-size:clamp(.85rem,1.8vw,1.35rem);color:#e0c5e3}
+    h1{font:italic 400 clamp(1.95rem,min(8vw,13vh),7rem)/1 Georgia,serif;margin:.23em 0}
+    p{font-size:clamp(1.35rem,3.7vw,3rem);margin-bottom:4vh;color:#ff9675}
+    details{border-top:1px solid #947797;font-size:clamp(1rem,min(2.6vw,4.6vh),2.35rem)}
+    summary{padding:1.9vh .1em;display:flex;align-items:center;gap:4vw;min-height:44px}
+    summary::-webkit-details-marker{display:none}summary::after{content:"+";margin-left:auto}details[open] summary::after{content:"−"}
+    summary:hover{color:#ff9675}time{font-weight:670}details div{color:#dfcde2;padding-bottom:1em;font-size:max(1rem,.7em)}`,
+    t('Keep a clear cutoff and let each time reveal practical details.', 'Son giriş saatini öne al ve her saatin açıklamasını açılabilir yap.'));
+  const program = { title:t('Exhibition','Sergi'), variants:[
+    original(showName, museum + ' · ' + today, times.map(([at,title]) => at + ' · ' + title),
+      t('Closing time and last entry carry the same visual weight.', 'Son giriş ve kapanış eşit ağırlıkta görünüyor.')),
+    poster, agenda] };
+
+  const cash = t('Cash flow', 'Nakit akışı');
+  const money = number => new Intl.NumberFormat(tr ? 'tr-TR' : 'en-US',
+    { style:'currency', currency:'EUR', maximumFractionDigits:0 }).format(number);
+  const month = t('June','Haziran');
+  const funds = 8640;
+  const obligations = [[14,t('Payroll','Maaşlar'),4200], [18,t('Tax','Vergi'),1950], [26,t('Rent','Kira'),700]];
+  const left = funds - obligations.reduce((total, row) => total + row[2], 0);
+  const available = t('After scheduled payments','Ödemeler sonrası kalan');
+  const balance = t('Opening balance','İlk bakiye');
+  const parts = [...obligations, [30, t('Remaining','Kalan'), left]];
+  // Round shared boundaries so the displayed segments still add up to 100%.
+  let total = 0;
+  const shares = parts.map(([, , value]) => {
+    const start = Math.round(total * 100 / funds);
+    total += value;
+    return Math.round(total * 100 / funds) - start;
+  });
+  const studio = t('Studio account','Stüdyo hesabı');
+  const allocation = design(t('Breakdown','Dağılım'),
+    t('A proportional strip separates commitments from money still available.', 'Oranlar, planlı ödemelerle kalan tutarı ayırıyor.'),
+    `<main><header>${studio}<span>${month}</span></header>
+    <section><h1>${available}<strong>${money(left)}</strong></h1>
+    <p>${balance}<b>${money(funds)}</b></p></section>
+    <figure aria-hidden="true">${parts.map(([,label,value],i) => `<div style="flex:${value}" class="s${i}">${shares[i]}%</div>`).join('')}</figure>
+    <ul>${parts.map(([day,label,value],i) =>
+      `<li><i class="s${i}"></i><b>${label}</b><time>${day} ${month}</time><strong>${money(value)}</strong></li>`).join('')}</ul></main>`,
+    `body{background:#102624;color:#f2fffb}main{max-width:78rem;margin:auto;padding:4.5vh 6vw}
+    header,section,figure,li{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+    header{font-size:clamp(1rem,1.9vw,1.45rem);font-weight:720;letter-spacing:-.025em}
+    header span,p,time{color:#b1c9c4}section{margin-block:7vh 4vh;align-items:end}
+    h1,p{font-weight:470;letter-spacing:0;font-size:clamp(.93rem,min(2vw,3.4vh),1.5rem);line-height:1.25}
+    h1 strong{display:block;font-size:min(11vw,18vh);font-weight:580;letter-spacing:-.04em;color:#aafa8b}
+    p{text-align:right}p b{display:block;color:#f2fffb;font-size:1.7em;font-weight:580;margin-top:.35em}
+    figure{color:#111f1d;gap:4px;margin-bottom:4vh}
+    figure div{display:grid;place-items:center;font-weight:640;font-size:clamp(.85rem,1.7vw,1.4rem);padding-block:2vh}
+    .s0{background:#779e9a}.s1{background:#a0beba}.s2{background:#deeae8}.s3{background:#aafa8b}
+    ul{padding:0}li{font-size:clamp(1rem,min(2.1vw,3.7vh),1.65rem);border-top:1px solid #49615d;padding:1.35vh 0;gap:.6em}
+    li i{width:.6em;height:.6em}li b{font-weight:540;flex:1}li time{font-size:.83em}
+    li strong{text-align:right;width:28%;font-weight:600}li:last-child{color:#aafa8b}
+    @media(max-width:590px){section{margin:3vh 0;gap:1vh;flex-direction:column;align-items:start}h1 strong{font-size:min(17vw,13vh)}
+      p{display:flex;align-items:baseline;justify-content:space-between;width:100%;text-align:left}p b{font-size:1.25em}
+      figure{gap:2px}figure div{font-size:clamp(.7rem,3vw,.9rem)}li{font-size:.94rem;padding-block:1.8vh}}`,
+    t('Size the bar segments from amounts. Keep the dates and exact amounts in a readable list.', 'Grafikteki payları tutarlardan hesapla. Tarih ve tutarları ayrıca listele.'));
+  let running = funds;
+  const ledger = design(t('Timeline','Takvim'),
+    t('Follow the balance after each payment in date order.', 'Her ödemenin ardından kalan bakiyeyi tarih sırasıyla izle.'),
+    `<main><header>${studio} &nbsp; / &nbsp; ${month}</header><h1>${cash}</h1>
+      <table><thead><tr><th>${t('Payment','Ödeme')}</th><th>${t('Out','Gider')}</th><th>${t('Balance','Bakiye')}</th></tr></thead>
+      <tbody><tr><th>${balance}</th><td>—</td><td>${money(funds)}</td></tr>
+      ${obligations.map(([day,label,value]) => { running -= value; return `<tr><th><small>${day} ${month}</small>${label}</th>
+        <td>−${money(value)}</td><td>${money(running)}</td></tr>`; }).join('')}</tbody></table></main>`,
+    `body{background:#f4fbf8;color:#193f36}main{padding:4vh 6vw;margin:auto;max-width:75rem}
+    header{color:#435e57;font-size:clamp(.92rem,2vw,1.5rem)}h1{font:400 clamp(2.2rem,min(8vw,11vh),6rem)/1.15 Georgia,serif;margin:.22em 0 .5em}
+    table{font-size:clamp(.9rem,min(2.4vw,3.8vh),2rem)}tr{border-top:1px solid #71968b}
+    td,th{text-align:right;padding:.52em .2em}th:first-child{text-align:left}th{font-weight:540}
+    thead th,small{font-size:.78em;color:#465f58}td:last-child{font-weight:700}td{white-space:nowrap}small{display:block}
+    tbody tr:last-child td:last-child{color:#f4fbf8;background:#195142;padding-right:.5em}
+    @media(max-width:550px){main{padding-inline:4vw}td,th{padding-block:min(1.3em,1.8vh)}}`,
+    t('Use a running balance column and highlight the month-end amount.', 'Bir bakiye sütunu kullan ve ay sonunda kalan tutarı vurgula.'));
+  const finance = { title:cash, variants:[
+    original(studio, month + ' · ' + balance + ' ' + money(funds),
+      [...obligations.map(([day,label,value]) => `${day} ${month} · ${label} · −${money(value)}`), available + ' · ' + money(left)],
+      t('The remaining amount comes last in a list of expenses.', 'Kalan tutar, giderlerin en altında yer alıyor.')),
+    allocation, ledger] };
+  return [rail, program, finance];
+}
+</script>
+<!--/examples-->
+<script>
+'use strict';
+const get = selector => document.querySelector(selector);
+const embedded = get('#designs');
+const project = embedded && JSON.parse(embedded.textContent);
+const frame = get('iframe');
+const buttons = get('#variants');
+const cases = get('#cases');
+const smallScreen = matchMedia('(max-width:430px)');
+const studies = ['rail', 'exhibition', 'cash-flow'];
+const params = new URLSearchParams(location.search);
+let lang = project?.lang === 'tr' || (!project && location.hash === '#tr') ? 'tr' : 'en';
+let study, active, copied;
+const t = (en, tr) => lang === 'tr' ? tr : en;
+
+function pressed(node, state) { node.setAttribute('aria-pressed', String(state)); }
+function label(id, text) {
+  get(id).setAttribute('aria-label', text);
+  get(id).title = text;
+}
+
+function size(phone) {
+  pressed(get('#fit'), !phone);
+  pressed(get('#phone'), phone);
+  get('main').classList.toggle('phone', phone);
+}
+
+function resetCopy() {
+  clearTimeout(copied);
+  get('#copy g').removeAttribute('hidden');
+  get('#copy .check').setAttribute('hidden', '');
+  get('#copy span').textContent = t('Copy brief', 'Talebi kopyala');
+  get('#copy').setAttribute('aria-label', get('#copy span').textContent);
+  get('#copy').title = t('Copy a prompt for your assistant', 'Asistanına göndermek için kopyala');
+}
+
+function show(index) {
+  active = index;
+  const design = study.variants[index];
+  for (const [i, button] of [...buttons.children].entries()) pressed(button, i === index);
+  frame.title = study.title + ' · ' + design.name;
+  frame.srcdoc = design.srcdoc;
+  get('#reason').textContent = design.reason;
+  // Only the public catalog has shareable URLs. Never put a custom brief,
+  // title, or fragment in browser history.
+  if (!project && /^https?:$/.test(location.protocol)) {
+    const url = new URL(location.pathname, location.origin);
+    if (cases.selectedIndex > 0) url.searchParams.set('example', studies[cases.selectedIndex]);
+    if (index !== 1) url.searchParams.set('design', index);
+    if (lang === 'tr') url.hash = 'tr';
+    history.replaceState(null, '', url);
+  }
+  resetCopy();
+}
+
+function shortenLabels() {
+  if (project) return;
+  const short = [t('Trains','Tren'),t('Exhibition','Sergi'),t('Cash flow','Finans')];
+  for (const [i, option] of [...cases.options].entries()) option.label = smallScreen.matches ? short[i] : option.text;
+}
+smallScreen.addEventListener('change', shortenLabels);
+
+function openStudy(index, direction) {
+  const catalog = project ? [project] : examples(lang === 'tr');
+  study = catalog[index];
+  document.title = 'WDES · ' + study.title;
+  cases.hidden = get('.menu svg').hidden = !!project;
+  get('#project').hidden = !project;
+  get('#project').textContent = get('#project').title = study.title;
+  cases.replaceChildren(...catalog.map(({ title }) => new Option(title)));
+  shortenLabels();
+  cases.selectedIndex = index;
+  buttons.replaceChildren(...study.variants.map((item, i) => {
+    const button = document.createElement('button');
+    button.textContent = item.name;
+    button.onclick = () => show(i);
+    return button;
+  }));
+  get('.arrows').hidden = study.variants.length === 1;
+  show(direction ?? (project ? 0 : 1));
+}
+
+function language(value) {
+  lang = value;
+  document.documentElement.lang = lang;
+  pressed(get('#en'), lang === 'en');
+  pressed(get('#tr'), lang === 'tr');
+  label('#cases', t('Example', 'Örnek'));
+  if (!project) {
+    label('#install', t('Install WDES', 'WDES’i kur'));
+    get('#install').textContent = t('Install', 'Kur');
+  }
+  label('#fit', t('Fit', 'Sığdır'));
+  label('#phone', t('Phone', 'Telefon'));
+  label('#prev', t('Previous design', 'Önceki tasarım'));
+  label('#next', t('Next design', 'Sonraki tasarım'));
+  get('#manual').textContent = t('Copy this brief into your assistant.', 'Bu talebi kopyalayıp asistanına ilet.');
+  get('dialog button').textContent = t('Close', 'Kapat');
+  const initial = project ? 0 : Math.max(0, studies.indexOf(params.get('example')));
+  openStudy(study ? cases.selectedIndex : initial, active);
+}
+
+function step(delta) {
+  const total = study.variants.length;
+  if (total > 1) show((active + delta + total) % total);
+}
+document.addEventListener('keydown', event => {
+  if (event.target === cases || get('dialog[open]') || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  event.preventDefault();
+  step(event.key === 'ArrowLeft' ? -1 : 1);
+  if (buttons.contains(event.target)) buttons.children[active].focus();
+});
+cases.onchange = () => openStudy(cases.selectedIndex);
+get('#phone').onclick = () => size(true);
+get('#fit').onclick = () => size(false);
+get('#en').onclick = () => language('en');
+get('#tr').onclick = () => language('tr');
+get('#prev').onclick = () => step(-1);
+get('#next').onclick = () => step(1);
+
+get('#copy').onclick = async () => {
+  const item = study.variants[active];
+  const prompt = t(
+    `Use WDES to adapt the “${item.name}” direction for ${study.title}. ${item.reason} ${item.brief || ''} Use our real content and components. Show me a preview at phone and desktop widths before editing the project.`,
+    `WDES ile “${study.title}” için “${item.name}” tasarımını uyarla. ${item.reason} ${item.brief || ''} Gerçek içeriğimizi ve bileşenlerimizi kullan. Projeyi düzenlemeden önce telefon ve masaüstü önizlemelerini göster.`
+  ).replace(/ +/g, ' ');
+  try {
+    await navigator.clipboard.writeText(prompt);
+    if (study.variants[active] !== item) return;
+    get('#copy g').setAttribute('hidden', '');
+    get('#copy .check').removeAttribute('hidden');
+    get('#copy span').textContent = t('Copied', 'Kopyalandı');
+    clearTimeout(copied);
+    copied = setTimeout(resetCopy, 2000);
+  } catch {
+    if (study.variants[active] !== item) return;
+    get('#brief').value = prompt;
+    get('dialog').showModal();
+    get('#brief').select();
+  }
+};
+if (!project) {
+  setupInstall();
+  if (/^[012]$/.test(params.get('design'))) active = Number(params.get('design'));
+}
+language(lang);
+</script>
+</body>
+</html>

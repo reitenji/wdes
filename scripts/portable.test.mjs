@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const script = fileURLToPath(new URL('../plugins/wdes/skills/wdes/scripts/wdes.cjs', import.meta.url));
+function setup(t) {
+  const root = mkdtempSync(join(tmpdir(), 'wdes-node-'));
+  const cwd = join(root, 'project');
+  mkdirSync(cwd);
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const run = (...args) => spawnSync(process.execPath, [script, ...args], { cwd, encoding: 'utf8',
+    timeout: 10000, env: { ...process.env, TMPDIR: root, NODE_PATH: '', WDES_CHROMIUM: join(root, 'absent') },
+  });
+  return { cwd, root, run };
+}
+
+test('doctor offers a real offline preview when browser tools are absent', t => {
+  const { cwd, root, run } = setup(t);
+  const result = run('doctor');
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.live, false);
+  assert.ok(existsSync(report.preview));
+  assert.match(report.next, /Playwright|WDES_CHROMIUM/);
+  const launch = run('live', '--demo');
+  assert.equal(launch.status, 2);
+  assert.match(launch.stderr, /Playwright|WDES_CHROMIUM/);
+  assert.deepEqual(readdirSync(cwd), []);
+  assert.deepEqual(readdirSync(root).filter(name => name.startsWith('wdes-live-')), []);
+});
+
+test('the portable launcher only accepts local read-only requests', t => {
+  const { cwd, root, run } = setup(t);
+  writeFileSync(join(root, 'private.html'), 'outside the project');
+  symlinkSync(root, join(cwd, 'external'), 'junction');
+  for (const url of ['https://example.org', 'http://me@localhost:3000', 'file:///private.html',
+    'http://localhost.example.org', '../private.html', 'external/private.html', join(root, 'private.html')]) {
+    const result = run('live', '--url', url);
+    assert.equal(result.status, 2, url);
+    assert.match(result.stderr, /local|project/, url);
+  }
+  for (const args of [['--edit'], ['--undo'], ['--demo', '--url', 'index.html'], ['--focus', 'unknown', '--demo']]) {
+    assert.equal(run('live', ...args).status, 2);
+  }
+  assert.match(run('live-poll', '--session', 'invalid').stderr, /session code/i);
+  assert.match(run('live-poll', '--session', '12345678901234567890', '--view', '--reply').stderr, /view/);
+});

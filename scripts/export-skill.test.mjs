@@ -41,7 +41,8 @@ test('exports identical portable trees with verifiable, sorted SHA-256 checksums
     assert.equal(result.status, 0, result.stderr);
     const root = join(cwd, name);
     const paths = listFiles(root).filter(path => path !== 'SHA256SUMS').sort();
-    const runtime = ['SKILL.md', 'native/Cargo.toml', 'native/Cargo.lock'];
+    const runtime = ['LICENSE', 'SKILL.md', 'agents/openai.yaml', 'assets/wdes.svg', 'assets/wdes.png', 'native/Cargo.toml', 'native/Cargo.lock'];
+    assert.deepEqual(readFileSync(join(root, 'wdes/LICENSE')), readFileSync(new URL('../LICENSE', import.meta.url)));
     for (const dir of ['assets', 'scripts', 'references', 'native/src']) {
       runtime.push(...listFiles(source, dir + '/').filter(file => /\.(md|json|html|css|c?js|rs)$/.test(file)));
     }

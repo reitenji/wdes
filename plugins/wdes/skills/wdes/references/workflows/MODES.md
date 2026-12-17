@@ -2,6 +2,10 @@
 
 Combine a mode with a focus from the [command table](../../SKILL.md#choose-a-command). The mode controls whether changes are allowed. For example, a typography critique uses the typesetting guide in read-only mode.
 
+## preview — see a proposed design
+
+Produce a [standalone design review](PREVIEW.md) outside the product repository. Use the brief and the actual screen as evidence. A selection records a preference. Wait for a request to implement it before changing the project.
+
 ## live — inspect and compare
 
 Use the [live session instructions](LIVE.md) for local pages. Isolate previews to the selected element. Agent-generated options, interactive choices and quick observations are independent of the evidence bundle. Only a requested implementation should change project files.
