@@ -71,6 +71,7 @@ function createLiveEditor(config, parseVariants, sameTarget) {
   }
 
   function addition(choice) {
+    if (choice.concept) throw Error('Concepts are preview-only.');
     const { selector, variants: [variant] } = parseVariants(JSON.stringify({
       selector: choice.selector, variants: [{ name: 'Preview', styles: choice.styles, parts: choice.parts }],
     }));

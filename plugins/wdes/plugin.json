@@ -2,13 +2,35 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "wdes",
   "version": "4.3.2",
-  "description": "Evidence-based UI/UX engineering: inspect, design, implement, critique, audit and verify web interfaces without architectural drift.",
+  "license": "MIT",
+  "description": "Design, compare and refine web interfaces with your coding assistant. Preview layouts, review accessibility and test the result in a browser.",
   "keywords": [
-    "design-engineering",
+    "web-design",
     "ui",
     "ux",
-    "accessibility",
     "frontend",
-    "design-system"
-  ]
+    "accessibility",
+    "design-system",
+    "responsive-design",
+    "design-engineering"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "WDES",
+        "shortDescription": "Design and compare web interfaces in your project",
+        "longDescription": "Compare up to four layouts in an offline preview. Refine a section or a whole page with your assistant in Live, then check the result at phone and desktop widths.",
+        "category": "Developer Tools",
+        "websiteURL": "https://github.com/reitenji/wdes",
+        "defaultPrompt": [
+          "Use WDES to show me two layouts for this page before editing it.",
+          "Use WDES to review the mobile checkout and show what gets in the way.",
+          "Use WDES Live to redesign a section of my local page."
+        ],
+        "brandColor": "#0813AD",
+        "composerIcon": "./skills/wdes/assets/wdes.svg",
+        "logo": "./skills/wdes/assets/wdes.png"
+      }
+    }
+  }
 }

@@ -83,7 +83,7 @@ jobs:
       - name: Verify portable skill and generate the offline studio
         if: runner.os == 'Linux'
         run: |
-          node --test scripts/export-skill.test.mjs
+          node --test scripts/*.test.mjs
           node scripts/export-skill.mjs --out "$RUNNER_TEMP/wdes-portable"
           "$CARGO_TARGET_DIR/release/wdes-native" studio "Lake house booking" --out "$RUNNER_TEMP/wdes-studio"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -123,6 +123,7 @@ jobs:
               export WDES_BALLOT_SHELL=1
             fi
           export WDES_IMPECCABLE_BIN="$RUNNER_TEMP/impeccable"
+          node scripts/preview-browser.cjs
           cargo test --release --locked --manifest-path "$MANIFEST" --tests -- --ignored
           cargo run --release --locked --manifest-path "$MANIFEST" --example benchmark -- --out "$RUNNER_TEMP/wdes-results"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

@@ -598,8 +598,13 @@ async function main(config) {
       await page.goto(config.url);
       pages.push(page);
     }
-    // Let initial same-file reloads settle before binding any document handles.
+    // An inline startup script can outlast network idle. Require the current
+    // document to finish loading first. A reload restarts this check in-page.
     await Promise.all(pages.map(async page=>{
+      await page.waitForFunction(()=>{
+        const end=performance.getEntriesByType('navigation')[0]?.loadEventEnd;
+        return end>0 && performance.now()-end>=500;
+      });
       await page.waitForLoadState('networkidle');
       if(page.url().split('#')[0]!==config.url)throw Error('Unexpected page navigation');
       await page.evaluate(()=>document.fonts.ready);
@@ -731,7 +736,7 @@ async function main(config) {
     report(config.out,result);
     send({...result,verifyDetails});
   } catch(error) {
-    if(/execution context was destroyed|JSHandle is disposed|JSHandles can be evaluated only|cannot find context with specified id|waitForLoadState: Timeout/i.test(error.message))
+    if(/execution context was destroyed|JSHandle is disposed|JSHandles can be evaluated only|cannot find context with specified id|waitFor(?:LoadState|Function): Timeout/i.test(error.message))
       throw Error('Page reloaded or navigated during measurement. Disable automatic navigation and retry.');
     throw error;
   } finally { await browser.close(); }

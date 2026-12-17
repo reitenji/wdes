@@ -15,11 +15,12 @@ async function run() {
   const id = randomBytes(10).toString('hex');
   const dir = path.join(require('node:os').tmpdir(), 'wdes-live-' + id);
   fs.mkdirSync(dir, { mode: 0o700 });
-  const connect = (reply, cwd, view = false) => {
+  const connect = (reply, cwd, view = false, portable = false) => {
     const args = ['live-poll', '--session', id, '--assistant', 'codex'];
     if (reply) args.push('--reply');
     if (view) args.push('--view');
-    const child = spawn(process.argv[3], args, { cwd, timeout: 45000 });
+    if (portable) args.unshift(path.resolve(__dirname, '../../scripts/wdes.cjs'));
+    const child = spawn(portable ? process.execPath : process.argv[3], args, { cwd, timeout: 45000 });
     child.stdin.end(reply);
     return new Promise((resolve, reject) => {
       let out = '', error = '';
@@ -303,6 +304,83 @@ async function run() {
       await live.setViewportSize({ width, height: 780 });
       assert(await dock.locator('section').evaluate(el => el.scrollWidth === el.clientWidth));
     }
+    await button('Original').click();
+    await live.evaluate(() => {
+      const field = document.createElement('input');
+      field.value = 'Unsaved draft';
+      field.id = 'draft';
+      document.body.append(field);
+    });
+    const layout = {
+      html: '<main><h1>Intercity</h1><details><summary>Departures</summary>14:32</details></main>',
+      css: 'main{display:grid;grid-template-columns:2fr 1fr}@media(max-width:500px){main{display:block}}',
+    };
+    const listeningForConcept = connect(null, undefined, true, true);
+    await dock.getByText('Codex', { exact: true }).waitFor();
+    await dock.locator('#direction').selectOption('concept');
+    await dock.locator('#brief').fill('Try a new timetable structure');
+    await button('Generate').click();
+    const request = await listeningForConcept;
+    assert.equal(request.direction, 'concept');
+    const maskedOriginal = fs.readFileSync(request.view.path);
+    assert.equal(request.view.concept, undefined);
+    const proposeLayout = (requestId, concept) => JSON.stringify({ selector: request.selector, requestId,
+      message: 'Separate the train from the time.', lang: 'tr', variants: [
+        { name: 'New hierarchy', concept }, { name: 'Text only', styles: { color: 'purple' } },
+      ] });
+    assert.equal((await connect(proposeLayout(request.requestId, { ...layout, html: '<script>alert()</script>' }))).event, 'rejected');
+    assert.equal((await connect()).requestId, request.requestId);
+    const reply = await connect(proposeLayout(request.requestId, layout), undefined, false, true);
+    assert.equal(reply.event, 'previews');
+    const dialog = dock.locator('dialog[open]');
+    const frame = dock.frameLocator('iframe');
+    await frame.getByText('Intercity').waitFor();
+    assert.equal(await frame.locator('html').getAttribute('lang'), 'tr');
+    assert.equal(await dialog.locator('iframe').evaluate(el => el.contentDocument), null);
+    assert.equal(await live.locator('body h1').count(), 1);
+    assert.equal(await frame.locator('main').evaluate(el => getComputedStyle(el).display), 'grid');
+    await button('Phone').click();
+    assert.equal(await frame.locator('main').evaluate(el => getComputedStyle(el).display), 'block');
+    await button('Next design').click();
+    assert.equal(await dialog.count(), 0);
+    assert.equal(await live.locator('#title').evaluate(el => el.style.color), 'purple');
+    await button('Previous design').click();
+    await frame.getByText('Intercity').waitFor();
+    assert.equal(await live.locator('#title').evaluate(el => el.style.color), '');
+    const refine = connect(null, undefined, true, true);
+    await dock.getByText('Codex', { exact: true }).waitFor();
+    await dock.locator('#brief').fill('Make it a night service');
+    await button('Generate').click();
+    const nextLayout = await refine;
+    assert.deepEqual(nextLayout.current, { name: 'New hierarchy', concept: layout });
+    assert.ok(maskedOriginal.equals(fs.readFileSync(nextLayout.view.path)),
+      'The concept dialog must not cover the masked original during refinement.');
+    assert.ok(fs.existsSync(nextLayout.view.concept.path));
+    assert.equal(await button('Phone').isDisabled(), true);
+    assert.equal(await dock.locator('#brief').isDisabled(), true);
+    await live.keyboard.press('Escape');
+    assert.equal(await dialog.count(), 1);
+    assert.equal((await connect(proposeLayout(nextLayout.requestId, { ...layout,
+      html: layout.html.replace('Intercity', 'Night train') }))).event, 'previews');
+    await frame.getByText('Night train').waitFor();
+    await button('Previous').click();
+    await frame.getByText('Intercity').waitFor();
+    for (const width of [320, 390, 1280]) {
+      await live.setViewportSize({ width, height: 780 });
+      assert(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight));
+      assert(await dialog.locator('iframe').evaluate(el => el.clientHeight > 160));
+    }
+    const chosen = connect();
+    await button('Choose').click();
+    const decision = await chosen;
+    assert.equal(decision.event, 'choice');
+    assert.equal(decision.concept, true);
+    assert.equal(decision.styles, undefined);
+    assert.equal(decision.name, 'New hierarchy');
+    await live.keyboard.press('Escape');
+    assert.equal(await dialog.count(), 0);
+    assert.equal(await live.locator('#draft').inputValue(), 'Unsaved draft');
+    assert.equal(await live.locator('#title').evaluate(el => el.style.color), '');
     await live.close();
     await design;
   } finally {

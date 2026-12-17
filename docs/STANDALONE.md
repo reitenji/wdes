@@ -28,6 +28,12 @@ Report the evidence and leave the code unchanged.” An agent with file
 access can consult the catalog and critique the source. It should mark
 untested browser behavior as `NOT RUN`.
 
+## Try a design without Rust
+
+Open `wdes/assets/preview.html` in your browser, or [try the public demo](https://reitenji.github.io/wdes/). The examples run locally in the browser. In your own project, ask the assistant to prepare a [portable comparison](../plugins/wdes/skills/wdes/references/workflows/PREVIEW.md) before editing. A custom review can contain project information, so inspect the file before sharing.
+
+For live browser feedback, use a trusted project with Playwright and Chrome. Run `node /path/to/wdes/scripts/wdes.cjs doctor`, then `node /path/to/wdes/scripts/wdes.cjs live --demo`. The [Live guide](../plugins/wdes/skills/wdes/references/workflows/LIVE.md) covers setup, connections and screenshot scope.
+
 ## Optional native tools
 
 The export includes Rust source, templates and bridge scripts. To build
@@ -42,7 +48,7 @@ Cargo may download dependencies. Browser workflows additionally need
 Node.js, Playwright and Chromium. See the [setup guide](../README.md#installation)
 for details. Installing the skill alone leaves these tools uninstalled.
 
-The exporter reads `assets/`, `scripts/`, `references/` and `native/src/`
+The exporter includes the [MIT license](../LICENSE), `agents/openai.yaml`, the skill instructions and Cargo manifests. It reads `assets/`, `scripts/`, `references/` and `native/src/`
 from your working copy. In a Git checkout, only tracked paths are eligible.
 Edits to those paths are included. In a source archive, supported runtime
 files are read from those directories. Use a clean copy and review the manifest

@@ -18,7 +18,7 @@ Use the [visual critique lenses](CRITIQUE.md#read-the-relationships) on the star
 
 For identity and page-level polish use the [art direction workflow](DIRECTION.md). Protect deliberate line breaks, scale relationships, imagery and material cues appropriate to this surface. Improve access to the next action around them. If one version has the right character and another has the better reading order, compose and inspect a third version before deciding.
 
-Use a focused guide for the unresolved detail. In a live preview compare one reversible styling decision on one element. Structural changes belong in an authorized implementation. Ask a targeted question only when missing information would change the outcome materially and available evidence cannot resolve it.
+Use a focused guide for the unresolved detail. In [Live](LIVE.md), try small styling changes on the actual element. For a different reading order or composition, show a separate [concept](PREVIEW.md#concept-format). Preserve the user's working state. Translate the chosen treatment into product components only when implementation is authorized. Ask a targeted question only when missing information would change the outcome materially and available evidence cannot resolve it.
 
 ## Inspect before shipping
 

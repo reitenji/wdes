@@ -730,7 +730,14 @@ fn refine_scope_uses_the_settled_document_after_an_initial_reload() {
         "</body>",
         r#"<script>
           if(!sessionStorage.once) {
-            sessionStorage.once = "1"; setTimeout(() => location.reload(), 175);
+            sessionStorage.once = "1";
+            // Simulate slow startup in the last viewport. The network can be
+            // idle for 500 ms before the page even schedules its first reload.
+            if (innerWidth === 768) {
+              const until = performance.now() + 700;
+              while (performance.now() < until) {}
+            }
+            setTimeout(() => location.reload(), 175);
           } else {
             document.querySelector('main').insertAdjacentHTML('beforeend', '<output>Price</output>');
           }

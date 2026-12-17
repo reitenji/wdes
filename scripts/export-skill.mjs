@@ -22,7 +22,8 @@ function collect(skill, path, files, tracked) {
       if (/[\\\r\n]/.test(name)) throw Error(`Unsupported filename in ${path}`);
       const child = path + '/' + name;
       if (tracked && !tracked.has(child) && !lstatSync(join(skill,child)).isDirectory()) continue;
-      if (!tracked && !/\.(md|json|html|css|c?js|rs)$/i.test(name) && lstatSync(join(skill,child)).isFile()) continue;
+      const icon = child === 'assets/wdes.svg' || child === 'assets/wdes.png';
+      if (!tracked && !icon && !/\.(md|json|html|css|c?js|rs)$/i.test(name) && lstatSync(join(skill,child)).isFile()) continue;
       collect(skill, child, files, tracked);
     }
   } else {
@@ -52,8 +53,9 @@ function exportSkill(destination) {
 
   // Validate the entire input before creating the destination.
   checkedDirectory(skill, 'native');
+  checkedDirectory(skill, 'agents');
   const files = new Map();
-  for (const path of ['SKILL.md', 'native/Cargo.toml', 'native/Cargo.lock']) {
+  for (const path of ['LICENSE', 'SKILL.md', 'agents/openai.yaml', 'native/Cargo.toml', 'native/Cargo.lock']) {
     if (!lstatSync(join(skill, path)).isFile()) throw Error(`Expected a regular file: ${path}`);
     collect(skill, path, files, tracked);
   }

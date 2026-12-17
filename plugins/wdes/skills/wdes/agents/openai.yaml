@@ -1,0 +1,7 @@
+interface:
+  display_name: "WDES"
+  short_description: "Design and compare web interfaces in your project"
+  icon_small: "./assets/wdes.svg"
+  icon_large: "./assets/wdes.png"
+  brand_color: "#0813AD"
+  default_prompt: "Use $wdes to compare two layouts for this page at phone and desktop widths before editing it."
