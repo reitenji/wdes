@@ -23,6 +23,8 @@ Read the ballot's mapping before interpreting A or B. Use the same questions for
 
 For a model comparison, hide names, source paths, tool output, previous results and the expected winner. Give fresh sessions the same brief and matched views in opposite orders. Map votes back to designs. Report disagreements, including order-sensitive choices, without inventing a tie-breaker. Repeating one model checks consistency within that model. It does not supply additional human votes. Keep behavioral checks, model opinions and human choices in separate columns.
 
+Check what evidence each reviewer actually saw. A full-page image can show an action below the fold or place a sticky footer across content. For a claim about immediate visibility, use a separate [first-screen comparison](COMPARE.md#collect-blind-preferences) at the same dimensions. For a claim about a changed selection, inspect that state. Keep each result with its view and disclose when a follow-up question arose after seeing the first votes.
+
 When someone prefers a different version, preserve that preference and separate it from your explanation. Name one visible difference, predict how it might affect a specific action and test just that relationship. For example, move a condition next to the choice while keeping the original type and palette. Compare again on a fresh task. Never infer a permanent style preference or update project memory from a single ballot.
 
 ## Make a better candidate
