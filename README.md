@@ -66,7 +66,9 @@ To use your own trusted page, replace `--demo` with `--url index.html` or `--url
 
 - **Critique** asks what should change and why.
 - **Concept** tries a new layout, hierarchy or CSS motion in an isolated frame. Compare **Phone** with **Fit**. **Original** or Esc restores the page. A concept cannot write to source or run scripts.
-- **Tools** previews style adjustments directly on the existing elements. **Choose** sends your preference. Ask the assistant to implement the chosen design in the real project when ready.
+- **Tools** previews style adjustments on the existing elements. If the controls cover the selection, they fold away when you try a style. Use the arrows to compare options.
+
+**Choose** sends your preference. To have the assistant implement its proposal, select **Copy request** and send the request in the same chat. The request identifies the design and asks for phone and desktop checks. Copying it leaves your files unchanged.
 
 A visual session with `live-poll --view` shares a local screenshot with your assistant. Fields, editable regions and embedded frames are masked. Other visible information may still be sensitive. See [Live and privacy](plugins/wdes/skills/wdes/references/workflows/LIVE.md).
 

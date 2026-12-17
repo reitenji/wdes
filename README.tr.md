@@ -182,10 +182,12 @@ Başka bir klasördeki Playwright kurulumunu kullanmak için `NODE_PATH` değiş
 Codex’te **`$wdes live demo`** yaz veya terminalde `wdes-native live --demo --lang tr` çalıştır. Dergi sayfası başlık seçili olarak açılır.
 
 1. **Tools** menüsünde **Type**, **Layout** veya **Color** sekmesini aç. Her biri seçilen öğenin stiline göre üç seçenek sunar.
-2. Bir seçeneğe tıkla. Sağ ve sol oklarla diğerlerini karşılaştır. **Original** veya Esc ilk stile döner.
+2. Bir seçeneğe tıkla. Araçlar seçimi kapatıyorsa panel küçülür. Sağ ve sol oklarla diğerlerini karşılaştır. **Original** veya Esc ilk stile döner.
 3. **Choose** tercihini oturuma iletir. Projede kalıcı değişiklik istiyorsan Codex’e seçimi hangi bileşene uygulayacağını söyle.
 
-Birden fazla öğenin sırasını ve ilişkisini değiştirmek için **Concept** seç. Asistan HTML ve CSS ile ayrı bir düzen önizler. **Phone** ve **Fit** ile farklı genişlikleri karşılaştır. **Original** veya Esc ile sayfaya geri dön. Bu önizleme betik çalıştıramaz ve kaynak dosyaya yazamaz. Uygulanmasını istediğinde seçtiğin düzeni gerçek bileşenlere taşımasını asistandan iste.
+Birden fazla öğenin sırasını ve ilişkisini değiştirmek için **Concept** seç. Asistan HTML ve CSS ile ayrı bir düzen önizler. **Phone** ve **Fit** ile farklı genişlikleri karşılaştır. **Original** veya Esc ile sayfaya geri dön. Bu önizleme betik çalıştıramaz ve kaynak dosyaya yazamaz.
+
+Asistanın önerdiği tasarımı **Choose** ile seçtikten sonra **Copy request** ile uygulama isteğini kopyalayıp aynı sohbete gönder. İstek seçtiğin tasarımı belirtir ve asistandan sonucu telefonda ve masaüstünde doğrulamasını ister. Kopyalama dosyaları değiştirmez.
 
 Kendi sayfanda **Pick** ile bir öğe seç. Örneğin butonu seçtikten sonra **Parent** ile kartın tamamına geçebilirsin. Çubuktan **Critique** seçerek değerlendirme isteyebilirsin. Tasarım için isteğini yaz, yönünü ve kaç öneri istediğini seçip Enter’a bas. Öneriler arasında oklarla gez. **Working** sırasında düzenleme kontrolleri kilitlenir. Kartı seçtiğinde başlık, açıklama ve butonu birlikte karşılaştırabilirsin. Paneli küçültünce önizleme açık kalır.
 
