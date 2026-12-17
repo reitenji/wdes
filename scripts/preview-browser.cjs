@@ -29,6 +29,26 @@ async function check() {
     const frame = page.frameLocator('iframe');
     const options = page.locator('#variants button');
     const fit = node => node.evaluate(el => el.scrollWidth <= el.clientWidth + 1);
+    async function openDetails(expected) {
+      const details = frame.locator('details').first();
+      const summary = details.locator('summary');
+      const content = details.getByText(expected);
+      assert.equal(await details.evaluate(el => el.open), false);
+      await summary.press('Enter');
+      await content.waitFor({ state: 'visible' });
+      assert.equal(await details.evaluate(el => el.open), true);
+      await summary.press('Space');
+      await content.waitFor({ state: 'hidden' });
+      assert.equal(await details.evaluate(el => el.open), false);
+
+      // Confirm that pointer events reach the newly navigated frame before clicking.
+      await summary.hover();
+      await details.locator('summary:hover').waitFor();
+      await summary.click();
+      await content.waitFor({ state: 'visible' });
+      assert.equal(await details.evaluate(el => el.open), true);
+      assert.ok((await details.innerText()).includes(expected));
+    }
     await frame.getByText('Bern', { exact: true }).waitFor();
     assert.equal(await page.locator('iframe').getAttribute('sandbox'), '');
     assert.equal(await page.locator('iframe').evaluate(el => el.contentDocument), null);
@@ -72,8 +92,7 @@ async function check() {
     await page.goto(pathToFileURL(path.join(skill, 'assets/preview.html')).href + '?example=exhibition&design=2#tr');
     assert.equal(await page.locator('#cases').inputValue(), 'Sergi');
     assert.equal(await options.last().getAttribute('aria-pressed'), 'true');
-    await frame.locator('summary').first().click();
-    assert.match(await frame.locator('details').first().innerText(), /Rıhtım/);
+    await openDetails('Rıhtım');
 
     for (const lang of ['en', 'tr']) {
       await page.locator('#' + lang).click();
@@ -101,7 +120,7 @@ async function check() {
       }
     }
     const title = 'Orders </script><script>alert(1)</script>';
-    const html = '<main><h1>Orders</h1><details><summary>2 open</summary>Pending approval</details></main>';
+    const html = '<main><h1>Orders</h1><details><summary>2 open</summary><p>Pending approval</p></details></main>';
     fs.writeFileSync(path.join(dir, 'review.json'), JSON.stringify({ title, lang: 'tr',
       variants: [{ name: 'Approval', reason: 'Surface the blocker.', concept: {
         html, css: 'h1{animation:move 2s infinite}@keyframes move{to{transform:rotateX(30deg)}}',
@@ -115,8 +134,7 @@ async function check() {
     assert.equal(await page.locator('#install').count(), 0);
     assert.equal(await options.count(), 1);
     assert.equal(await frame.locator('h1').evaluate(el => getComputedStyle(el).animationName), 'none');
-    await frame.locator('summary').click();
-    assert.match(await frame.locator('details').innerText(), /Pending approval/);
+    await openDetails('Pending approval');
     assert.equal(await page.locator('iframe').evaluate(el => el.contentDocument), null);
     assert.deepEqual(errors, []);
   } finally {

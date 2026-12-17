@@ -465,14 +465,45 @@ async function compare(browser, config) {
   console.log(JSON.stringify(summary));
 }
 
+function browserTools() {
+  const path = require('node:path');
+  let playwright;
+  for (const name of ['playwright', '@playwright/test', 'playwright-core']) {
+    try { playwright = require.resolve(name, { paths: [process.cwd(), __dirname] }); break; }
+    catch (error) { if (error.code !== 'MODULE_NOT_FOUND') throw error; }
+  }
+  if (!playwright) {
+    const shared = path.join(require('node:os').homedir(), '.wdes', 'tools', 'node_modules', 'playwright');
+    if (fs.existsSync(path.join(shared, 'package.json'))) playwright = shared;
+  }
+  const chrome = process.platform === 'darwin'
+    ? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']
+    : process.platform === 'win32'
+    ? [process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA]
+        .filter(Boolean).map(dir => path.join(dir, 'Google/Chrome/Application/chrome.exe'))
+    : ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'];
+  const { chromium } = playwright ? require(playwright) : {};
+  const candidates = process.env.WDES_CHROMIUM ? [process.env.WDES_CHROMIUM] : [...chrome, chromium?.executablePath()];
+  const executable = candidates.find(file => {
+    if (!file || !path.isAbsolute(file)) return false;
+    try { fs.accessSync(file, fs.constants.X_OK); return fs.statSync(file).isFile(); }
+    catch { return false; }
+  });
+  const next = !playwright ? 'Install Playwright once for WDES Live in sh or PowerShell.\nnpm install --prefix "$HOME/.wdes/tools" --no-save --package-lock=false --ignore-scripts playwright@1.56.0'
+    : !executable ? 'Set WDES_CHROMIUM to the absolute path of Chrome or install Chromium with Playwright.'
+    : 'Try live --demo or live --url with a trusted local page.';
+  return { chromium, executable, next };
+}
+
 async function main() {
   const config = JSON.parse(fs.readFileSync(0, 'utf8'));
   if (config.undo) {
     console.log(JSON.stringify(editorFor(config).undo()));
     return;
   }
-  const { chromium } = require('playwright');
-  return runBrowser(config, chromium, process.env.WDES_CHROMIUM);
+  const { chromium, executable, next } = browserTools();
+  if (!chromium || (process.env.WDES_CHROMIUM && !executable)) throw Error(next);
+  return runBrowser(config, chromium, executable);
 }
 
 async function runBrowser(config, chromium, executablePath) {
@@ -488,7 +519,7 @@ async function runBrowser(config, chromium, executablePath) {
   }
 }
 
-module.exports = { inspect, parseVariants, sameTarget, runBrowser };
+module.exports = { inspect, parseVariants, sameTarget, browserTools, runBrowser };
 if (!module.parent) main().catch(error => {
   console.error(error.message);
   process.exitCode = 1;

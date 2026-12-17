@@ -66,21 +66,22 @@ To use your own trusted page, replace `--demo` with `--url index.html` or `--url
 
 - **Critique** asks what should change and why.
 - **Concept** tries a new layout, hierarchy or CSS motion in an isolated frame. Compare **Phone** with **Fit**. **Original** or Esc restores the page. A concept cannot write to source or run scripts.
-- **Tools** previews style adjustments directly on the existing elements. **Choose** sends your preference. Ask the assistant to implement the chosen design in the real project when ready.
+- **Tools** previews style adjustments on the existing elements. If the controls cover the selection, they fold away when you try a style. Use the arrows to compare options.
+
+**Choose** sends your preference. To have the assistant implement its proposal, select **Copy request** and send the request in the same chat. The request identifies the design and asks for phone and desktop checks. Copying it leaves your files unchanged.
 
 A visual session with `live-poll --view` shares a local screenshot with your assistant. Fields, editable regions and embedded frames are masked. Other visible information may still be sensitive. See [Live and privacy](plugins/wdes/skills/wdes/references/workflows/LIVE.md).
 
 <details>
 <summary>Browser setup and the optional native CLI</summary>
 
-If your project has no Playwright installation, run the following in a separate tools directory. Skip the browser download if Chrome is already available.
+If `doctor` reports `"playwright":false`, run this once in a shell or PowerShell. Both Live launchers can use this installation across projects. It leaves the project's dependencies and lockfile alone.
 
 ```sh
-npm install --no-save --package-lock=false playwright@1.56.0
-npx playwright install chromium
+npm install --prefix "$HOME/.wdes/tools" --no-save --package-lock=false --ignore-scripts playwright@1.56.0
 ```
 
-Point `NODE_PATH` to that directory’s `node_modules` in the shell that runs WDES. Set `WDES_CHROMIUM` to a Chrome or Edge executable to pick a particular browser. The [audit guide](plugins/wdes/skills/wdes/references/workflows/ENGINE.md) covers optional checks.
+Run `doctor` again. If the browser is missing, set `WDES_CHROMIUM` to the full path of Chrome or Edge. To download Chromium for the shared installation, run `node "$HOME/.wdes/tools/node_modules/playwright/cli.js" install chromium`. A project installation or a custom `NODE_PATH` takes precedence over the shared installation. Other browser audits use the [audit guide](plugins/wdes/skills/wdes/references/workflows/ENGINE.md).
 
 For Studio, repeatable audits, screenshot comparison and reviewed file edits, install the native CLI with Git and stable Rust. It embeds the guides, catalog, previews and browser scripts at build time. Rebuild it when you update the plugin.
 

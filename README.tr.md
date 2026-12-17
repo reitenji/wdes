@@ -163,15 +163,13 @@ wdes-native --version
 
 Depo kökünde `cargo install --locked --path plugins/wdes/skills/wdes/native` çalıştır. Yerel eklentiyi denemek için marketplace komutunda `reitenji/wdes --ref main` yerine depo klasörünün tam yolunu ver. Katalog, rehberler, demo ve tarayıcı bağlantısı derleme sırasında uygulamaya eklenir. Yeni sürüme geçerken CLI’ı da güncelle.
 
-Canlı mod Node.js, Playwright ve Chromium kullanır. Projende Playwright zaten kuruluysa onu kullan. Yoksa ayrı bir deneme klasöründe aşağıdaki komutları çalıştır.
+`doctor` çıktısında `"playwright":false` görüyorsan terminalde veya PowerShell’de şu komutu bir kez çalıştır. Her iki Live başlatıcısı bu kurulumu tüm projelerde bulur. Projenin bağımlılıkları ve kilit dosyası değişmez.
 
 ```sh
-npm install --no-save --package-lock=false playwright@1.56.0
-npx playwright install chromium
-wdes-native live --demo --lang tr
+npm install --prefix "$HOME/.wdes/tools" --no-save --package-lock=false --ignore-scripts playwright@1.56.0
 ```
 
-Başka bir klasördeki Playwright kurulumunu kullanmak için `NODE_PATH` değişkenine o kurulumun `node_modules` yolunu ver. Yerel Chrome veya Edge için `WDES_CHROMIUM` değişkenine uygulamanın çalıştırılabilir dosya yolunu ver. CSS token denetimi ayrıca PostCSS kullanır. Ayrıntılar [denetim kılavuzunda](plugins/wdes/skills/wdes/references/workflows/ENGINE.md).
+`doctor` komutunu tekrar çalıştır. Tarayıcı bulunamazsa `WDES_CHROMIUM` değişkenine Chrome veya Edge’in tam çalıştırılabilir dosya yolunu ver. Ortak kurulum için Chromium indirmek istersen `node "$HOME/.wdes/tools/node_modules/playwright/cli.js" install chromium` çalıştır. Projedeki Playwright veya `NODE_PATH` ile belirttiğin kurulum önceliklidir. Diğer tarayıcı kontrolleri ve PostCSS için [denetim kılavuzuna](plugins/wdes/skills/wdes/references/workflows/ENGINE.md) bak.
 
 </details>
 
@@ -182,10 +180,12 @@ Başka bir klasördeki Playwright kurulumunu kullanmak için `NODE_PATH` değiş
 Codex’te **`$wdes live demo`** yaz veya terminalde `wdes-native live --demo --lang tr` çalıştır. Dergi sayfası başlık seçili olarak açılır.
 
 1. **Tools** menüsünde **Type**, **Layout** veya **Color** sekmesini aç. Her biri seçilen öğenin stiline göre üç seçenek sunar.
-2. Bir seçeneğe tıkla. Sağ ve sol oklarla diğerlerini karşılaştır. **Original** veya Esc ilk stile döner.
+2. Bir seçeneğe tıkla. Araçlar seçimi kapatıyorsa panel küçülür. Sağ ve sol oklarla diğerlerini karşılaştır. **Original** veya Esc ilk stile döner.
 3. **Choose** tercihini oturuma iletir. Projede kalıcı değişiklik istiyorsan Codex’e seçimi hangi bileşene uygulayacağını söyle.
 
-Birden fazla öğenin sırasını ve ilişkisini değiştirmek için **Concept** seç. Asistan HTML ve CSS ile ayrı bir düzen önizler. **Phone** ve **Fit** ile farklı genişlikleri karşılaştır. **Original** veya Esc ile sayfaya geri dön. Bu önizleme betik çalıştıramaz ve kaynak dosyaya yazamaz. Uygulanmasını istediğinde seçtiğin düzeni gerçek bileşenlere taşımasını asistandan iste.
+Birden fazla öğenin sırasını ve ilişkisini değiştirmek için **Concept** seç. Asistan HTML ve CSS ile ayrı bir düzen önizler. **Phone** ve **Fit** ile farklı genişlikleri karşılaştır. **Original** veya Esc ile sayfaya geri dön. Bu önizleme betik çalıştıramaz ve kaynak dosyaya yazamaz.
+
+Asistanın önerdiği tasarımı **Choose** ile seçtikten sonra **Copy request** ile uygulama isteğini kopyalayıp aynı sohbete gönder. İstek seçtiğin tasarımı belirtir ve asistandan sonucu telefonda ve masaüstünde doğrulamasını ister. Kopyalama dosyaları değiştirmez.
 
 Kendi sayfanda **Pick** ile bir öğe seç. Örneğin butonu seçtikten sonra **Parent** ile kartın tamamına geçebilirsin. Çubuktan **Critique** seçerek değerlendirme isteyebilirsin. Tasarım için isteğini yaz, yönünü ve kaç öneri istediğini seçip Enter’a bas. Öneriler arasında oklarla gez. **Working** sırasında düzenleme kontrolleri kilitlenir. Kartı seçtiğinde başlık, açıklama ve butonu birlikte karşılaştırabilirsin. Paneli küçültünce önizleme açık kalır.
 
