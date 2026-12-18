@@ -158,6 +158,65 @@ fn task_records_geometry_across_sizes_without_input_values() {
 
 #[test]
 #[ignore = "requires Chromium and Playwright"]
+fn task_distinguishes_rendered_targets_from_unobstructed_ones() {
+    let dir = project();
+    let root = dir.path();
+    fs::write(
+        root.join("a.html"),
+        r#"<!doctype html>
+        <style>
+        #price {position:fixed;bottom:0;left:0;width:120px;height:60px}
+        @media(max-width:500px) {#bar {position:fixed;inset:auto 0 0;height:35px;background:white}}
+        </style>
+        <button onclick="document.querySelector('footer').hidden=false">Select</button>
+        <output id=price><b>Updated</b></output><footer id=bar hidden></footer>"#,
+    )
+    .unwrap();
+    let mut cmd = journey(
+        root,
+        json!([
+            {"action":"click","selector":"button"},
+            {"action":"expect_visible","selector":"#price"},
+            {"action":"expect_in_view","selector":"#price"}
+        ]),
+    );
+    let result = report(&mut cmd, root, 1);
+    let phone = &result["runs"][0]["steps"];
+    assert_eq!(phone[1]["passed"], true);
+    assert_eq!(phone[2]["passed"], false);
+    assert_eq!(phone[2]["geometry"]["visible"], 100);
+    assert_eq!(phone[2]["exposure"]["state"], "partial");
+    assert_eq!(phone[2]["exposure"]["exposed_samples"], 3);
+    assert_eq!(result["runs"][1]["passed"], true);
+    assert_eq!(result["runs"][1]["steps"][2]["exposure"]["state"], "full");
+    let html = fs::read_to_string(root.join("report.html")).unwrap();
+    assert!(html.contains("3/9"));
+    assert!(!html.contains("Updated"));
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
+fn task_does_not_scroll_an_offscreen_assertion_into_view() {
+    let dir = project();
+    let root = dir.path();
+    let mut cmd = journey(
+        root,
+        json!([
+            {"action":"fill","selector":"#name","value":PRIVATE},
+            {"action":"expect_visible","selector":"button"},
+            {"action":"expect_in_view","selector":"button"}
+        ]),
+    );
+    let result = report(cmd.args(["--viewports", "390x844"]), root, 1);
+    let steps = &result["runs"][0]["steps"];
+    assert_eq!(steps[1]["passed"], true);
+    assert_eq!(steps[2]["exposure"]["state"], "outside");
+    assert_eq!(steps[2]["geometry"]["visible"], 0);
+    assert_eq!(steps[2]["geometry"]["top"], steps[1]["geometry"]["top"]);
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
 fn failed_expectation_stops_task_and_hides_expected_and_actual_values() {
     let dir = project();
     let root = dir.path();

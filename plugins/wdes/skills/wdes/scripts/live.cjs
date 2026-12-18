@@ -415,11 +415,11 @@ async function compare(browser, config) {
         await inspect(page, { ...config, url }, data => { observation = data; });
         language ??= await page.evaluate(() => /^tr(-|$)/i.test(document.documentElement.lang) ? 'tr' : 'en');
         const { documentWidth, documentHeight } = observation;
-        if (documentWidth * documentHeight > 16000000 || Math.max(documentWidth, documentHeight) > 16384) {
+        if (!config.firstScreen && (documentWidth * documentHeight > 16000000 || Math.max(documentWidth, documentHeight) > 16384)) {
           throw Error('Page too large for a full screenshot. Use a smaller fixture.');
         }
         // Preserve a common scale even if one document overflows horizontally.
-        const png = await page.screenshot({
+        const png = await page.screenshot(config.firstScreen ? { type: 'png', timeout: 12000 } : {
           type: 'png', timeout: 12000, fullPage: true,
           clip: { x: 0, y: 0, width: viewport.width, height: Math.max(viewport.height, documentHeight) },
         });
@@ -457,7 +457,7 @@ async function compare(browser, config) {
   }
   const { viewports } = config;
   const pair = config.blind && blindPair(pages, viewports, hashes);
-  const summary = pair ? { blind: true, reportId: pair.reportId, viewports, language }
+  const summary = pair ? { blind: true, firstScreen: config.firstScreen, reportId: pair.reportId, viewports, language }
     : { pages, selector: config.selector, anchor: config.anchor, viewports, language };
   const data = JSON.stringify({ ...summary, sources: pair ? pair.sources : undefined, images }).replace(/</g, '\\u003c');
   const html = config.template.replace('<!--WDES_DATA-->', () => data);

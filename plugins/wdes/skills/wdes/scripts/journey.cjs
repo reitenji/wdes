@@ -71,7 +71,17 @@ async function replay(page, checkLocation, steps) {
         const assertion = expect(target);
         const timing = {timeout:3000};
         switch (action) {
-          case 'expect_visible': await assertion.toBeVisible(timing); break;
+          case 'expect_visible':
+            await assertion.toBeVisible(timing);
+            item.exposure = await target.evaluate(geometry);
+            break;
+          case 'expect_in_view':
+            reason = 'The target did not become fully exposed without scrolling. Check clipping and overlapping controls.';
+            await expect.poll(async () => {
+              item.exposure = await target.evaluate(geometry);
+              return item.exposure.state;
+            }, timing).toBe('full');
+            break;
           case 'expect_text': await assertion.toHaveText(step.value,timing); break;
           case 'expect_value': await assertion.toHaveValue(step.value,timing); break;
           case 'expect_focus': await assertion.toBeFocused(timing); break;
@@ -113,8 +123,14 @@ function journeyCard(run, total) {
     html += '<li><strong class="' + (item.passed ? 'pass">Passed' : 'fail">Failed') +
       '</strong> · ' + escape(item.action) + ' <code>' + escape(item.selector) + '</code>';
     if (g) {
-      html += '<p>' + g.width + ' × ' + g.height + ' px · top ' + g.top + ' px · ' + g.visible + '% in view</p>';
+      html += '<p>' + g.width + ' × ' + g.height + ' px · top ' + g.top + ' px · ' + g.visible + '% within bounds</p>';
       for (const key of g.friction) html += '<aside>' + advice[key] + '</aside>';
+    }
+    if (item.exposure) {
+      const { state, exposed_samples } = item.exposure;
+      html += '<p>Exposure · ' + escape(state) + ' · ' + exposed_samples + '/9 sample points</p>';
+      if (g?.visible && exposed_samples < 9)
+        html += '<aside>Check whether a persistent bar or another layer covers the target.</aside>';
     }
     if (item.reason) html += '<p class="fail">' + item.reason + '</p>';
     html += '</li>';

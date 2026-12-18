@@ -22,13 +22,15 @@ Read the JSON on standard output alongside the report. Check dimensions, measure
 
 ## Collect blind preferences
 
+For first impressions or fixed navigation use `--blind --first-screen`. It captures the initial viewport at each size, including its actual bottom edge. Omit `--first-screen` for full-page captures. Use the same mode for both pages. Give reviewers the same short task and distinguish a first-glance judgment from a completed interaction.
+
 Use `--blind` for two matched pages. Give each reviewer the same task and the same HTML report in a separate browser profile. Choose a neutral report filename. Remove identifying text from the designs themselves before capture.
 
 ```sh
 wdes-native compare --project . --page before.html --page after.html --label Before --label After --blind --viewports 390x844,1280x780 --out ../review-pair.html
 ```
 
-Omit labels for “Page 1” and “Page 2” or supply distinct names. Run ordinary compare separately for `--selector`, `--anchor`, `--wraps` and `--text-stress`. The blind report shows full-page captures without diagnostic hints. Standard output gives the report ID, viewport list, language and blind mode flag.
+Omit labels for “Page 1” and “Page 2” or supply distinct names. Run ordinary compare separately for `--selector`, `--anchor`, `--wraps` and `--text-stress`. The blind report omits diagnostic hints. Standard output includes the report ID, viewport list, language, `blind` and `firstScreen` flags.
 
 1. Open the report offline. A fresh review randomizes the A/B order once. Switch viewport sizes, scroll the pair together and use A or B to inspect one design at a larger scale.
 2. Vote once across the views for typography, character, primary task clarity and overall preference. Each question offers A, B, Tie and Skip. Overall is an independent human choice. Use Skip for a question you cannot judge.

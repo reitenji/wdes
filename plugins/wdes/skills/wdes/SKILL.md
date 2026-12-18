@@ -24,6 +24,8 @@ For a clear request, act on the requested page or component. Infer a mode from o
 
 For a new composition, identify what someone needs to compare, inspect or understand first. Give that content the strongest position. Test the decision against the [sector examples](references/workflows/STUDIO.md#test-the-decision). If replacing the name and headline would fit a different product just as well, revisit the structure.
 
+For interactive work, [trace a real choice](references/workflows/CRAFT.md#follow-a-choice-through-the-page) from its conditions to the changed state and the next action. Check what the user can see at that moment on a phone. Carry a useful visual relationship through the flow. When a person prefers another design, [test what helped](references/workflows/FEEDBACK.md#turn-a-preference-into-a-trial) before adopting a style.
+
 In an existing product, [check fit](references/workflows/CRITIQUE.md#check-product-fit) before proposing a treatment and after rendering. Locate the actual baseline, a same-role product example and its existing variants. Inspect the result with its neighbors. Preserve what works. A reference or a request for options alone leaves source files untouched.
 
 Use the smallest relevant guide. A focus can stand alone or qualify any mode. For example, “make the article easier to read” routes to `typeset`, while “make the error message easier to understand” routes to `clarify`.

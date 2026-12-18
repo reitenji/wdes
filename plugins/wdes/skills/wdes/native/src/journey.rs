@@ -39,7 +39,8 @@ fn validate(flow: &Value) -> Result<()> {
         );
         let action = step["action"].as_str().unwrap_or_default();
         let required = match action {
-            "click" | "check" | "uncheck" | "expect_visible" | "expect_focus" => None,
+            "click" | "check" | "uncheck" | "expect_visible" | "expect_in_view"
+            | "expect_focus" => None,
             "fill" | "select" | "expect_text" | "expect_value" => Some("value"),
             "press" => Some("key"),
             _ => anyhow::bail!("Unknown action at step {n}"),
@@ -82,6 +83,9 @@ pub fn run(args: Args) -> Result<u8> {
         &[args.page],
         "journey",
         flow,
-        include_str!("../../scripts/journey.cjs"),
+        concat!(
+            include_str!("../../scripts/exposure.cjs"),
+            include_str!("../../scripts/journey.cjs")
+        ),
     )
 }

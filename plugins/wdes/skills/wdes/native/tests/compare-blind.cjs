@@ -44,10 +44,14 @@ async function run() {
       assert(await action.isDisabled());
       if (first) assert.match(await page.locator('#storage').innerText(), /Kayıt yapılamıyor/);
       const anonymous = async () => {
+        assert.deepEqual(await page.locator('img').evaluateAll(async nodes => {
+          await Promise.all(nodes.map(image => image.decode()));
+          return nodes.map(image => Boolean(image.alt && image.naturalWidth && !image.draggable));
+        }), [true,true]);
         const accessible = await page.locator('body').ariaSnapshot();
-        assert.doesNotMatch(accessible, /First|Second|Page [12]|RWD-|Taşma|A11Y-/);
-        assert.doesNotMatch(await page.locator('body').innerText(), /First|Second/);
-        assert.doesNotMatch(await page.title(), /First|Second/);
+        assert.doesNotMatch(accessible, /WDES|First|Second|Page [12]|RWD-|Taşma|A11Y-/);
+        assert.doesNotMatch(await page.locator('body').innerText(), /WDES|First|Second/);
+        assert.doesNotMatch(await page.title(), /WDES|First|Second/);
       };
       for (let i = 0; i < 2; i++) {
         const frames = images[i].map(src => hash(Buffer.from(src.split(',')[1], 'base64')));
