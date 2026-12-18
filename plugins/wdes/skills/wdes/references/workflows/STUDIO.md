@@ -39,6 +39,8 @@ Choose the closest task below. Use the project's own constraints, language and d
 | Learn or troubleshoot | A worked example, expected result and next step | Try a wrong answer or a failed step. Use only the keyboard to make a correction and find the result. |
 | Read or evaluate creative work | An opening passage or a specific work with attribution | Read the first paragraph or identify the creator's contribution. Compare line endings, crop and caption on both sides of the layout change. |
 
+For an image-led task, try to find a specific work in the smallest previews. Keep the feature that distinguishes it from its neighbors. Then read its caption and find the control for a closer look. Give that control a recognizable shape near the work and check its contrast over the lightest and darkest selections. Return to the same work after closing. If the image already fills the phone, verify that a closer look reveals more detail.
+
 Compare at the same width, theme, text size and state. Try the longest translation, enlarge text to 200% and move through the controls in order. Inspect the actual selected, focused and disabled colors against their backgrounds. Check that zoom and long labels allow reflow. A chart needs a text equivalent. A decorative drawing can stay silent when the adjacent content tells the full story.
 
 Record the first failed interaction and repeat it after the fix. For visual judgment, hide version labels, state the preference and name one tradeoff. Report measured outcomes separately from taste and from automated rule findings. A clean scan cannot establish visual quality or accessibility conformance.

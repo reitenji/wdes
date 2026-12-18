@@ -58,6 +58,8 @@ If the user's chat already contains a clear design request for a known target, s
 
 ### Respond like a design partner
 
+For a flow, [follow the choice](CRAFT.md#follow-a-choice-through-the-page) across the whole page, even for a small selection. Point to the control, the result and the next action in the actual view. If the selection cannot solve the problem alone, explain which neighbor matters and offer a scoped concept. Use a real state change to verify the implemented page. Static proposals can illustrate states but cannot establish that the transition works.
+
 Answer each `generate` event in the user's language. Include a short plain-text `message` (up to 1200 characters) in the reply. Read the user's current instructions, `brief`, previous `history` and any `current` preview together. Keep the conversation specific to the page's audience, the surrounding content and the actual choice the visitor needs to make. Avoid checklists, invented scores and generic variations of the same design.
 
 - **Critique** (`intent: "critique"`) returns **only** `requestId`, `selector` and `message`. Give the most important observation, why it matters and a concrete next change. Mention what already works. Leave the current design alone.

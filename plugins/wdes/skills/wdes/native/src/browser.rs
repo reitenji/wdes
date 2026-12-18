@@ -9,7 +9,10 @@ use crate::coverage::viewport;
 use crate::engines::{execute, Context};
 use crate::util::{digest, inside, nonempty, read_json, write_json};
 
-const BRIDGE: &str = include_str!("../../scripts/browser.cjs");
+const BRIDGE: &str = concat!(
+    include_str!("../../scripts/exposure.cjs"),
+    include_str!("../../scripts/browser.cjs")
+);
 const AXE_SHA: &str = "fb83a4378d978ecb7d2dae48a3a3778a84c971ac692f3afd45d714fba89c0f0d";
 
 pub(crate) fn is_local_server(url: &Url) -> bool {
