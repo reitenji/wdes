@@ -1,14 +1,41 @@
 name: Validate WDES
 on:
   push:
-    branches: [develop, main]
+    branches: [main]
   pull_request:
-    types: [opened, reopened, synchronize, edited, ready_for_review]
+    types: [opened, reopened, synchronize, ready_for_review]
   workflow_dispatch:
+    inputs:
+      save_artifacts:
+        description: Save benchmark and portable build outputs for troubleshooting
+        type: boolean
+        default: false
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
+  pr-smoke:
+    name: Linux PR smoke
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      MANIFEST: plugins/wdes/skills/wdes/native/Cargo.toml
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check Rust formatting, lint and tests
+        run: |
+          cargo fmt --manifest-path "$MANIFEST" -- --check
+          cargo clippy --release --locked --manifest-path "$MANIFEST" --all-targets -- -D warnings
+          cargo test --release --locked --manifest-path "$MANIFEST"
+      - name: Test portable tooling
+        run: node --test scripts/*.test.mjs
   native:
+    if: github.event_name != 'pull_request'
     name: ${{ matrix.platform }}
     strategy:
       fail-fast: false
@@ -89,15 +116,17 @@ jobs:
           node scripts/export-skill.mjs --out "$RUNNER_TEMP/wdes-portable"
           "$CARGO_TARGET_DIR/release/wdes-native" studio "Lake house booking" --out "$RUNNER_TEMP/wdes-studio"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && inputs.save_artifacts
         with:
           name: wdes-standalone
           path: ${{ runner.temp }}/wdes-portable/
+          retention-days: 3
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && inputs.save_artifacts
         with:
           name: wdes-studio
           path: ${{ runner.temp }}/wdes-studio/
+          retention-days: 3
       - name: Prepare benchmark-only dependencies
         env:
           DETECTOR: ${{ matrix.detector }}
@@ -129,16 +158,25 @@ jobs:
           cargo test --release --locked --manifest-path "$MANIFEST" --tests -- --ignored
           cargo run --release --locked --manifest-path "$MANIFEST" --example benchmark -- --out "$RUNNER_TEMP/wdes-results"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.save_artifacts }}
         with:
           name: wdes-benchmark-evidence-${{ matrix.detector }}
           path: ${{ runner.temp }}/wdes-results/
-          retention-days: 14
+          retention-days: 3
   validate:
-    needs: native
+    needs: [pr-smoke, native]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
-      - name: Require every native test job to succeed
-        run: test "${{ needs.native.result }}" = "success"
+      - name: Require the applicable test jobs to succeed
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_RESULT: ${{ needs.pr-smoke.result }}
+          NATIVE_RESULT: ${{ needs.native.result }}
+        run: |
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            test "$PR_RESULT" = "success"
+          else
+            test "$NATIVE_RESULT" = "success"
+          fi
