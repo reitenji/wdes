@@ -1,7 +1,10 @@
 name: Visual review
 on:
   pull_request:
-    types: [opened, reopened, synchronize, edited, ready_for_review]
+    types: [opened, reopened, synchronize, ready_for_review]
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -44,27 +47,33 @@ jobs:
             done
           done
       - name: Summarize pixel counts
+        id: summary
         run: |
           node <<'NODE'
           const fs = require('node:fs');
           const rows = ['## Visual review', '', '| Example | Viewport | Pixels changed | Share |',
             '|---|---|---:|---:|'];
+          let hasChanges = false;
           for (const viewport of ['390x844', '1280x800']) {
             for (const entry of ['demo', 'settings']) {
               const path = process.env.RUNNER_TEMP + '/visual/' + entry + '-' + viewport + '/result.json';
               const {changedPixels, changedPercent} = JSON.parse(fs.readFileSync(path, 'utf8'));
               if (!Number.isSafeInteger(changedPixels) || !Number.isFinite(changedPercent)) throw Error('Missing measurement');
+              hasChanges ||= changedPixels > 0;
               rows.push('| ' + entry + ' | ' + viewport + ' | ' + changedPixels + ' | ' + changedPercent.toFixed(5) + '% |');
             }
           }
-          rows.push('', 'RGB channel tolerance is 1 of 255. Download the visual-review artifact and open each index.html to inspect the changes.', '');
+          rows.push('', 'RGB channel tolerance is 1 of 255.', hasChanges
+            ? 'Download the visual-review artifact within three days to inspect the changes.'
+            : 'No visual differences detected; no artifact was stored.', '');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'has_changes=' + hasChanges + '\n');
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, rows.join('\n'));
           NODE
       - name: Upload rendered comparisons
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
+        if: steps.summary.outputs.has_changes == 'true'
         with:
           name: visual-review
           path: ${{ runner.temp }}/visual/
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 3
