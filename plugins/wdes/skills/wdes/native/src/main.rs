@@ -75,7 +75,7 @@ enum Command {
         #[arg(long)]
         session: String,
         /// Display label for the assistant running this command.
-        #[arg(long, default_value = "agent", value_parser = ["codex", "claude", "gemini", "cursor", "agent"])]
+        #[arg(long, default_value = "agent", value_parser = ["codex", "claude", "cursor", "gemini", "antigravity", "agent"])]
         assistant: String,
         /// Include a local full-page screenshot for an authorized visual review.
         #[arg(long, conflicts_with = "reply")]

@@ -18,7 +18,10 @@ Checksums detect changes after export. Use a trusted source checkout.
 1. **Codex** — Copy the entire exported `wdes/` folder into the target
    project's `.agents/skills/` directory. Confirm the file is at
    `.agents/skills/wdes/SKILL.md`. Start a new session and ask `$wdes help`.
-2. **Other agents** — If the host supports directory-based skills, put
+2. **Google Antigravity** — Use the same `.agents/skills/wdes/` folder. A
+   copy made for Codex already works here. Start a new session and ask
+   `/wdes help`.
+3. **Other agents** — If the host supports directory-based skills, put
    `wdes/` under its documented skills directory and use its invocation
    syntax. If it supports file reading only, point it to `wdes/SKILL.md`
    and ask it to follow the relative reference links.

@@ -8,7 +8,7 @@
 
 Hangi trenin peronu değişti? **İlk hâli** ile **Pano** görünümlerini karşılaştır. [Serginin](https://reitenji.github.io/wdes/?example=exhibition#tr) son giriş saatini veya [ödemelerden sonra kalan tutarı](https://reitenji.github.io/wdes/?example=cash-flow#tr) bul. Telefon genişliğini dene ve seçtiğin tasarımın talebini kopyala. Demodaki veriler kurgusal. [Tek HTML dosyasını](plugins/wdes/skills/wdes/assets/preview.html) indirip çevrimdışı da açabilirsin.
 
-Proje klasöründe [Skills CLI](https://github.com/vercel-labs/skills) ile kur. Claude Code veya Cursor için `codex` yerine `claude-code` ya da `cursor` yaz.
+Proje klasöründe [Skills CLI](https://github.com/vercel-labs/skills) ile kur. Claude Code, Cursor veya Google Antigravity için `codex` yerine `claude-code`, `cursor` ya da `antigravity` yaz.
 
 ```sh
 npx skills add reitenji/wdes --skill wdes --agent codex
@@ -136,11 +136,20 @@ claude plugin marketplace add reitenji/wdes
 claude plugin install wdes@wdes-marketplace
 ```
 
-Yeni oturum aç. Codex’te `$wdes preview demo`, Claude Code eklentisinde `/wdes:wdes preview demo` yaz.
+**Google Antigravity eklentisi**
+
+```sh
+agy plugin install https://github.com/reitenji/wdes
+agy plugin list
+```
+
+Antigravity `.agents/skills/` klasörünü de okur. Projede Codex, Cursor veya Antigravity kurulumuyla gelen `.agents/skills/wdes/` klasörü varsa bu eklentiyi kurma.
+
+Yeni oturum aç. Codex’te `$wdes preview demo`, Claude Code veya Antigravity eklentisinde `/wdes:wdes preview demo` yaz. Antigravity uygulaması komutu `/wdes` olarak gösterir.
 
 **Rust olmadan Live**
 
-Node.js 20 veya üzeri, Playwright ve yerel bir Chromium tarayıcısı gerekir. Başlatıcı, yaygın konumlara kurulmuş Chrome’u bulur. Skills CLI ile Codex kurulumu yaptıysan proje klasöründe şu komutları çalıştırabilirsin.
+Node.js 20 veya üzeri, Playwright ve yerel bir Chromium tarayıcısı gerekir. Başlatıcı, yaygın konumlara kurulmuş Chrome’u bulur. Skills CLI ile Codex, Cursor veya Antigravity kurulumu yaptıysan proje klasöründe şu komutları çalıştırabilirsin.
 
 ```sh
 node .agents/skills/wdes/scripts/wdes.cjs doctor

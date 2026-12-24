@@ -1,0 +1,29 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "wdes",
+  "displayName": "WDES",
+  "version": "4.3.2",
+  "license": "MIT",
+  "description": "Design, compare and refine web interfaces with your coding assistant. Preview layouts, review accessibility and test the result in a browser.",
+  "logo": "skills/wdes/assets/wdes.png",
+  "suggestedPrompts": [
+    "Use WDES to show me two layouts for this page before editing it.",
+    "Use WDES to review the mobile checkout and show what gets in the way.",
+    "Use WDES Live to redesign a section of my local page."
+  ],
+  "author": {
+    "name": "reitenji"
+  },
+  "homepage": "https://github.com/reitenji/wdes",
+  "repository": "https://github.com/reitenji/wdes",
+  "keywords": [
+    "web-design",
+    "ui",
+    "ux",
+    "frontend",
+    "accessibility",
+    "design-system",
+    "responsive-design",
+    "design-engineering"
+  ]
+}

@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 const script = fileURLToPath(new URL('../plugins/wdes/skills/wdes/scripts/wdes.cjs', import.meta.url));
@@ -64,4 +67,28 @@ test('the portable launcher only accepts local read-only requests', t => {
   }
   assert.match(run('live-poll', '--session', 'invalid').stderr, /session code/i);
   assert.match(run('live-poll', '--session', '12345678901234567890', '--view', '--reply').stderr, /view/);
+  assert.match(run('live-poll', '--session', '12345678901234567890', '--assistant', 'other').stderr, /Unknown assistant/);
+});
+
+test('Live names each supported assistant while it is connected', { timeout: 30000 }, async t => {
+  const createAssistant = createRequire(import.meta.url)('../plugins/wdes/skills/wdes/scripts/live-agent.cjs');
+  const id = randomBytes(10).toString('hex');
+  const dir = join(tmpdir(), 'wdes-live-' + id);
+  mkdirSync(dir, { mode: 0o700 });
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const live = await createAssistant(id);
+  t.after(() => live.close());
+  for (const [label, name] of Object.entries({ codex: 'Codex', claude: 'Claude', cursor: 'Cursor',
+    gemini: 'Gemini', antigravity: 'Antigravity', agent: 'Agent' })) {
+    const poll = spawn(process.execPath, [script, 'live-poll', '--session', id, '--assistant', label],
+      { stdio: ['ignore', 'ignore', 'pipe'], timeout: 10000 });
+    let error = '';
+    let closed = false;
+    poll.stderr.on('data', chunk => { error += chunk; });
+    poll.on('close', () => { closed = true; });
+    while (live.status === 'Connect AI' && !closed) await sleep(10, undefined, { signal: t.signal });
+    assert.equal(live.status, name, error);
+    poll.kill();
+    while (live.status !== 'Connect AI' || !closed) await sleep(10, undefined, { signal: t.signal });
+  }
 });

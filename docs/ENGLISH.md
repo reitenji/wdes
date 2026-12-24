@@ -19,7 +19,7 @@ codex plugin marketplace add reitenji/wdes --ref main
 codex plugin add wdes@wdes-marketplace
 ```
 
-For Claude Code, Cursor and other clients, see [installation](../README.md#installation) or the [portable skill guide](STANDALONE.md). Standalone design reviews need Node.js 20+ only. Live additionally needs Playwright and Chromium. Studio and audit commands use the native CLI.
+For Claude Code, Cursor, Google Antigravity and other clients, see [installation](../README.md#installation) or the [portable skill guide](STANDALONE.md). Standalone design reviews need Node.js 20+ only. Live additionally needs Playwright and Chromium. Studio and audit commands use the native CLI.
 
 | Ask WDES | What to expect |
 | --- | --- |

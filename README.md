@@ -10,7 +10,7 @@ Which train changed platforms? Compare **Original** and **Station board**. Then 
 
 ## Installation
 
-Install the skill in a project with the [Skills CLI](https://github.com/vercel-labs/skills). Choose your assistant. For Claude Code or Cursor, replace `codex` with `claude-code` or `cursor`.
+Install the skill in a project with the [Skills CLI](https://github.com/vercel-labs/skills). Choose your assistant. For Claude Code, Cursor or Google Antigravity, replace `codex` with `claude-code`, `cursor` or `antigravity`.
 
 ```sh
 npx skills add reitenji/wdes --skill wdes --agent codex
@@ -28,7 +28,7 @@ Start a new chat. Ask in your own language. For example, try one of these reques
 The skill works from your project’s existing components and content. [Preview](plugins/wdes/skills/wdes/references/workflows/PREVIEW.md) produces one portable HTML review with Node.js 20+ and no package dependencies. The agent prepares the designs. You can switch between them and return a brief without sending anything automatically.
 
 <details>
-<summary>Install as a Codex or Claude Code plugin instead</summary>
+<summary>Install as a Codex, Claude Code or Antigravity plugin instead</summary>
 
 Choose one installation path for each client to avoid duplicate skills.
 
@@ -47,13 +47,22 @@ claude plugin marketplace add reitenji/wdes
 claude plugin install wdes@wdes-marketplace
 ```
 
-Restart the client after installation. Try `$wdes preview demo` in Codex or `/wdes:wdes preview demo` with the Claude Code plugin. For other clients, use the [portable skill](docs/STANDALONE.md).
+**Google Antigravity**
+
+```sh
+agy plugin install https://github.com/reitenji/wdes
+agy plugin list
+```
+
+Antigravity also reads `.agents/skills/`. Skip the plugin if the project already has `.agents/skills/wdes/`, for example from a Codex, Cursor or Antigravity install.
+
+Restart the client after installation. Try `$wdes preview demo` in Codex or `/wdes:wdes preview demo` with the Claude Code or Antigravity plugin. The Antigravity app shows the command as `/wdes`. For other clients, use the [portable skill](docs/STANDALONE.md).
 
 </details>
 
 ## Live with your assistant
 
-Live needs Node.js 20+, Playwright and a local Chromium browser. The read-only launcher detects installed Chrome in common locations. A project with Playwright and Chrome can try Live without building Rust. With the project skill installed via the Codex command above, run these from the project root.
+Live needs Node.js 20+, Playwright and a local Chromium browser. The read-only launcher detects installed Chrome in common locations. A project with Playwright and Chrome can try Live without building Rust. With the project skill installed for Codex, Cursor or Antigravity via the Skills CLI, run these from the project root.
 
 ```sh
 node .agents/skills/wdes/scripts/wdes.cjs doctor

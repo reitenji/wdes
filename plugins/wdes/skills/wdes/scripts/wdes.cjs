@@ -47,7 +47,7 @@ async function run() {
       session: string, assistant: string, view: flag, reply: flag,
     } });
     if (!session || !/^[a-zA-Z0-9]{20}$/.test(session)) throw Error('Invalid Live session code.');
-    if (!['codex', 'claude', 'cursor', 'gemini', 'agent'].includes(assistant)) throw Error('Unknown assistant.');
+    if (!['codex', 'claude', 'cursor', 'gemini', 'antigravity', 'agent'].includes(assistant)) throw Error('Unknown assistant.');
     if (view && reply) throw Error('Use --view or --reply separately.');
     return require('./live-agent.cjs').poll(session, assistant, reply ? 'reply' : view ? 'view' : 'poll');
   }
