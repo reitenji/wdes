@@ -54,7 +54,8 @@ async function check() {
     assert.equal(await page.locator('iframe').evaluate(el => el.contentDocument), null);
     await page.getByRole('button', { name: 'Install WDES' }).click();
     const install = page.locator('#install-dialog');
-    for (const [client, agent] of [['Codex','codex'], ['Claude Code','claude-code'], ['Cursor','cursor']]) {
+    for (const [client, agent] of [['Codex','codex'], ['Claude Code','claude-code'], ['Cursor','cursor'],
+      ['Antigravity','antigravity']]) {
       await install.getByRole('button', { name: client }).click();
       assert.equal(await install.locator('#command').inputValue(), 'npx skills add reitenji/wdes --skill wdes --agent ' + agent);
       for (const width of [320, 390, 451, 512, 1280]) {

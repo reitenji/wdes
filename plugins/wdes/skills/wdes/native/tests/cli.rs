@@ -29,11 +29,22 @@ fn plugin_manifests_and_cli_have_one_version() {
     let market = read_json(&repo().join(".agents/plugins/marketplace.json")).unwrap();
     let claude = read_json(&plugin.join(".claude-plugin/plugin.json")).unwrap();
     let claude_market = read_json(&repo().join(".claude-plugin/marketplace.json")).unwrap();
+    let antigravity = read_json(&plugin.join(".antigravity-plugin/plugin.json")).unwrap();
     assert_eq!(manifest["license"], "MIT");
     for key in ["name", "description", "version", "license"] {
         assert_eq!(manifest[key], compat[key]);
         assert_eq!(manifest[key], claude[key]);
+        assert_eq!(manifest[key], antigravity[key]);
     }
+    assert_eq!(manifest["keywords"], antigravity["keywords"]);
+    for (key, shared) in [
+        ("displayName", "displayName"),
+        ("homepage", "websiteURL"),
+        ("suggestedPrompts", "defaultPrompt"),
+    ] {
+        assert_eq!(antigravity[key], compat["interface"][shared]);
+    }
+    assert!(plugin.join(antigravity["logo"].as_str().unwrap()).is_file());
     assert_eq!(
         manifest["extensions"]["com.openai"]["interface"],
         compat["interface"]
@@ -73,6 +84,27 @@ fn plugin_manifests_and_cli_have_one_version() {
         .unwrap()
         .replace("\r\n", "\n");
     assert!(text.starts_with("---\nname: wdes\n") && text.contains(env!("CARGO_PKG_VERSION")));
+}
+
+#[test]
+fn live_poll_accepts_each_assistant_label() {
+    for label in [
+        "codex",
+        "claude",
+        "cursor",
+        "gemini",
+        "antigravity",
+        "agent",
+    ] {
+        // An invalid session stops the command before it needs Node.js.
+        let args = ["live-poll", "--session", "short", "--assistant", label];
+        let result = cli(&args, 2);
+        let error = String::from_utf8_lossy(&result.stderr);
+        assert!(error.contains("session code"), "{label}: {error}");
+    }
+    let args = ["live-poll", "--session", "short", "--assistant", "other"];
+    let result = cli(&args, 2);
+    assert!(String::from_utf8_lossy(&result.stderr).contains("invalid value"));
 }
 
 #[test]

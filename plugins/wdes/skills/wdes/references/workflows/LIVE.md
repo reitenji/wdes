@@ -20,7 +20,7 @@ Read stdout as one JSON object per line. The first `ready` line contains the `se
 
 ## Connect the current assistant
 
-When starting Live, use `ready.session`. When the user sends `$wdes live connect <code>` from **Connect AI**, join the running session directly. Use only a 20-character ASCII alphanumeric code from the user or the trusted launcher. Run from the same project directory and machine with the same temporary directory. Keep the browser process alive and run a separate yielding foreground command in this conversation. Use your actual assistant label (`codex`, `claude`, `cursor`, `gemini` or `agent`).
+When starting Live, use `ready.session`. When the user sends `$wdes live connect <code>` from **Connect AI**, join the running session directly. Use only a 20-character ASCII alphanumeric code from the user or the trusted launcher. Run from the same project directory and machine with the same temporary directory. Keep the browser process alive and run a separate yielding foreground command in this conversation. Use your actual assistant label (`codex`, `claude`, `cursor`, `gemini`, `antigravity` or `agent`).
 
 ```sh
 wdes-native live-poll --session CODE --assistant codex --view

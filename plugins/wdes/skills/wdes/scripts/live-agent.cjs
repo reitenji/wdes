@@ -33,7 +33,8 @@ function pollAssistant(id, assistant, action) {
 }
 
 async function createAssistant(id, capture) {
-  const labels = { codex: 'Codex', claude: 'Claude', cursor: 'Cursor', gemini: 'Gemini', agent: 'Agent' };
+  const labels = { codex: 'Codex', claude: 'Claude', cursor: 'Cursor', gemini: 'Gemini',
+    antigravity: 'Antigravity', agent: 'Agent' };
   const project = assistantProject();
   let listener, pending, response, workingUntil = 0;
   const clients = new Set();
