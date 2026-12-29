@@ -7,10 +7,16 @@ const escape = value => String(value).replace(/[&<>"']/g, c => ({
   '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;',
 })[c]);
 
+// Windows may give the process a short (8.3) working directory and Rust a long URL.
+const projectRoot = fs.realpathSync.native(process.cwd());
+function relativeFile(url) {
+  return path.relative(projectRoot, fs.realpathSync.native(fileURLToPath(url)));
+}
+
 function withinProject(url) {
   if (url.protocol !== 'file:') return false;
   try {
-    const relative = path.relative(process.cwd(), fs.realpathSync(fileURLToPath(url)));
+    const relative = relativeFile(url);
     return !path.isAbsolute(relative) && relative !== '..' && !relative.startsWith('..' + path.sep);
   } catch {
     return false;

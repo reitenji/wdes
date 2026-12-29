@@ -4,6 +4,11 @@ on:
     branches: [develop, main]
     types: [opened, reopened, synchronize, edited, ready_for_review]
   workflow_dispatch:
+    inputs:
+      windows_only:
+        description: Run just the Git for Windows checks
+        type: boolean
+        default: false
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -31,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-24.04, macos-26-intel, macos-26]
+        runner: ${{ fromJSON(inputs.windows_only && '["windows-2025"]' || '["ubuntu-24.04","macos-26-intel","macos-26","windows-2025"]') }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     steps:
@@ -40,6 +45,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 2
       - name: Run full checks on the selected revision
+        shell: bash
         env:
           WDES_TEST_REPO: ${{ github.repository }}
           WDES_TEST_REF: ${{ github.sha }}

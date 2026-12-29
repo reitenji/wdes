@@ -64,7 +64,13 @@ The CLI reports evidence. The assistant makes authorized fixes. Release decision
 
 ## Development
 
-Run the full suite from a trusted checkout of the repository.
+For a trusted contributor checkout, enable pre-push checks as you clone on macOS, Linux or Windows with Git Bash.
+
+```sh
+git clone --config core.hooksPath=.githooks https://github.com/reitenji/wdes.git
+```
+
+Already cloned? See [enable the hook](CONTRIBUTING.md#pre-push-checks). To run the same checks manually, use
 
 ```sh
 bash scripts/check-local.sh

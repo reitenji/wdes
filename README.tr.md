@@ -64,7 +64,13 @@ Komutlar kanıt üretir. Asistan yetki verilen düzeltmeleri yapar. Yayın karar
 
 ## Geliştirme
 
-Tam test paketini güvendiğin bir depo kopyasının kökünde çalıştır.
+macOS, Linux veya Windows’ta (Git Bash) katkı için güvendiğin depoyu klonlarken otomatik testleri etkinleştir.
+
+```sh
+git clone --config core.hooksPath=.githooks https://github.com/reitenji/wdes.git
+```
+
+Mevcut kopya için [kurulum adımına](CONTRIBUTING.tr.md#otomatik-testler) bak. Tam paketi elle de çalıştırabilirsin.
 
 ```sh
 bash scripts/check-local.sh

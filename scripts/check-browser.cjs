@@ -12,7 +12,7 @@ async function check(out, base, cli, manifest) {
   const env = {
     ...process.env,
     WDES_TEST_WS: server.wsEndpoint(),
-    NODE_OPTIONS: `--require="${__filename}"`,
+    NODE_OPTIONS: `--require="${__filename.replaceAll('\\', '/')}"`,
   };
   async function run(command, ...args) {
     const child = spawn(command, args, { env, stdio: 'inherit' });
