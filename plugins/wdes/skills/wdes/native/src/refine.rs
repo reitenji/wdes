@@ -8,7 +8,12 @@ use anyhow::{bail, ensure, Context, Result};
 use serde_json::{json, Value};
 use wdes_native::util::{digest, inside};
 
-const ENGINE: &str = include_str!("../../scripts/refine.cjs");
+const ENGINE: &str = concat!(
+    "'use strict';\nconst embeddedPaint = (() => {\n",
+    include_str!("../../scripts/paint.cjs"),
+    "\nreturn { authoredPaint, paintGuard }; })();\n",
+    include_str!("../../scripts/refine.cjs"),
+);
 const MARKER: &str = "<!-- wdes-refine-v1 ";
 const END: &str = "</style><!-- /wdes-refine -->";
 

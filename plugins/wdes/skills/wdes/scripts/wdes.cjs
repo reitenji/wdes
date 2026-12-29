@@ -1,7 +1,6 @@
 'use strict';
 
-// Read-only Live entry point for a skills-only install. Reuse the same browser
-// session and assistant protocol as the native runner, without a Rust build.
+// Portable tools for a skills-only install. Only the native runner can edit source files.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -11,6 +10,8 @@ const { parseArgs } = require('node:util');
 const { browserTools, runBrowser } = require('./live.cjs');
 
 const usage = `node scripts/wdes.cjs doctor
+node scripts/wdes.cjs direction (--brief <task> | --pattern <id> | --list)
+node scripts/wdes.cjs refine --page <project.html> --out <new-directory> [--action <css>] [--brief <task>]
 node scripts/wdes.cjs live (--demo [--lang en|tr] | --url <project.html or loopback URL>)
   [--selector <css>] [--focus design|typeset|layout|wrap|colorize] [--image assets/photo.jpg] [--once]
 node scripts/wdes.cjs live-poll --session <code> [--assistant <label>] [--view | --reply]
@@ -36,6 +37,41 @@ async function run() {
   const [command, ...args] = process.argv.slice(2);
   if (!command || command === '--help' || args.includes('--help')) return console.log(usage);
   const string = { type: 'string' }, flag = { type: 'boolean' };
+  if (command === 'direction') {
+    const { values } = parseArgs({ args, options: { brief: string, pattern: string, list: flag } });
+    const { brief, pattern, list } = values;
+    const patterns = require('../references/design/patterns.json');
+    if (Object.keys(values).length !== 1 ||
+        (brief !== undefined && (!brief.trim() || brief.length > 1024)) ||
+        (pattern !== undefined && !patterns.some(p => p.id === pattern))) throw Error(usage);
+    const results = list ? patterns.map(({ id, intent }) => ({ id, intent })) :
+      require('./direction.cjs').referenceSearch(patterns, brief || '', pattern);
+    console.log(JSON.stringify(results, null, 2));
+    return;
+  }
+  if (command === 'refine') {
+    const { values: { page, out, action, brief = '' } } = parseArgs({ args, options: {
+      page: string, out: string, action: string, brief: string,
+    } });
+    if (!out?.trim() || !page || URL.canParse(page) || brief.length > 1024 ||
+        (action !== undefined && (!action.trim() || action.length > 512))) throw Error(usage);
+    const url = target(page);
+    const { chromium, executable, next } = browserTools();
+    if (!chromium || !executable) throw Error(next);
+    const dir = path.resolve(out);
+    fs.mkdirSync(dir, { mode: 0o700 });
+    const config = { url, out: dir, sector: brief, audience: '', identity: 'auto',
+      motion: 'auto', votes: {}, action };
+    return require('./refine.cjs').main(config, { chromium, executable, send(result) {
+      // Match native preview reports. Cross-load verification data stays in memory.
+      delete result.verifyDetails;
+      result.applied = false;
+      const report = path.join(dir, 'report.json');
+      fs.writeFileSync(report, JSON.stringify(result, null, 2), { flag: 'wx' });
+      console.log(JSON.stringify({ applied: false, eligible: result.eligible,
+        selected: result.selected.id, report, preview: path.join(dir, 'index.html') }));
+    } });
+  }
   if (command === 'doctor' && !args.length) {
     const { chromium, executable, next } = browserTools();
     console.log(JSON.stringify({ preview: path.join(__dirname, '../assets/preview.html'),

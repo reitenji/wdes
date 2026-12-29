@@ -137,6 +137,10 @@ wdes-native visual --reference frame.png --page index.html --lang tr --out fark
 
 ## Review real work
 
+With the portable skill, try `node .agents/skills/wdes/scripts/wdes.cjs direction --brief "select time"` for optional offline references. It leaves design choices to you. To preview a trusted project page with the [Live browser setup](plugins/wdes/skills/wdes/references/workflows/LIVE.md#open-a-session), run `node .agents/skills/wdes/scripts/wdes.cjs refine --page index.html --action "#reserve" --out trial`. Use an existing action and a new output folder. The launcher writes previews only.
+
+For a [blind comparison](plugins/wdes/skills/wdes/references/workflows/COMPARE.md), pass two to four pages to `compare --blind`. Labels remain in the HTML source. Keep first impressions and full pages in separate rounds. Two-page receipts retain the original format without a view-mode field.
+
 For a first impression, add `--first-screen` to `compare --blind`. Reviewers see the initial viewport without tool branding. Omit it for the full page. Record each person's overall preference separately from your model's critique.
 
 In a [journey](plugins/wdes/skills/wdes/references/workflows/JOURNEY.md#check-what-stays-in-view), `expect_visible` checks that an element is rendered. Use `expect_in_view` right after a change when the result must be on screen and unobstructed before the next click.

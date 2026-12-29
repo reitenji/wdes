@@ -14,7 +14,7 @@ pub struct Args {
     /// Optional short display name for each page, in the same order.
     #[arg(long = "label")]
     labels: Vec<String>,
-    /// Make an offline A/B ballot for exactly two pages. Hide labels until reveal.
+    /// Make an offline ballot for two to four pages. Hide labels until reveal.
     #[arg(long, conflicts_with_all = ["selector", "anchor", "wraps", "text_stress"])]
     blind: bool,
     /// Capture only what fits before scrolling in a blind comparison.
@@ -47,10 +47,6 @@ pub struct Args {
 pub fn run(args: Args) -> Result<()> {
     ensure!(args.project.is_dir(), "Supply a project directory");
     ensure!(
-        !args.blind || args.pages.len() == 2,
-        "Supply exactly two --page arguments for --blind"
-    );
-    ensure!(
         (2..=4).contains(&args.pages.len()),
         "Supply two to four --page arguments"
     );
@@ -67,6 +63,7 @@ pub fn run(args: Args) -> Result<()> {
         "Supply a CSS anchor selector"
     );
     let mut pages = Vec::new();
+    let mut labels = HashSet::new();
     for (i, page) in args.pages.iter().enumerate() {
         let url = local_url(&args.project, page)?;
         let label = args
@@ -78,13 +75,11 @@ pub fn run(args: Args) -> Result<()> {
             (1..=64).contains(&label.chars().count()),
             "Use 1 to 64 characters per label"
         );
-        pages.push(json!({"url":url.as_str(),"label":label}));
-    }
-    if args.blind {
         ensure!(
-            pages[0]["label"] != pages[1]["label"],
+            !args.blind || labels.insert(label.clone()),
             "Use distinct --label values for --blind"
         );
+        pages.push(json!({"url":url.as_str(),"label":label}));
     }
     ensure!(
         (1..=8).contains(&args.viewports.len()),

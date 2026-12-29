@@ -393,15 +393,18 @@ async function measureTextStress(page, config) {
   }
 }
 
-// Bind ballots to the labelled pair without tying them to one reviewer's
+// Bind ballots to the labelled captures without tying them to one reviewer's
 // randomized order. Hash the exact PNGs rather than page URLs or source code.
-function blindPair(pages, viewports, hashes) {
+function blindReport(pages, viewports, hashes, firstScreen) {
   const { createHash } = require('node:crypto');
   const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
   const sources = pages.map(({ label }, index) => ({
     label, source: index + 1, fingerprint: digest({ viewports, frames: hashes[index] }),
   }));
-  return { sources, reportId: digest({ sources, viewports }) };
+  // Existing two-page reports and saved reviews use the original v1 hash.
+  const contract = { sources, viewports };
+  if (sources.length > 2) contract.firstScreen = firstScreen;
+  return { sources, reportId: digest(contract) };
 }
 
 // Each capture has its own context so storage, navigation and app state cannot
@@ -464,10 +467,10 @@ async function compare(browser, config) {
     hashes.push(digests);
   }
   const { viewports } = config;
-  const pair = config.blind && blindPair(pages, viewports, hashes);
-  const summary = pair ? { blind: true, firstScreen: config.firstScreen, reportId: pair.reportId, viewports, language }
+  const ballot = config.blind && blindReport(pages, viewports, hashes, config.firstScreen);
+  const summary = ballot ? { blind: true, firstScreen: config.firstScreen, reportId: ballot.reportId, viewports, language }
     : { pages, selector: config.selector, anchor: config.anchor, viewports, language };
-  const data = JSON.stringify({ ...summary, sources: pair ? pair.sources : undefined, images }).replace(/</g, '\\u003c');
+  const data = JSON.stringify({ ...summary, sources: ballot ? ballot.sources : undefined, images }).replace(/</g, '\\u003c');
   const html = config.template.replace('<!--WDES_DATA-->', () => data);
   fs.writeFileSync(config.out, html, { flag: 'wx' });
   console.log(JSON.stringify(summary));
@@ -476,8 +479,10 @@ async function compare(browser, config) {
 function browserTools() {
   const path = require('node:path');
   let playwright;
+  // The embedded bridge is a temporary script, not a dependency root.
+  const paths = module.parent ? [process.cwd(), __dirname] : [process.cwd()];
   for (const name of ['playwright', '@playwright/test', 'playwright-core']) {
-    try { playwright = require.resolve(name, { paths: [process.cwd(), __dirname] }); break; }
+    try { playwright = require.resolve(name, { paths }); break; }
     catch (error) { if (error.code !== 'MODULE_NOT_FOUND') throw error; }
   }
   if (!playwright) {

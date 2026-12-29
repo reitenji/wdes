@@ -94,3 +94,146 @@ fn rejects_conflicts_different_comparisons_and_malformed_records() {
     }
     assert!(!dir.join("out.html").exists());
 }
+
+fn multi_ballot(order: &[usize], id: char) -> Value {
+    let sources: Vec<Value> = (1..=order.len())
+        .map(|i| {
+            json!({
+                "label": format!("Choice {i}"), "source": i,
+                "fingerprint": i.to_string().repeat(64)
+            })
+        })
+        .collect();
+    let views = json!([{"width":320,"height":700}]);
+    let contract = json!({"sources":sources,"viewports":views,"firstScreen":true});
+    let mut mapping = json!({});
+    for (slot, index) in ["A", "B", "C", "D"].into_iter().zip(order) {
+        mapping[slot] = sources[index - 1].clone();
+    }
+    json!({"schema":"wdes.blind.v2","reportId":digest(&serde_json::to_vec(&contract).unwrap()),
+        "receiptId":id.to_string().repeat(32),"firstScreen":true,"mapping":mapping,"viewports":views,
+        "blind":{"typography":"C","character":"tie","clarity":"skip","overall":"A"},
+        "afterReveal":null})
+}
+
+#[test]
+fn groups_multiple_orders_by_source_and_keeps_position_counts() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    for (file, order, id) in [
+        ("x", [3, 1, 2], 'd'),
+        ("y", [1, 2, 3], 'e'),
+        ("z", [2, 3, 1], 'f'),
+    ] {
+        let mut receipt = multi_ballot(&order, id);
+        if file == "y" {
+            receipt["blind"]["overall"] = json!("C");
+            receipt["afterReveal"] =
+                json!({"typography":"A","character":"tie","clarity":"C","overall":"B"});
+        }
+        fs::write(dir.join(file), receipt.to_string()).unwrap();
+    }
+    let out = run(dir, &["x", "y", "z", "x", "--out", "report.html"]);
+    assert!(out.status.success(), "{out:?}");
+    let result: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(result["schema"], "wdes.feedback.v2");
+    assert_eq!(result["firstScreen"], true);
+    assert_eq!(result["duplicatesIgnored"], 1);
+    assert_eq!(result["blind"]["receipts"], 3);
+    assert_eq!(result["blind"]["overall"]["bySource"], json!([0, 1, 2]));
+    assert_eq!(result["blind"]["overall"]["byPosition"], json!([2, 0, 1]));
+    assert_eq!(result["blind"]["typography"]["bySource"], json!([1, 1, 1]));
+    assert_eq!(result["blind"]["character"]["ties"], 3);
+    assert_eq!(result["blind"]["clarity"]["skipped"], 3);
+    assert_eq!(result["afterReveal"]["receipts"], 1);
+    assert_eq!(
+        result["afterReveal"]["overall"]["bySource"],
+        json!([0, 1, 0])
+    );
+    assert_eq!(
+        result["presentations"],
+        json!([
+            {"order":[1,2,3],"receipts":1},{"order":[2,3,1],"receipts":1},{"order":[3,1,2],"receipts":1}
+        ])
+    );
+    assert!(result.get("source1OnLeft").is_none());
+}
+
+#[test]
+fn counts_d_independent_of_key_order_and_omits_receipt_ids() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let mut record = multi_ballot(&[4, 3, 1, 2], 'e');
+    let mapping = record["mapping"].as_object_mut().unwrap();
+    let first = mapping.remove("A").unwrap();
+    mapping.insert("A".into(), first);
+    record["blind"]["overall"] = json!("D");
+    fs::write(dir.join("votes"), record.to_string()).unwrap();
+    let out = run(dir, &["votes", "--lang", "tr", "--out", "report.html"]);
+    assert!(out.status.success(), "{out:?}");
+    let report: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(report["presentations"][0]["order"], json!([4, 3, 1, 2]));
+    assert_eq!(report["blind"]["overall"]["bySource"], json!([0, 1, 0, 0]));
+    assert_eq!(
+        report["blind"]["overall"]["byPosition"],
+        json!([0, 0, 0, 1])
+    );
+    let html = fs::read_to_string(dir.join("report.html")).unwrap();
+    assert!(html.contains("<html lang=\"tr\">"));
+    let id = record["receiptId"].as_str().unwrap();
+    assert!(!report.to_string().contains(id) && !html.contains(id));
+}
+
+#[test]
+fn rejects_non_permutations_unknown_positions_and_inconsistent_export_formats() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let good = multi_ballot(&[2, 3, 1], 'a');
+    let fail = |invalid: Value| {
+        fs::write(dir.join("bad"), invalid.to_string()).unwrap();
+        assert!(
+            !run(dir, &["bad", "--out", "unexpected.html"])
+                .status
+                .success(),
+            "{invalid}"
+        );
+        assert!(!dir.join("unexpected.html").exists());
+    };
+    for (path, value) in [
+        ("/mapping/C/source", json!(3)),
+        ("/mapping/C/label", json!("Choice 2")),
+        ("/schema", json!("wdes.blind.v1")),
+        ("/firstScreen", json!(false)),
+        ("/firstScreen", Value::Null),
+        ("/blind", json!(["A", "B", "C", "skip"])),
+        ("/blind/overall", json!({"A":null})),
+        ("/blind/character", json!("D")),
+        (
+            "/afterReveal",
+            json!({"typography":"A","character":"B","clarity":"C","overall":"D"}),
+        ),
+    ] {
+        let mut bad = good.clone();
+        *bad.pointer_mut(path).unwrap() = value;
+        fail(bad);
+    }
+    let mut bad = good.clone();
+    let source = bad["mapping"].as_object_mut().unwrap().remove("B").unwrap();
+    bad["mapping"]["D"] = source;
+    fail(bad);
+    let mut legacy = ballot("First", false);
+    legacy.as_object_mut().unwrap().remove("afterReveal");
+    fs::write(dir.join("old"), legacy.to_string()).unwrap();
+    assert!(run(dir, &["old"]).status.success());
+    legacy["firstScreen"] = Value::Null;
+    fail(legacy.clone());
+    legacy.as_object_mut().unwrap().remove("firstScreen");
+    legacy["blind"]["clarity"] = json!("C");
+    fail(legacy);
+    let repeated_key = good.to_string().replace(
+        "\"mapping\":{",
+        &format!("\"mapping\":{{\"C\":{},", good["mapping"]["C"]),
+    );
+    fs::write(dir.join("bad"), repeated_key).unwrap();
+    assert!(!run(dir, &["bad"]).status.success());
+}

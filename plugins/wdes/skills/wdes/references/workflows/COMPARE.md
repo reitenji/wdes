@@ -22,28 +22,36 @@ Read the JSON on standard output alongside the report. Check dimensions, measure
 
 ## Collect blind preferences
 
-For first impressions or fixed navigation use `--blind --first-screen`. It captures the initial viewport at each size, including its actual bottom edge. Omit `--first-screen` for full-page captures. Use the same mode for both pages. Give reviewers the same short task and distinguish a first-glance judgment from a completed interaction.
+For first impressions or fixed navigation use `--blind --first-screen`. It captures the initial viewport at each size, including its actual bottom edge. Omit `--first-screen` for full-page captures. Apply the same mode to all versions. Check task completion and keyboard behavior in a separate browser test.
 
-Use `--blind` for two matched pages. Give each reviewer the same task and the same HTML report in a separate browser profile. Choose a neutral report filename. Remove identifying text from the designs themselves before capture.
+Use `--blind` for two to four matched pages. Give each reviewer the same task and the same HTML report in a separate browser profile. Choose a neutral report filename. Remove identifying text from the designs themselves before capture.
 
 ```sh
 wdes-native compare --project . --page before.html --page after.html --label Before --label After --blind --viewports 390x844,1280x780 --out ../review-pair.html
+wdes-native compare --page original.html --page list.html --page calendar.html --blind --first-screen --out ../review.html
 ```
 
-Omit labels for “Page 1” and “Page 2” or supply distinct names. Run ordinary compare separately for `--selector`, `--anchor`, `--wraps` and `--text-stress`. The blind report omits diagnostic hints. Standard output includes the report ID, viewport list, language, `blind` and `firstScreen` flags.
+Omit labels for numbered pages or supply one distinct name per design (1–64 characters after trimming). Keep sensitive information out of labels. Run ordinary compare separately for `--selector`, `--anchor`, `--wraps` and `--text-stress`. The blind report omits diagnostic hints. Standard output includes the report ID, viewport list, language, `blind` and `firstScreen` flags.
 
-1. Open the report offline. A fresh review randomizes the A/B order once. Switch viewport sizes, scroll the pair together and use A or B to inspect one design at a larger scale.
-2. Vote once across the views for typography, character, primary task clarity and overall preference. Each question offers A, B, Tie and Skip. Overall is an independent human choice. Use Skip for a question you cannot judge.
+1. Open the report offline. A fresh review shuffles the designs once. Their letters stay fixed across viewport sizes. Inspect the same detail in each design. Choose a letter and toggle **100%** to scroll the original capture at its CSS width. On small screens, reviews with three or four designs open in single view. **All** shows the group. Tab to the preview and use arrow keys to scroll it.
+2. Vote once across the views for typography, character, primary task clarity and overall preference. Choose a single letter, **Tie** for equal preference across all designs, or **Skip** when you cannot judge. The ballot cannot record a tie between a subset of designs. Overall is an independent choice.
 3. Choose **Lock votes & reveal names**. The original four choices stay fixed. Editing afterward records a separate full set of preferences. The report saves progress in this browser when local storage is available. Use one tab. If storage is blocked, finish and download before leaving.
-4. Choose **Download JSON** to save one receipt. It includes the clear labels, source order, capture fingerprints, viewports, A/B mapping and both vote sets. It omits images and page addresses. Share the file only by choice. Keep one intended revision per receipt when using `wdes-native feedback`.
+4. Choose **Download JSON** to save one receipt. It includes the clear labels, source order, capture fingerprints, viewports, presentation order and both vote sets. It omits images and page addresses. Share the file only by choice. Keep one intended revision per receipt when using `wdes-native feedback`.
 
-The review makes no network requests. The local HTML contains both labels in its source and the complete screenshots. Anyone inspecting the file can recover the mapping. Clearing storage or switching browsers can start a new ballot. A preference sample cannot establish objective quality or verify reviewer identities.
+The review makes no network requests. The local HTML contains all labels and the complete screenshots. Anyone inspecting the file can recover the mapping. Clearing storage or switching browsers can start a new ballot. A preference sample cannot establish objective quality or verify reviewer identities.
 
 ### Receipt format
 
-`wdes.blind.v1` uses a random 32-hex-digit `receiptId` per local review. `blind` and the optional revision `afterReveal` use keys `typography`, `character`, `clarity` and `overall`, with values `A`, `B`, `tie` or `skip`. The revision is null until the first edit after reveal.
+Each local review gets a random 32-hex-digit `receiptId`. The `blind` and `afterReveal` votes contain `typography`, `character`, `clarity` and `overall`. Each answer is a displayed letter, `tie` or `skip`. The revision is null until the first edit after reveal.
 
-To verify `reportId`, order `mapping.A` and `mapping.B` by their one-based `source` number. Hash the UTF-8 bytes of `JSON.stringify({sources,viewports})` with SHA-256 and encode lowercase hexadecimal. Each entry in `sources` has keys `label,source,fingerprint` in order. Each viewport has `width,height` in order. Each fingerprint hashes `JSON.stringify({viewports,frames})` the same way, where each frame is the lowercase SHA-256 hex digest of that viewport’s PNG bytes. Input labels and capture order affect the report ID. Randomized presentation order does not. These hashes group comparable reports. They do not authenticate votes.
+To verify `reportId`, sort the entries of `mapping` by one-based `source` number. Use the format matching the report.
+
+| Schema | Mapping keys | Input for the report ID |
+|---|---|---|
+| `wdes.blind.v1` | A, B | `JSON.stringify({sources,viewports})` |
+| `wdes.blind.v2` | A, B, C and optionally D | `JSON.stringify({sources,viewports,firstScreen})` |
+
+Hash the UTF-8 bytes with SHA-256 and encode lowercase hexadecimal. Each source has keys `label,source,fingerprint` in order. Each viewport has `width,height` in order. Each fingerprint hashes `JSON.stringify({viewports,frames})` the same way, where each frame is the lowercase SHA-256 hex digest of that viewport’s PNG bytes. The v2 boolean `firstScreen` separates first impressions from full-page reviews even when the images match. Randomizing the order leaves the ID unchanged. The ID groups comparable reports and cannot authenticate votes.
 
 ## Test text resizing and spacing
 

@@ -16,30 +16,35 @@
     h1,h2,p,fieldset { margin:0 }
     h1 { font-size:18px; font-weight:600; letter-spacing:-.015em }
     h2 { font-size:18px; font-weight:600; letter-spacing:-.015em }
-    .bar { flex-wrap:wrap }
+    .bar,.switch { flex-wrap:wrap; max-width:100% }
     select,button,.option span { font:inherit; color:inherit; cursor:pointer; min-height:38px; border-radius:8px; border:1px solid var(--edge); background:#202229; padding:6px 10px }
-    select { margin-left:6px }
+    select { margin-left:6px; max-width:100% }
     .switch { background:#0c0d11; border-radius:9px; padding:3px; gap:3px }
     .switch button { background:transparent; min-height:32px; border:0; font-weight:550; min-width:38px }
-    .switch [aria-pressed=true] { background:#383b45 }
+    .switch [aria-pressed=true],#actual[aria-pressed=true] { background:#383b45; color:var(--ink) }
+    #actual { font-variant-numeric:tabular-nums; min-width:48px }
     button:hover,select:hover,.option:hover span { border-color:var(--accent) }
     :focus-visible,input:focus-visible+span { outline:3px solid var(--accent); outline-offset:2px }
     main { display:grid; grid-template-columns:minmax(0,1fr) minmax(304px,24%); gap:clamp(16px,2.5vw,44px); margin:22px auto }
-    .names { margin:0 auto 12px; text-align:center; max-width:calc(2 * var(--width) + 12px) }
-    .names b { flex:1; min-width:0; font-size:17px; overflow-wrap:anywhere }
-    .images { display:flex; gap:12px; align-items:start; justify-content:center; overflow:auto; max-height:calc(100dvh - 174px); min-height:90px; scrollbar-gutter:stable both-edges }
-    img { display:block; width:min(var(--width),calc(50% - 6px)); border-radius:5px }
-    .images.single img { width:min(100%,var(--width)) }
+    .names { margin:0 auto 12px; text-align:center; justify-content:center; overflow:hidden; scrollbar-gutter:stable both-edges }
+    .names b,img { flex:0 1 var(--width); min-width:0; width:var(--width) }
+    .names b { font-size:17px; overflow-wrap:anywhere }
+    section { --height:max(140px,calc(100dvh - 174px)); --width:var(--capture) }
+    section.fit { --width:min(var(--capture),calc(var(--height) * var(--aspect))) }
+    .images { display:flex; gap:12px; align-items:start; justify-content:center; overflow:auto; max-height:var(--height); min-height:90px; scrollbar-gutter:stable both-edges }
+    .images.actual { justify-content:flex-start; justify-content:safe center }
+    .images.actual img { flex-shrink:0 }
+    img { display:block; height:auto; border-radius:5px }
     p,.bar,#count { color:var(--dim); font-size:13px }
     #intro { margin-top:5px }
     #count { font-variant-numeric:tabular-nums }
     fieldset { padding:0; border:0; min-width:0 }
     legend { padding:0; font-weight:600; float:left; width:100%; margin-bottom:8px }
     legend small { color:var(--dim); display:block; font-size:13px; font-weight:400 }
-    .options { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; clear:both }
+    .options { display:grid; grid-template-columns:repeat(var(--choices),minmax(0,1fr)); gap:4px; clear:both }
     .option { position:relative }
     input { opacity:0; position:absolute; inset:0; width:100%; height:100%; margin:0; cursor:pointer }
-    .option span { display:block; text-align:center; font-weight:550; padding-inline:2px }
+    .option span { display:grid; place-items:center; min-height:44px; text-align:center; font-weight:550; padding-inline:2px; overflow-wrap:anywhere }
     input:checked+span { background:#303959; color:#dce5ff; border-color:var(--accent); box-shadow:inset 0 -2px var(--accent) }
     fieldset,#action { margin-top:17px }
     #action { background:var(--accent); color:#15161b; width:100%; font-weight:650; min-height:42px }
@@ -47,18 +52,29 @@
     #action:disabled { background:#2d3038; color:var(--dim); border-color:transparent; cursor:default }
     #storage { margin-top:9px; text-align:center }
     #error { color:#ffd191; margin-top:10px }
+    #key { display:grid; grid-template-columns:auto minmax(0,1fr); gap:5px 12px; padding:12px 0; border-bottom:1px solid var(--edge) }
+    #key dt { font-weight:650; color:var(--accent) }
+    #key dd { margin:0; overflow-wrap:anywhere }
+    @media(forced-colors:active) {
+      input:checked+span,.switch button[aria-pressed=true],#actual[aria-pressed=true] { border:2px solid Highlight }
+    }
     @media(max-width:900px) {
       main { grid-template-columns:minmax(0,1fr); margin-top:14px }
-      .images { max-height:65dvh }
+      section { --height:max(140px,65dvh) }
       aside { max-width:540px; margin:auto; width:100% }
       .bar { width:100%; justify-content:space-between; gap:8px }
-      .images,.names { gap:6px }
-      .images { scrollbar-gutter:auto }
-      img { width:min(var(--width),calc(50% - 3px)) }
+      .images,.names { gap:6px; scrollbar-gutter:auto }
       header { padding:12px 0 }
       .bar label span { display:none }
       select { margin-left:0 }
-      .switch button { padding:4px 6px; min-width:32px }
+      .switch button { padding:4px 6px; min-width:40px; min-height:42px }
+      .many .switch { display:grid; grid-template-columns:auto repeat(var(--designs),minmax(0,1fr)); width:100% }
+      .many .switch button { min-width:0 }
+      .bar label { display:flex; align-items:center; min-width:0; gap:10px; flex:1 }
+      .many .bar label span { display:block }
+      .bar select { flex:1; min-width:0 }
+      .bar:has(#actual:not([hidden])) .switch { width:100% }
+      .switch button { flex:1 }
     }
   </style>
 </head>
@@ -67,18 +83,20 @@
     <h1></h1>
     <div class="bar">
       <label><span id="size"></span><select id="viewport" autocomplete="off"></select></label>
-      <div class="switch" role="group"><button id="both"></button><button id="onlyA">A</button><button id="onlyB">B</button></div>
+      <button id="actual" aria-pressed="false" hidden>100%</button>
+      <div class="switch" role="group"><button id="both"></button></div>
     </div>
   </header>
   <p id="error" role="alert" hidden></p>
   <main>
     <section>
-      <div class="names" aria-live="polite"><b>A</b><b>B</b></div>
-      <div class="images" tabindex="0" role="region"></div>
+      <div class="names" aria-live="polite"></div>
+      <div class="images" id="images" tabindex="0" role="region"></div>
     </section>
     <aside>
       <div class="progress"><h2></h2><span id="count" aria-live="polite"></span></div>
       <p id="intro"></p>
+      <dl id="key" hidden></dl>
       <div id="votes"></div>
       <button id="action" disabled></button>
       <p id="storage" role="status"></p>
@@ -97,19 +115,39 @@
       clarity: [tr('Primary task clarity','Ana görevin açıklığı'), tr('Where is the next step clearer?','Sonraki adım hangisinde daha açık?')],
       overall: [tr('Overall','Genel tercih'), tr('Which would you choose for this task?','Bu görev için hangisini seçerdin?')],
     };
-    const choices = { A:'A', B:'B', tie:tr('Tie','Eşit'), skip:tr('Skip','Atla') };
-    const schema = 'wdes.blind.v1', key = schema + '.' + reportId;
+    const pair = sources.length === 2;
+    const sides = 'ABCD'.slice(0,sources.length).split('');
+    const choices = { ...Object.fromEntries(sides.map(side => [side,side])), tie:tr('Tie','Eşit'), skip:tr('Skip','Atla') };
+    const schema = pair ? 'wdes.blind.v1' : 'wdes.blind.v2';
+    const key = schema + '.' + reportId;
+    document.body.classList.toggle('many', !pair);
+    document.body.style.setProperty('--choices', Object.keys(choices).length);
+    document.body.style.setProperty('--designs', sides.length);
     const complete = votes => Object.keys(criteria).every(name => Object.hasOwn(choices,votes[name]));
+    function shuffle() {
+      const order = sources.map((_,i) => i);
+      const byte = new Uint8Array(1);
+      for (let n = order.length; n > 1; n--) {
+        // Draw each remaining index equally often, including for three designs.
+        do { crypto.getRandomValues(byte) } while (byte[0] >= 256 - 256 % n);
+        const i = byte[0] % n;
+        [order[n-1],order[i]] = [order[i],order[n-1]];
+      }
+      return order;
+    }
     function newReview() {
       const random = crypto.getRandomValues(new Uint8Array(17));
       const receiptId = Array.from(random.slice(1), n => n.toString(16).padStart(2,'0')).join('');
-      return { receiptId, first:random[0] % 2, revealed:false, blind:{}, afterReveal:null };
+      const presentation = pair ? { first:random[0] % 2 } : { order:shuffle() };
+      return { receiptId, ...presentation, revealed:false, blind:{}, afterReveal:null };
     }
     function readReview(raw) {
       const review = JSON.parse(raw);
       const votes = value => value && typeof value === 'object' && !Array.isArray(value) &&
         Object.entries(value).every(([k,v]) => Object.hasOwn(criteria,k) && typeof v === 'string' && Object.hasOwn(choices,v));
-      if (!review || typeof review.receiptId !== 'string' || !/^[a-f0-9]{32}$/.test(review.receiptId) || ![0,1].includes(review.first) ||
+      const validOrder = pair ? [0,1].includes(review?.first) :
+        Array.isArray(review?.order) && review.order.length === sides.length && sources.every((_,i) => review.order.includes(i));
+      if (!review || typeof review.receiptId !== 'string' || !/^[a-f0-9]{32}$/.test(review.receiptId) || !validOrder ||
           !votes(review.blind) || typeof review.revealed !== 'boolean' ||
           (review.revealed && !complete(review.blind)) ||
           (review.afterReveal !== null && !(review.revealed && votes(review.afterReveal) && complete(review.afterReveal)))) {
@@ -149,13 +187,31 @@
       window.addEventListener('storage', event => {
         if (event.key === key || event.key === null) stop();
       });
-      const order = [state.first, 1 - state.first];
-      const sides = ['A','B'];
-      let mode = 'both';
+      const order = pair ? [state.first, 1 - state.first] : state.order;
+      const mapping = Object.fromEntries(sides.map((side,i) => [side, sources[order[i]]]));
+      const compact = () => !pair && matchMedia('(max-width:900px)').matches;
+      let mode = compact() ? 'onlyA' : 'both', actual = false;
+      const zoom = get('#actual');
+      zoom.setAttribute('aria-controls','images');
+      zoom.title = tr('Scroll at original size to inspect details','Ayrıntıları özgün boyutta kaydırarak incele');
+      zoom.setAttribute('aria-label','100% · ' + zoom.title);
+      for (const side of sides) {
+        const button = document.createElement('button');
+        button.id = 'only' + side;
+        button.textContent = side;
+        button.setAttribute('aria-label',tr('Show ' + side + ' only','Yalnızca ' + side));
+        get('.switch').append(button);
+        get('.names').append(document.createElement('b'));
+      }
       function showImages(reset) {
         const view = viewports[viewport.selectedIndex];
-        get('section').style.setProperty('--width',view.width + 'px');
-        frame.classList.toggle('single', mode !== 'both');
+        const section = get('section');
+        section.style.setProperty('--capture',view.width + 'px');
+        section.style.setProperty('--aspect',view.width / view.height);
+        section.classList.toggle('fit',firstScreen && !actual);
+        frame.classList.toggle('actual',actual);
+        zoom.hidden = mode === 'both';
+        zoom.setAttribute('aria-pressed',String(actual));
         for (const button of document.querySelectorAll('.switch button')) {
           button.setAttribute('aria-pressed',String(button.id === mode));
         }
@@ -163,7 +219,7 @@
           const heading = document.querySelectorAll('.names b')[i];
           const image = frame.children[i] || new Image();
           heading.hidden = image.hidden = mode !== 'both' && mode !== 'only' + side;
-          heading.textContent = side + (state.revealed ? ' · ' + sources[order[i]].label : '');
+          heading.textContent = side + (state.revealed ? ' · ' + mapping[side].label : '');
           image.alt = heading.textContent + ' · ' + viewport.selectedOptions[0].text;
           if (reset) image.src = images[order[i]][viewport.selectedIndex];
           if (!image.isConnected) {
@@ -171,24 +227,27 @@
             frame.append(image);
           }
         });
-        if (reset) frame.scrollTop = 0;
+        if (reset) frame.scrollTo(0,0);
+      }
+      function changeView(next, atSize) {
+        const currentWidth = () => frame.querySelector('img:not([hidden])').getBoundingClientRect().width || 1;
+        const before = currentWidth(), x = frame.scrollLeft, y = frame.scrollTop;
+        mode = next;
+        actual = atSize && next !== 'both';
+        showImages(false);
+        const scale = currentWidth() / before;
+        frame.scrollTo(x * scale, y * scale);
       }
       for (const button of document.querySelectorAll('.switch button')) {
-        button.onclick = () => {
-          const offset = frame.scrollTop / frame.querySelector('img:not([hidden])').clientWidth;
-          mode = button.id;
-          showImages(false);
-          frame.scrollTop = offset * frame.querySelector('img:not([hidden])').clientWidth;
-        };
+        button.onclick = () => changeView(button.id,actual);
       }
+      zoom.onclick = () => changeView(mode,!actual);
       const size = tr('Viewport','Ekran');
       get('#size').textContent = size;
       viewport.setAttribute('aria-label',size);
       get('.switch').setAttribute('aria-label',tr('Show designs','Tasarım görünümü'));
-      get('#onlyA').setAttribute('aria-label',tr('Show A only','Yalnızca A'));
-      get('#onlyB').setAttribute('aria-label',tr('Show B only','Yalnızca B'));
       frame.setAttribute('aria-label',tr('Design previews','Tasarım önizlemeleri'));
-      get('#both').textContent = tr('Side by side','Yan yana');
+      get('#both').textContent = pair ? tr('Side by side','Yan yana') : tr('All','Tümü');
       viewports.forEach(v => viewport.add(new Option(v.width + ' × ' + v.height)));
       viewport.onchange = () => showImages(true);
       const fields = {};
@@ -228,10 +287,20 @@
         get('h2').textContent = state.revealed ? tr('After reveal','Açıklama sonrası') : tr('Your preference','Tercihin');
         get('#count').textContent = Object.keys(state.blind).length + ' / ' + Object.keys(criteria).length;
         get('#intro').textContent = state.revealed
-          ? tr('Your blind votes are locked. Changes are recorded separately. The download includes both designs’ names.',
-            'İlk oyların kilitlendi. Değişiklikler ayrı kaydedilir. İndirilen dosyada iki tasarımın adı da yer alır.')
-          : tr('Compare the screen sizes, then vote once per question. Use Skip if you can’t judge.',
-            'Ekran boyutlarını karşılaştır, her soruya bir yanıt ver. Karar veremiyorsan Atla’yı seç.');
+          ? tr('Your blind votes are locked. Changes are recorded separately. The download includes all design names.',
+            'İlk oyların kilitlendi. Değişiklikler ayrı kaydedilir. İndirilen dosyada tasarım adları yer alır.')
+          : tr('Compare all designs at each size, then vote once per question. Skip any you can’t judge.',
+            'Her boyutta tüm tasarımları karşılaştır. Her soruya bir yanıt ver. Karar veremiyorsan Atla’yı seç.');
+        const legend = get('#key');
+        if (state.revealed && legend.hidden) {
+          for (const side of sides) {
+            const title = document.createElement('dt'), name = document.createElement('dd');
+            title.textContent = side;
+            name.textContent = mapping[side].label;
+            legend.append(title,name);
+          }
+          legend.hidden = false;
+        }
         if (state.revealed) for (const [name,hint] of Object.entries(fields)) {
           hint.textContent = tr('Blind vote · ','İlk oy · ') + choices[state.blind[name]];
         }
@@ -245,14 +314,13 @@
         if (!state.revealed) {
           state.revealed = true;
           if (!save()) return;
-          mode = 'both';
-          showImages(false);
+          changeView(compact() ? mode : 'both',false);
           update();
           return;
         }
-        const mapping = { A:sources[order[0]], B:sources[order[1]] };
         const { receiptId, blind, afterReveal } = state;
         const ballot = { schema, reportId, receiptId, mapping, viewports, blind, afterReveal };
+        if (!pair) ballot.firstScreen = firstScreen;
         const link = document.createElement('a');
         link.href = URL.createObjectURL(new Blob([JSON.stringify(ballot,null,2)],{ type:'application/json' }));
         link.download = 'wdes-' + receiptId + '.json';

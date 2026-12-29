@@ -4,6 +4,8 @@ Use this focus when direction is open or the user supplies a screenshot, video, 
 
 ## Research the open decision
 
+For an optional offline starting point, run `node "<skill-dir>/scripts/wdes.cjs" direction --brief "select time"` or use `--list` and then `--pattern <id>`. The lookup returns up to two local references for a brief. It never opens links or applies a layout. Check a source yourself before citing it as current evidence.
+
 Name the person, device, goal and constraint most likely to change the design. Use the current product, real content and supplied material first. Once you have a hypothesis, use the [Studio catalog](../studio/products.json) to challenge it with a relevant `research` question. Ignore questions that do not fit. Answer from evidence yourself. Ask the user only if a missing fact changes the outcome.
 
 | Open decision | Inspect | Carry into the design |

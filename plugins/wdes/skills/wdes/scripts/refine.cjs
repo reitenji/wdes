@@ -1,6 +1,7 @@
 'use strict';
 const fs = require('node:fs'), path = require('node:path');
 const {fileURLToPath} = require('node:url');
+const {authoredPaint,paintGuard} = typeof embeddedPaint === 'undefined' ? require('./paint.cjs') : embeddedPaint;
 
 function withinProject(url) {
   try {
@@ -143,8 +144,8 @@ ${control} {
   font-size:max(1rem,1em);border-radius:var(--wdes-radius);padding:.7em 1.1em;font-weight:650;
 }
 ${base.inlineControl?`:where(${control}:is(a,span)) {display:inline-block}`:''}
-${base.paintControl?`${control}:not(:disabled,[aria-disabled=true],[aria-pressed=true],[aria-checked=true],[aria-selected=true]) {
-  color:var(--wdes-on-accent);background-color:var(--wdes-accent);border:1px solid transparent
+${base.paintControl?`${control}${base.rest} {
+  color:var(--wdes-on-accent);background-color:var(--wdes-accent);border-color:transparent
 }`:''}
 ${control}:is([aria-pressed=true],[aria-checked=true],[aria-selected=true]),
 body main :is(button,[role="option"],[role="radio"],[role="tab"]):is([aria-pressed=true],[aria-checked=true],[aria-selected=true]) {
@@ -572,12 +573,12 @@ function report(dir,results) {
     <p>Unmeasured counts sampled text with unresolved contrast. Action measures visible area. Blocked points count up to five hit tests on the visible part of an enabled action. Details count detected prices, descriptions and choices fully in view. Review the wording and order before confirmation. No action was triggered.</p><main>${cards}</main></html>`,{flag:'wx'});
 }
 
-async function main(config) {
-  const send=value=>process.stdout.write(JSON.stringify(value));
+async function main(config,runtime={}) {
+  const send=runtime.send||(value=>process.stdout.write(JSON.stringify(value)));
   if(config.mode==='motion')return send({css:motion(config.motion)});
   if(config.mode==='identity')return send({directions:ranked(config).slice(0,3)});
-  const {chromium}=require('playwright');
-  const browser=await chromium.launch({executablePath:process.env.WDES_CHROMIUM||undefined});
+  const chromium=runtime.chromium||require('playwright').chromium;
+  const browser=await chromium.launch({executablePath:runtime.executable||process.env.WDES_CHROMIUM||undefined});
   const sizes=[[390,844],[1280,800],[320,700],[768,1024]];
   const pages=[];
   const detailIds=new Map();
@@ -631,6 +632,10 @@ async function main(config) {
     if(probes.some(p=>p.control!==probe.control))probe.control=null;
     probe.inlineControl=probes.every(p=>p.inlineControl);
     probe.paintControl=probes.every(p=>p.paintControl);
+    if(probe.control&&probe.paintControl){
+      const masks=await Promise.all(pages.map(page=>page.evaluate(authoredPaint,[probe.control])));
+      probe.rest=paintGuard(...masks.flat());
+    }
     const rankedDirections=ranked(config,probe);
     const directions=config.identity==='auto'?rankedDirections.slice(0,3):Array(3).fill(rankedDirections[0]);
     const attempts=[], styles=new Map(),plans=new Map();
@@ -741,3 +746,5 @@ async function main(config) {
     throw error;
   } finally { await browser.close(); }
 }
+
+if (module.parent) module.exports = { main };

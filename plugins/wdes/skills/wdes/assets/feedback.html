@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="__LANG__">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
@@ -8,17 +8,20 @@
 *{box-sizing:border-box}
 body{margin:0 auto;padding:clamp(16px,5vw,64px);max-width:1060px;background:#f8f8f3;color:#152925;font:1rem/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
 header{display:flex;justify-content:space-between;border-bottom:1px solid #aebbb1;padding-bottom:12px;gap:1em;flex-wrap:wrap}
-h1{font:500 clamp(2.65rem,7vw,5.2rem)/1 Georgia,serif;letter-spacing:-.04em;margin:.55em 0 .3em}
+h1{font:500 clamp(2.5rem,7vw,5.2rem)/1 Georgia,serif;letter-spacing:-.04em;margin:.55em 0 .3em;overflow-wrap:anywhere}
 h2{font-size:1.3rem;margin:1.8em 0 .55em}
 p,li{max-width:72ch}p{margin:.5em 0}
 .legend{display:flex;flex-wrap:wrap;gap:.6em 2em;margin-top:1.7em}
 .legend b{display:flex;align-items:baseline;gap:.5em;overflow-wrap:anywhere;min-width:0}
 .legend b:before{content:'';width:.72em;height:.72em;background:var(--swatch);flex:none}
+#count,#screen{overflow-wrap:anywhere}
+.table-wrap{overflow:auto}
+.table-wrap:focus-visible{outline:2px solid #006451;outline-offset:2px}
 table{width:100%;border-collapse:collapse;text-align:right}
 th,td{border-bottom:1px solid #c2cbc3;padding:.85em .4em}
 th:first-child{text-align:left;padding-left:0}
 thead th{font-size:.85rem;color:#44574e}
-tbody td:nth-child(2),tbody td:nth-child(3){font-weight:bold}
+td.choice{font-weight:bold}
 tr:last-child{background:#e7eee6}
 thead tr:last-child{background:none}
 tbody tr:last-child th{padding-left:.4em}
@@ -45,7 +48,16 @@ ul{padding-left:1.3em}
 'use strict'
 const byId = id => document.getElementById(id)
 const data = JSON.parse(byId('data').textContent)
-const colors = ['#006451','#9b4122','#7b746a','#c1cabf']
+const text = (en,tr) => document.documentElement.lang === 'tr' ? tr : en
+document.title = text('Blind feedback · WDES','Kör oylama sonuçları · WDES')
+document.querySelector('header strong').textContent = text('WDES / Feedback','WDES / Tercihler')
+document.querySelector('h1').textContent = text('Blind comparison','Kör karşılaştırma')
+document.querySelector('summary').textContent = text('Presentation order and captures','Gösterim sırası ve görüntü bilgileri')
+const extras = [text('Ties','Eşit'),text('Skips','Atlandı')]
+const distribution = text('Distribution','Dağılım')
+const slots = 'ABCD'.slice(0,data.sources.length).split('')
+const positions = slots.join(' / ')
+const colors = ['#006451','#9b4122','#5755a5','#b88012'].slice(0,slots.length).concat('#7b746a','#c1cabf')
 function add(parent, tag, text) {
   const node = document.createElement(tag)
   if (text !== undefined) node.textContent = text
@@ -53,31 +65,56 @@ function add(parent, tag, text) {
   return node
 }
 byId('screen').textContent = data.viewports.map(v => v.width + ' × ' + v.height).join(' · ')
-byId('count').textContent = 'Unique records: ' + data.blind.receipts + ' · Duplicate copies ignored: ' + data.duplicatesIgnored
-data.sources.forEach((s,i) => add(byId('legend'), 'b', s.source + ' / ' + s.label).style.setProperty('--swatch', colors[i]))
+if (data.schema === 'wdes.feedback.v2') {
+  byId('screen').prepend(data.firstScreen ? text('First screen · ','İlk ekran · ') : text('Full page · ','Tüm sayfa · '))
+}
+byId('count').textContent = text('Unique records · ','Farklı kayıt · ') + data.blind.receipts + text(' / Duplicate copies ignored · ',' / Sayılmayan kopya · ') + data.duplicatesIgnored
+data.sources.forEach((s,i) => {
+  const item = add(byId('legend'),'b',s.source + ' /')
+  item.style.setProperty('--swatch',colors[i])
+  add(item,'bdi',s.label)
+})
+extras.forEach((name,i) => add(byId('legend'),'b',name).style.setProperty('--swatch',colors[slots.length+i]))
 const root = byId('report')
 const audit = byId('audit')
-add(audit,'p','Shown as A (first) · 1: ' + data.source1OnLeft + ' · 2: ' + data.source2OnLeft)
-for (const [phase,group] of [['Before reveal',data.blind],['After reveal',data.afterReveal]]) {
+if (data.presentations) {
+  add(audit,'h3',text('Designs shown in positions ','Gösterim sırası · ') + positions)
+  for (const entry of data.presentations) {
+    add(audit,'p',entry.order.join(' / ') + ' · ' + entry.receipts + text(entry.receipts === 1 ? ' record' : ' records',' kayıt'))
+  }
+} else {
+  add(audit,'p',text('Shown first (A)','İlk sırada gösterilen (A)') + ' · 1: ' + data.source1OnLeft + ' · 2: ' + data.source2OnLeft)
+}
+for (const [id,phase,group] of [['blind',text('Before reveal','İlk oylar'),data.blind],['after',text('After reveal','İsimler açıldıktan sonra'),data.afterReveal]]) {
   const heading = add(root,'h2',phase + ' · ' + group.receipts)
-  if (!group.receipts) { add(root,'p','No follow-up preferences were exported.'); continue }
-  heading.id = phase.split(' ')[0]
-  const table = add(root,'table')
+  if (!group.receipts) { add(root,'p',text('No follow-up preferences were exported.','İsimler açıldıktan sonra verilen oy kaydı yok.')); continue }
+  heading.id = id
+  const wrap = add(root,'div')
+  wrap.className = 'table-wrap'
+  wrap.setAttribute('role','region')
+  wrap.setAttribute('aria-labelledby',heading.id)
+  const table = add(wrap,'table')
   table.setAttribute('aria-labelledby',heading.id)
   const head = add(add(table,'thead'),'tr')
-  for (const label of ['Criterion','1','2','Ties','Skips','Distribution','A / B']) {
+  for (const label of [text('Criterion','Ölçüt'),...data.sources.map(s=>String(s.source)),...extras,distribution,positions]) {
     const th = add(head,'th',label)
     th.scope = 'col'
-    if (label === 'Distribution') th.className = 'plot'
-    if (label === 'A / B') th.className = 'sides'
+    const source = data.sources[Number(label)-1]
+    if (source) th.setAttribute('aria-label',source.source + ' / ' + source.label)
+    if (label === distribution) th.className = 'plot'
+    if (label === positions) th.className = 'sides'
   }
   const rows = add(table,'tbody')
-  add(audit,'h3',phase + ' · choices by position')
-  for (const [key,name] of [['typography','Typography'],['character','Character'],['clarity','Task clarity'],['overall','Overall']]) {
+  add(audit,'h3',phase + text(' · choices by position',' · konuma göre tercihler'))
+  for (const [key,name] of [['typography',text('Typography','Tipografi')],['character',text('Character','Karakter')],['clarity',text('Task clarity','Ana görev')],['overall',text('Overall','Genel')]]) {
     const row = add(rows,'tr'), v = group[key]
     add(row,'th',name).scope = 'row'
-    const counts = [v.source1,v.source2,v.ties,v.skipped]
-    counts.forEach(n => add(row,'td',n))
+    const counts = [...(v.bySource || [v.source1,v.source2]),v.ties,v.skipped]
+    const byPosition = v.byPosition || [v.left,v.right]
+    counts.forEach((n,i) => {
+      const cell = add(row,'td',n)
+      if (i < slots.length) cell.className = 'choice'
+    })
     const cell = add(row,'td')
     cell.className = 'plot'
     const bar = add(cell,'div')
@@ -87,12 +124,18 @@ for (const [phase,group] of [['Before reveal',data.blind],['After reveal',data.a
       part.style.width = (100*n/group.receipts) + '%'
       part.style.setProperty('--swatch', colors[i])
     })
-    add(row,'td',v.left + ' / ' + v.right).className = 'sides'
-    add(audit,'p',name + ' · A: ' + v.left + ' · B: ' + v.right)
+    add(row,'td',byPosition.join(' / ')).className = 'sides'
+    add(audit,'p',name + ' · ' + slots.map((letter,i) => letter + ': ' + byPosition[i]).join(' · '))
   }
+  const updateScroll = () => {
+    if (wrap.scrollWidth > wrap.clientWidth) wrap.tabIndex = 0
+    else wrap.removeAttribute('tabindex')
+  }
+  updateScroll()
+  window.addEventListener('resize',updateScroll)
 }
-add(audit,'h3','Capture fingerprints')
-add(audit,'p','Report · ' + data.reportId)
+add(audit,'h3',text('Capture fingerprints','Görüntü özetleri'))
+add(audit,'p',text('Report · ','Rapor · ') + data.reportId)
 data.sources.forEach(s => add(audit,'p',s.source + ' · ' + s.fingerprint))
 data.notes.forEach(note => add(byId('notes'),'li',note))
 </script>

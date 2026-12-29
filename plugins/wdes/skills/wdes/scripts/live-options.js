@@ -165,10 +165,29 @@
     }
     if (actionControl || heading || style.display === 'inline') {
       const deep = mix(accent, luminance(accent) < .45 ? black : white, .18);
+      const solid = pair('Solid', deep, ink);
+      // Keep a usable project pair connected to its local theme. Avoid
+      // freezing the color measured in this particular preview.
+      if (actionControl) {
+        for (const token of ['--action-primary','--accent','--primary','--brand','--color-primary','--color-accent']) {
+          const background = style.getPropertyValue(token).trim();
+          const on = ['--on-' + token.slice(2),token + '-foreground',token.replace('--color-','--color-on-')]
+            .find(key=>key!==token && CSS.supports('color',style.getPropertyValue(key).trim()));
+          if (!on || !CSS.supports('color',background)) continue;
+          const foreground = style.getPropertyValue(on).trim();
+          if (/currentcolor|light-dark\(/i.test(background + ' ' + foreground)) continue;
+          const bg = rgba(background), fg = rgba(foreground);
+          if (bg[3]!==255 || fg[3]!==255) continue;
+          const ratio = (luminance([...bg].slice(0,3))+.05)/(luminance([...fg].slice(0,3))+.05);
+          if (Math.max(ratio, 1 / ratio) < 4.5) continue;
+          solid.styles = { color:'var(' + on + ')','background-color':'var(' + token + ')','border-color':'var(' + token + ')' };
+          break;
+        }
+      }
       return [
         pair('Accent', paper, accent),
         pair('Tint', mix(paper, accent, .16), accent),
-        pair('Solid', deep, ink),
+        solid,
       ];
     }
     const neutral = luminance(surface) > .18 ? white : black;

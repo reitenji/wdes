@@ -1,0 +1,567 @@
+[
+  {
+    "id": "product",
+    "intent": "Inspect one item, then choose",
+    "terms": [
+      "product detail",
+      "product page",
+      "single product",
+      "add to cart",
+      "product",
+      "retail",
+      "shop",
+      "item",
+      "ürün detay",
+      "ürün sayfası",
+      "sepete",
+      "ürün",
+      "mağaza",
+      "satın al",
+      "e-ticaret",
+      "kahve",
+      "product details",
+      "product detail page",
+      "ürün ayrıntıları",
+      "ürün detayı",
+      "satın alma sayfası",
+      "ürünü incele",
+      "ecommerce",
+      "pdp"
+    ],
+    "composition": "Give the object and the buying decision separate anchors. Keep its silhouette whole. Pair each spec with its value, use the display face for the name and reserve the strongest solid fill for the action.",
+    "narrow": "Keep one legible view of the object. Short facts can share one strip. Let long values stack, and keep the selected variant, unit and full price with the action.",
+    "review": "Change one variant. Verify price, unit, image and enabled action still describe the same item. Never invent availability or move a necessary cost after confirmation.",
+    "rules": [
+      "UI-002",
+      "UI-007",
+      "UI-012",
+      "RWD-006"
+    ],
+    "sources": {
+      "Blok · Refero": "https://styles.refero.design/style/7d10f1d6-f2a8-43ce-b055-6ddd74e3c7e1",
+      "Aesop": "https://www.aesop.com/hand-body/hand-washes-balms/reverence-aromatique-hand-balm/BM13.html"
+    }
+  },
+  {
+    "id": "booking",
+    "intent": "Compare availability before committing",
+    "terms": [
+      "select time",
+      "time slot",
+      "appointment",
+      "booking",
+      "schedule",
+      "availability",
+      "reservation",
+      "calendar",
+      "randevu",
+      "rezervasyon",
+      "takvim",
+      "müsait",
+      "saat seç",
+      "seans",
+      "kort",
+      "konaklama",
+      "müsaitlik",
+      "uygun saat",
+      "uygunluk",
+      "zaman dilimi",
+      "boş saat",
+      "yer ayırt",
+      "takvimi",
+      "reserve",
+      "time picker",
+      "available slots"
+    ],
+    "composition": "Put availability on a common time axis, with the unit, date and timezone next to the relevant slots. Let location or event imagery identify the experience. Keep a single alignment for comparison.",
+    "narrow": "Place time and status on the same row while they fit. Preserve the selected date, fee, duration and commitment label at the decision point. Stack labels before shrinking type.",
+    "review": "Try a sold-out slot and the last available one. A selection must stay distinguishable from a confirmed booking without relying on color. Never infer a status from position.",
+    "rules": [
+      "UI-008",
+      "UX-004",
+      "RWD-006",
+      "A11Y-005"
+    ],
+    "sources": {
+      "Hopper · Refero": "https://styles.refero.design/style/e2125e17-6a67-4c27-8817-adf8537303d8",
+      "Cal.com": "https://cal.com/blog/cal-v-2-2"
+    }
+  },
+  {
+    "id": "record",
+    "intent": "Locate the current status and what happens next",
+    "terms": [
+      "tracking",
+      "order status",
+      "history",
+      "timeline",
+      "ticket",
+      "receipt",
+      "repair",
+      "progress",
+      "takip",
+      "servis kaydı",
+      "durum",
+      "geçmiş",
+      "teslimat",
+      "işlem kaydı",
+      "bakım",
+      "sipariş takibi",
+      "servis fişi",
+      "shipment status",
+      "track order",
+      "teslim durumu"
+    ],
+    "composition": "Separate the current outcome from its supporting history. Give the outcome the strongest type. Align repeated timestamps and pair each event with its explanation. Use the identifier for lookup.",
+    "narrow": "Keep the present state and next step together. Flow ordered events along a single edge and let dates wrap independently of notes.",
+    "review": "Check a delayed step and a completed case. Do not turn a list of independent tasks into a timeline or infer completion from the final row.",
+    "rules": [
+      "UI-001",
+      "UI-008",
+      "UX-004",
+      "RWD-008"
+    ],
+    "sources": {
+      "USWDS": "https://designsystem.digital.gov/components/process-list/",
+      "GOV.UK": "https://design-system.service.gov.uk/components/task-list/"
+    }
+  },
+  {
+    "id": "editorial",
+    "intent": "Enter a story and stay oriented",
+    "terms": [
+      "long read",
+      "article",
+      "editorial",
+      "magazine",
+      "essay",
+      "journal",
+      "story",
+      "publication",
+      "blog",
+      "makale",
+      "yazı",
+      "dergi",
+      "yayın",
+      "hikaye",
+      "hikâye",
+      "okuma",
+      "röportaj",
+      "haber",
+      "longform",
+      "read an article"
+    ],
+    "composition": "Set one expressive opening against a quiet reading measure. Align the deck to the start of the body and let a meaningful figure break that measure. Keep caption and credit visibly attached.",
+    "narrow": "Allow a natural multiline title and retain the opening sentence. Return from full-width media to the text edge. Keep metadata quieter but readable.",
+    "review": "Check the longest supplied title, a paragraph with links and a caption at larger type. Drop ornamental breaks that strand a word or displace the opening.",
+    "rules": [
+      "UI-003",
+      "UI-006",
+      "UI-012",
+      "RWD-004"
+    ],
+    "sources": {
+      "Surface · Refero": "https://styles.refero.design/style/e6c20874-c6f9-4c31-b6b2-2cb27cbf15f2",
+      "Carbon": "https://www.carbondesignsystem.com/building-blocks/foundations/typography/style-strategies"
+    }
+  },
+  {
+    "id": "workspace",
+    "intent": "Scan records and act on one",
+    "terms": [
+      "dashboard",
+      "data table",
+      "admin",
+      "analytics",
+      "inventory",
+      "inbox",
+      "work queue",
+      "workspace",
+      "reports",
+      "panel",
+      "tablo",
+      "analiz",
+      "rapor",
+      "stok",
+      "kayıtlar",
+      "yönetim",
+      "kontrol paneli",
+      "data grid",
+      "gösterge paneli",
+      "veri tablosu",
+      "yönetici",
+      "envanter"
+    ],
+    "composition": "Give the working set the widest uninterrupted area. Line up labels, tabs and row starts. Keep comparison columns stable with tabular figures and isolate destructive or batch actions from row actions.",
+    "narrow": "Expose active filters and a useful first record. Keep headers associated with cells. Confine any necessary two-dimensional scroll to the named table region.",
+    "review": "Change filter and sort, select an item, then check loading, no matches and recovery. Preserve keyboard navigation and the difference between zero and missing data.",
+    "rules": [
+      "UI-003",
+      "UI-006",
+      "A11Y-005",
+      "RWD-003"
+    ],
+    "sources": {
+      "Linear": "https://linear.app/now/how-we-redesigned-the-linear-ui",
+      "Carbon": "https://www.carbondesignsystem.com/building-blocks/core/components/data-table/guidelines"
+    }
+  },
+  {
+    "id": "collection",
+    "intent": "Compare several items on their differences",
+    "terms": [
+      "product listing",
+      "product grid",
+      "collection",
+      "catalog",
+      "gallery",
+      "search results",
+      "listing",
+      "katalog",
+      "koleksiyon",
+      "listeleme",
+      "ürün listesi",
+      "ürünler",
+      "galeri",
+      "arama sonuçları",
+      "browse products",
+      "products",
+      "catalogue",
+      "ürün kataloğu",
+      "arama sonucu",
+      "liste sayfası"
+    ],
+    "composition": "Align image stages and the first line of names. Keep the differentiator in a repeatable position across the set. Give filter state a consistent edge above the results.",
+    "narrow": "Reduce columns as soon as a real name, image detail or price loses meaning. Keep the result count and applied filters accessible without a hover.",
+    "review": "Compare a short name, the longest name and an unavailable item in one row. Restore the same place and filters after returning from detail.",
+    "rules": [
+      "UI-003",
+      "UI-014",
+      "RWD-005",
+      "RWD-007"
+    ],
+    "sources": {
+      "Houseplant · Refero": "https://styles.refero.design/style/7fdd9506-0a85-41a5-b2a7-c5ce1f31d863",
+      "Carbon": "https://www.carbondesignsystem.com/building-blocks/foundations/2x-grid/guidelines"
+    }
+  },
+  {
+    "id": "checkout",
+    "intent": "Review consequences before submitting",
+    "terms": [
+      "checkout",
+      "order summary",
+      "payment",
+      "pay now",
+      "purchase",
+      "cart",
+      "sepet",
+      "ödeme",
+      "sipariş özeti",
+      "satın alma",
+      "payment details",
+      "siparişi tamamla",
+      "ödeme ekranı",
+      "check out"
+    ],
+    "composition": "Use a readable column of fields beside a compact audit of quantities, amounts and final cost. Give the total a shared alignment with its breakdown. Preserve the exact commitment language.",
+    "narrow": "Read through the full cost and terms before the submit control. Keep the summary reachable and the keyboard clear of errors and the focused field.",
+    "review": "Fail one field and try again. Keep values, link each error to its field, and check pending feedback and duplicate submission behavior on a safe fixture.",
+    "rules": [
+      "UI-007",
+      "UX-004",
+      "A11Y-005",
+      "RWD-006"
+    ],
+    "sources": {
+      "GOV.UK summary": "https://design-system.service.gov.uk/components/summary-list/",
+      "GOV.UK errors": "https://design-system.service.gov.uk/components/error-summary/"
+    }
+  },
+  {
+    "id": "settings",
+    "intent": "Change a preference with confidence",
+    "terms": [
+      "settings",
+      "preferences",
+      "permissions",
+      "notification",
+      "configuration",
+      "account",
+      "ayar",
+      "tercih",
+      "izinler",
+      "bildirim",
+      "hesap",
+      "profil ayarları",
+      "güvenlik ayarları",
+      "notification preferences"
+    ],
+    "composition": "Group changes by consequence. Align the control with its label and let explanatory text stay with the label. Make instant changes visually distinct from a group requiring Save.",
+    "narrow": "Let a long label wrap while keeping its control within reach. Stack groups in reading order and keep the save state clear when the keyboard opens.",
+    "review": "Change and undo one setting. Inspect the actual persistence model, disabled reason, error and focus return before selecting a control.",
+    "rules": [
+      "UI-002",
+      "UI-013",
+      "UX-002",
+      "UX-004"
+    ],
+    "sources": {
+      "Carbon": "https://www.carbondesignsystem.com/building-blocks/core/components/toggle/guidelines",
+      "GOV.UK": "https://design-system.service.gov.uk/components/radios/"
+    }
+  },
+  {
+    "id": "landing",
+    "intent": "Demonstrate the product promise",
+    "terms": [
+      "landing page",
+      "marketing",
+      "homepage",
+      "launch",
+      "hero",
+      "landing",
+      "saas",
+      "ana sayfa",
+      "anasayfa",
+      "tanıtım",
+      "açılış",
+      "lansman",
+      "ana ekran",
+      "kampanya sayfası",
+      "ürün tanıtımı"
+    ],
+    "composition": "Choose a single product moment that demonstrates the claim. Compose the headline with that real moment, then repeat its alignment and type rhythm in the first supporting section. Keep navigation secondary.",
+    "narrow": "Show a legible product detail with the headline and one next step. A whole desktop screenshot shrunk to phone width rarely communicates a workflow.",
+    "review": "Remove the brand name mentally. Can a reader still tell what the product does from the content and art? Replace invented proof, generic metrics and feature grids with verifiable material.",
+    "rules": [
+      "UI-001",
+      "UI-009",
+      "UI-012",
+      "RWD-008"
+    ],
+    "sources": {
+      "Featurebase · Refero": "https://styles.refero.design/style/506f983d-e4ed-4e7a-a3b3-851a18f5b402",
+      "Carbon": "https://www.carbondesignsystem.com/building-blocks/foundations/typography/style-strategies"
+    }
+  },
+  {
+    "id": "sequence",
+    "intent": "Follow a method or itinerary in order",
+    "terms": [
+      "steps",
+      "instructions",
+      "itinerary",
+      "process",
+      "recipe",
+      "method",
+      "procedure",
+      "adımlar",
+      "tarif",
+      "süreç",
+      "güzergâh",
+      "rota",
+      "hazırlanışı",
+      "step by step",
+      "adım adım",
+      "nasıl yapılır",
+      "talimat",
+      "gezi rotası"
+    ],
+    "composition": "Keep the starting conditions in view. Give each step one recognizable action, with its quantity, constraint or timestamp on the same reading edge. Let the provided image explain the activity.",
+    "narrow": "Preserve the original sequence. Break between complete steps. Keep short labels attached to their explanation and allow long conditions to wrap.",
+    "review": "Start in the middle of the sequence. Can the reader identify the current instruction and the next one without retracing the entire page? Never infer progress or completion from the item number.",
+    "rules": [
+      "UI-002",
+      "UI-003",
+      "UI-006",
+      "RWD-006"
+    ],
+    "sources": {
+      "USWDS": "https://designsystem.digital.gov/components/process-list/",
+      "GOV.UK": "https://design-system.service.gov.uk/styles/lists/"
+    }
+  },
+  {
+    "id": "form",
+    "intent": "Collect an answer and recover from an error",
+    "terms": [
+      "sign up",
+      "sign in",
+      "login",
+      "form",
+      "onboarding",
+      "application form",
+      "registration",
+      "kayıt ol",
+      "giriş",
+      "başvuru",
+      "formu",
+      "üye ol",
+      "oturum aç",
+      "giriş yap",
+      "hesap oluştur",
+      "kaydol",
+      "sign in form",
+      "log in",
+      "create account"
+    ],
+    "composition": "Build a single reading edge from question to hint, field, error and next step. Use field width to signal the expected answer. Keep alternate paths quiet and discoverable.",
+    "narrow": "Let longer labels and hints grow vertically. Leave room for validation without breaking field association. Preserve a logical keyboard sequence.",
+    "review": "Submit incomplete information in a fixture, move from summary to field and recover. Preserve values, label association and autocomplete.",
+    "rules": [
+      "UI-002",
+      "UI-014",
+      "A11Y-005",
+      "RWD-006"
+    ],
+    "sources": {
+      "GOV.UK questions": "https://design-system.service.gov.uk/components/radios/",
+      "GOV.UK recovery": "https://design-system.service.gov.uk/components/error-summary/"
+    }
+  },
+  {
+    "id": "stay",
+    "intent": "Choose a stay for the intended dates and party",
+    "terms": [
+      "hotel",
+      "room booking",
+      "vacation rental",
+      "nightly rate",
+      "hotel room",
+      "guest house",
+      "stay booking",
+      "accommodation",
+      "konaklama",
+      "gecelik",
+      "pansiyon",
+      "otel",
+      "oda fiyatı",
+      "oda seçimi",
+      "oda rezervasyonu",
+      "geceleme",
+      "kiralık ev"
+    ],
+    "composition": "Lead with a faithful view of the space and its name. Pair dates and party size with availability. Give the total and its currency a common edge with the booking action. Keep the nightly rate subordinate to the trip cost when both exist.",
+    "narrow": "Let the image show the space without covering its subject. Group the date span, guest count and cost before any commitment. Keep cancellation conditions within reach.",
+    "review": "Change the length of stay and party size on a fixture. Check that availability, inclusions and total still refer to that exact combination. Never compute missing charges from a nightly rate.",
+    "rules": [
+      "UI-002",
+      "UI-012",
+      "UX-004",
+      "RWD-006"
+    ],
+    "sources": {
+      "Airbnb · Refero": "https://styles.refero.design/style/c2325884-4391-4688-85cd-e143f5107517",
+      "Airbnb total pricing": "https://news.airbnb.com/total-price-display-is-now-standard-globally"
+    }
+  },
+  {
+    "id": "menu",
+    "intent": "Choose a dish, portion and price",
+    "terms": [
+      "restaurant menu",
+      "dinner menu",
+      "cafe menu",
+      "lunch menu",
+      "food menu",
+      "brunch",
+      "menu items",
+      "pizzeria",
+      "bakery menu",
+      "dish",
+      "lokanta",
+      "kafe menüsü",
+      "restoran",
+      "yemek menüsü",
+      "menü fiyatları",
+      "öğle menüsü",
+      "porsiyon",
+      "tatlılar",
+      "yemek listesi",
+      "kahvaltı menüsü"
+    ],
+    "composition": "Use a distinct house voice for the section headings. Pair dish and portion on the reading edge with the amount on a shared numeric edge. Keep ingredients, choices and restrictions with that dish. A single image can establish the kitchen’s character.",
+    "narrow": "Allow the dish name to wrap while the amount stays intact. When the name or conditions grow, move the amount to its own line within that item. Keep opening times and the selected location visible where they affect ordering.",
+    "review": "Compare the longest dish name with the shortest. Change the portion, verify its price and retain dietary notes and sold-out text. Do not turn unavailable food into a call to order.",
+    "rules": [
+      "UI-002",
+      "UI-003",
+      "UI-006",
+      "UI-008"
+    ],
+    "sources": {
+      "Roberta’s Pizza · Refero": "https://styles.refero.design/style/3e497155-bd96-4134-a4a5-855bd885a25c",
+      "Browns brunch": "https://www.browns-restaurants.co.uk/restaurants/london/covent-garden/menus/brunch-menu"
+    }
+  },
+  {
+    "id": "pricing",
+    "intent": "Compare service tiers on the same basis",
+    "terms": [
+      "pricing",
+      "price comparison",
+      "price list",
+      "subscription",
+      "rate card",
+      "compare plans",
+      "billing cycle",
+      "service fees",
+      "tarife",
+      "ücretler",
+      "ücret tarifesi",
+      "fiyat karşılaştırma",
+      "fiyat listesi",
+      "fiyatlandırma",
+      "paket karşılaştırma",
+      "abonelik",
+      "plan seçimi",
+      "üyelik planı"
+    ],
+    "composition": "Start with the billing unit and period. Line up plan names, amounts, included quantities and purchase actions on shared baselines. Group identical features once. Let differences carry the comparison.",
+    "narrow": "Keep each price with its period, limits and action. When rows stack, repeat the comparison key. Preserve the active period, current plan and any restrictions.",
+    "review": "Switch cadence and quantity. Compare the stated charge, renewal and unit cost with the project data. Do not invent savings, rank, popularity or trials.",
+    "rules": [
+      "UI-003",
+      "UI-006",
+      "UI-013",
+      "UX-004"
+    ],
+    "sources": {
+      "Pricing · Refero": "https://styles.refero.design/ai-agents/pricing-page-design-prompts",
+      "Linear plans": "https://linear.app/pricing"
+    }
+  },
+  {
+    "id": "portfolio",
+    "intent": "Inspect a body of work and open a case",
+    "terms": [
+      "portfolio",
+      "selected work",
+      "case study",
+      "artist gallery",
+      "design studio",
+      "architecture studio",
+      "portfolyo",
+      "portföy",
+      "seçili işler",
+      "vaka çalışması",
+      "sanatçı galerisi",
+      "proje seçkisi",
+      "mimarlık ofisi"
+    ],
+    "composition": "Open on a representative work at a scale that exposes detail. Align mixed image formats by their viewing height. Place a restrained project name, discipline and credit next to each image. Use the next project as the visual transition.",
+    "narrow": "Stack complete works with the matching caption immediately below. Keep a clear route into the project and back to the previous scroll position. Avoid a separate cover screen.",
+    "review": "Test a portrait alongside a landscape, long credits and missing media. Open a case by keyboard and return to the same item. Keep authorship accurate.",
+    "rules": [
+      "UI-003",
+      "UI-012",
+      "A11Y-005",
+      "RWD-005"
+    ],
+    "sources": {
+      "Hugo & Marie · Refero": "https://styles.refero.design/style/58a36cba-3fc4-48fa-a7d9-7f14592b7857",
+      "Hugo & Marie": "https://www.hugoandmarie.com/"
+    }
+  }
+]

@@ -79,7 +79,7 @@ The optional CLI prints guides with `wdes-native guide`. The assistant performs 
 | `consistency` | [Compare components across pages](references/workflows/CONSISTENCY.md), including focus and hover states. |
 | `visual` | [Compare a Figma frame, PNG or local page](references/workflows/VISUAL.md) with a rendered screen. |
 | `generate` | [Redesign a selection](references/workflows/LIVE.md#generate-for-a-selection) with `--focus design`. For a new structure use an isolated concept. Use `--selector body` for whole-page work. |
-| `compare` | [Compare local variants](references/workflows/COMPARE.md) at identical widths. For a blind review use two pages and `--blind`. |
+| `compare` | [Compare local variants](references/workflows/COMPARE.md) at identical widths. For a blind review use two to four pages and `--blind`. |
 | `feedback` | [Review blind preferences](references/workflows/FEEDBACK.md), keep later judgments separate and test a design hypothesis. |
 | `audit` | Evidence-backed WDES rule findings and gate statuses; no edits by default. |
 | `fix` | Correct authorized findings in priority order with minimal changes. |

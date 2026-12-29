@@ -22,8 +22,13 @@ async function run() {
     panel: read('panel'), options: read('options'),
   };
   process.chdir(project);
-  const html = '\uFEFF<!doctype html>\r\n<html><head><title>Page</title></head>\r\n' +
-    '<body><article id="card"><h1 id="headline">İstanbul</h1><button>Visit</button></article></body></html>\r\n';
+  const html = '\uFEFF<!doctype html>\r\n<html><head><title>Page</title>' +
+    '<style>:root{--ink:#132134}@media(prefers-color-scheme:dark){:root{--ink:white}}' +
+    'button[aria-pressed=true]{background-color:#17364b;color:white}</style></head>\r\n' +
+    '<body><article id="card"><h1 id="headline">İstanbul</h1><button>Visit</button></article>' +
+    '<div style="width:120px;height:44px;overflow:hidden"><button id="buy" style="display:block;width:90px;height:36px">Buy</button></div>' +
+    '<div style="width:80px;overflow:clip"><button id="wide" style="display:block;width:90px;height:36px">Wide</button></div>' +
+    '</body></html>\r\n';
   const source = () => fs.readFileSync(file, 'utf8');
   fs.writeFileSync(file, html);
   const editor = createEditor(options, parseVariants, sameTarget);
@@ -42,7 +47,6 @@ async function run() {
     const page = await browser.newPage();
     page.setDefaultTimeout(7000);
     const events = [];
-    const session = inspect(page, options, message => events.push(message));
     async function event(name) {
       for (let i = 0; i < 100; i++) {
         const index = events.findIndex(item => item.event === name);
@@ -54,7 +58,7 @@ async function run() {
     const panel = page.locator('[data-wdes-live]');
     const click = name => panel.getByRole('button', { name, exact: true }).click();
     async function review(button) {
-      await click(button);
+      if (button) await click(button);
       for (let i = 0; i < 80; i++) {
         const tab = browser.contexts().find(context => context !== page.context())?.pages()[0];
         if (tab) {
@@ -65,6 +69,58 @@ async function run() {
       }
       assert.fail('Missing review tab ' + JSON.stringify(events));
     }
+    // Hold the disposable context open at confirmation. No timing assumptions
+    // about how quickly Chromium can finish the measurement.
+    await page.goto(options.url);
+    const fit = { ...choice, selector: '#buy', focus: 'layout', styles: { 'margin-inline': '5px' } };
+    const pending = editor.review(page, fit);
+    const confirmation = await review();
+    const newContext = browser.newContext;
+    let resume;
+    const paused = new Promise(resolve => { resume = resolve; });
+    browser.newContext = async function(...args) {
+      await paused;
+      return newContext.apply(this, args);
+    };
+    try {
+      await confirmation.locator('#save').press('Enter');
+      assert.deepEqual(await confirmation.locator('button').evaluateAll(buttons => buttons.map(b => b.disabled)),
+        [true, true, true]);
+      assert.match(await confirmation.getByRole('status').innerText(), /checking/i);
+      assert.equal(source(), html);
+      await confirmation.close();
+    } finally {
+      browser.newContext = newContext;
+      resume();
+    }
+    assert.equal((await pending).event, 'cancelled');
+    assert.equal(source(), html);
+
+    // Horizontal and vertical clipping, a zoom-only failure, and an already
+    // overflowing ancestor whose overflow must not get worse.
+    for (const [selector, styles, allowed] of [
+      ['#buy', { 'margin-inline': '150px' }, false],
+      ['#buy', { 'margin-inline': '-150px' }, false],
+      ['#buy', { 'padding-block': '60px' }, false],
+      ['#buy', { 'min-width': '7rem' }, false],
+      ['#wide', { 'margin-inline': '10px' }, false],
+      ['#wide', { 'font-weight': '700' }, true],
+      ['#buy', fit.styles, true],
+    ]) {
+      const outcome = editor.review(page, { ...fit, selector, styles });
+      const reviewTab = await review();
+      await reviewTab.locator('#save').click().catch(error => {
+        if (!error.message.includes('Target page, context or browser has been closed')) throw error;
+      });
+      const result = await outcome;
+      assert.equal(result.event, allowed ? 'applied' : 'rejected', JSON.stringify({ selector, styles, result }));
+      if (allowed) {
+        assert.equal(source().match(/data-wdes-patch/g)?.length, 1);
+        assert.equal(editor.undo().event, 'undone');
+      } else assert.match(result.message, /RWD-003/);
+      assert.equal(source(), html);
+    }
+    const session = inspect(page, options, message => events.push(message));
     // The trusted click closes its own tab. Chromium can report that closure
     // before Playwright finishes acknowledging the input, especially on macOS.
     // Require both the closed tab and the expected editor outcome in either order.
@@ -80,6 +136,26 @@ async function run() {
     }
     async function test() {
       await event('ready');
+      // Confirmation alone cannot authorize a measured regression. Exercise
+      // the real review button and its separate, script-disabled rendering.
+      for (const [styles, rule] of [
+        [{ color: '#ffffff' }, /A11Y-003/],
+        [{ 'min-width': '450px' }, /RWD-003/],
+        [{ 'color': 'var(--missing-color)' }, /UI-004/],
+        [{ 'font-size': '3px' }, /UI-006/],
+        [{ color: 'var(--ink)' }, /A11Y-003.*dark/],
+        [{ 'font-style': 'normal' }, /UI-004 no effective change/],
+      ]) {
+        const outcome = editor.review(page, { ...choice, styles });
+        const reviewTab = await review();
+        await reviewTab.locator('#save:not(:empty)').click().catch(error => {
+          if (!error.message.includes('Target page, context or browser has been closed')) throw error;
+        });
+        const failure = await outcome;
+        assert.equal(failure.event, 'rejected');
+        assert.match(failure.message, rule);
+        assert.equal(source(), html);
+      }
       assert.match(await panel.locator('.variants button').first().textContent(), /Editorial$/);
       await click('Editorial');
       let tab = await review('Review');
@@ -118,6 +194,10 @@ async function run() {
       await confirm(tab, '#save', 'applied');
       await page.locator('style[data-wdes-patch]').waitFor({ state: 'attached' });
       assert.equal(await page.locator('#card button').evaluate(b => getComputedStyle(b).backgroundColor), previewColor);
+      assert.equal(await page.locator('#card button').evaluate(b => {
+        b.setAttribute('aria-pressed', 'true');
+        return getComputedStyle(b).backgroundColor;
+      }), 'rgb(23, 54, 75)');
       tab = await review('Undo last source edit');
       await confirm(tab, '#save', 'undone');
       assert.equal(source(), html);

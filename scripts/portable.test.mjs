@@ -19,6 +19,67 @@ function setup(t) {
   return { cwd, root, run };
 }
 
+test('task references work offline and stay within the product brief', t => {
+  const { cwd, run } = setup(t);
+  function direction(...args) {
+    const result = run('direction', ...args);
+    assert.equal(result.status, 0, result.stderr);
+    return JSON.parse(result.stdout);
+  }
+  const available = direction('--list');
+  assert.equal(new Set(available.map(row => row.id)).size, 15);
+  for (const [brief, id] of [
+    ['Rezervasyon için saat seç', 'booking'], ['Product listing for a workshop', 'collection'],
+    ['Ürün sayfası', 'product'], ['Sipariş özeti ve ödeme', 'checkout'],
+    ['Hesap ayarları', 'settings'], ['Kargo takibini göster', 'record'],
+    ['Operations dashboard', 'workspace'], ['Dergi yazısı', 'editorial'],
+    ['Sign up', 'form'], ['Landing page', 'landing'],
+    ['Adım adım tarif', 'sequence'],
+    ['Bir oda için müsaitlik ve fiyat seçimi', 'booking'],
+    ['Pansiyon oda rezervasyonu', 'stay'], ['Restoran öğle menüsü', 'menu'],
+    ['Subscription pricing', 'pricing'], ['Sanatçı portföyü', 'portfolio'],
+    ['Hesap oluştur', 'form'], ['Ürün kataloğundaki seçenekler', 'collection'],
+  ]) {
+    const [pattern] = direction('--brief', brief + ' PrivateExample382');
+    assert.equal(pattern?.id, id, brief);
+    assert.deepEqual(pattern, direction('--pattern', id)[0]);
+    assert.ok(!('terms' in pattern) && !('specializes' in pattern));
+    assert.ok(pattern.composition && pattern.narrow && pattern.review && pattern.rules.length);
+    assert.ok(Object.values(pattern.sources).every(url => new URL(url).protocol === 'https:'));
+    assert.ok(!JSON.stringify(pattern).includes('PrivateExample382'));
+  }
+  assert.deepEqual(direction('--brief','unrelated transformation'), []);
+  for (const args of [['--list','--pattern','record'],['--pattern','missing'],['--brief',' '],['--brief','x'.repeat(1025)],
+    ['--brief','item','--pattern',''], ['--list','--brief','']]) {
+    assert.equal(run('direction', ...args).status, 2);
+  }
+  assert.deepEqual(readdirSync(cwd), []);
+});
+
+
+test('portable refine validates local inputs before browser discovery or output creation', t => {
+  const { cwd, root, run } = setup(t);
+  writeFileSync(join(cwd, 'page.html'), '<button>Choose</button>');
+  writeFileSync(join(root, 'private.html'), '<h1>Outside</h1>');
+  symlinkSync(root, join(cwd, 'external'), 'junction');
+  for (const args of [
+    ['--page', 'page.html', '--apply'], ['--page', 'page.html', '--undo'],
+    ['--page', 'page.html', '--target', 'button', '--set', 'color=--ink'],
+    ['--page', 'page.html', '--action', ' '], ['--page', 'page.html', '--brief', 'x'.repeat(1025)],
+    ['--page', '../private.html'], ['--page', 'external/private.html'],
+    ['--page', 'http://localhost:3000/'], ['--page', 'file:///private.html'],
+  ]) {
+    const result = run('refine', '--out', 'blocked', ...args);
+    assert.equal(result.status, 2);
+    assert.doesNotMatch(result.stderr, /Playwright|WDES_CHROMIUM/);
+    assert.ok(!existsSync(join(cwd, 'blocked')));
+  }
+  const preview = run('refine', '--page', 'page.html', '--out', 'draft', '--action', 'button');
+  assert.equal(preview.status, 2);
+  assert.match(preview.stderr, /Playwright|WDES_CHROMIUM/);
+  assert.ok(!existsSync(join(cwd, 'draft')));
+});
+
 test('doctor offers a real offline preview when browser tools are absent', t => {
   const { cwd, root, run } = setup(t);
   const result = run('doctor');

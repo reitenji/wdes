@@ -37,15 +37,26 @@ fn reject(root: &Path, args: &[&str], message: &str) {
 }
 
 #[test]
-fn blind_comparison_requires_a_pair_and_separates_diagnostics() {
+fn blind_comparison_checks_all_labels_and_separates_diagnostics() {
     let dir = project();
     let root = dir.path();
-    reject(root, &["--blind"], "exactly two");
+    reject(root, &["--blind"], "two to four");
     reject(root, &["--first-screen", "--page", "b.html"], "--blind");
     reject(
         root,
-        &["--blind", "--page", "b.html", "--page", "a.html"],
-        "exactly two",
+        &[
+            "--blind", "--page", "b.html", "--page", "a.html", "--page", "b.html", "--page",
+            "a.html",
+        ],
+        "two to four",
+    );
+    reject(
+        root,
+        &[
+            "--blind", "--page", "b.html", "--page", "a.html", "--label", "First", "--label",
+            "Second", "--label", " Second ",
+        ],
+        "distinct",
     );
     reject(
         root,
@@ -54,7 +65,12 @@ fn blind_comparison_requires_a_pair_and_separates_diagnostics() {
         ],
         "distinct",
     );
-    for diagnostic in [vec!["--selector", "#text"], vec!["--text-stress"]] {
+    for diagnostic in [
+        vec!["--selector", "#text"],
+        vec!["--selector", "#text", "--anchor", "button"],
+        vec!["--selector", "#text", "--wraps"],
+        vec!["--text-stress"],
+    ] {
         let mut args = vec!["--blind", "--page", "b.html"];
         args.extend(diagnostic);
         reject(root, &args, "--blind");
@@ -150,6 +166,20 @@ fn blind_ballots_survive_reloading_and_keep_later_edits_separate() {
     assert_eq!(aggregate["afterReveal"]["overall"]["source2"], 1);
     assert_eq!(fs::read_to_string(page).unwrap(), source);
     assert_eq!(fs::read_to_string(report).unwrap(), html);
+}
+
+#[test]
+#[ignore = "requires Chromium and Playwright"]
+fn blind_multi_design_ballots_round_trip_through_feedback() {
+    let dir = tempfile::tempdir().unwrap();
+    let result = Command::new("node")
+        .arg("tests/compare-many.cjs")
+        .arg(env!("CARGO_BIN_EXE_wdes-native"))
+        .arg(dir.path())
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .unwrap();
+    assert!(result.status.success(), "{result:?}");
 }
 
 #[test]

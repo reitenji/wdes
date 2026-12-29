@@ -102,7 +102,11 @@ test('reject bad decks before creating a file', t => {
 
 test('the documented preview and Live examples are runnable', t => {
   const guide = name => readFileSync(new URL('../plugins/wdes/skills/wdes/references/workflows/' + name + '.md', import.meta.url), 'utf8');
-  const samples = name => Array.from(guide(name).matchAll(/```json\n([\s\S]*?)\n```/g), match => match[1]);
+  const samples = name => {
+    const blocks = Array.from(guide(name).matchAll(/```json\r?\n([\s\S]*?)\r?\n```/g), match => match[1]);
+    assert.ok(blocks.length, `Missing JSON example in ${name}.md`);
+    return blocks;
+  };
   const { run } = preview(t);
   const result = run(JSON.parse(samples('PREVIEW')[0]));
   assert.equal(result.status, 0, result.stderr);

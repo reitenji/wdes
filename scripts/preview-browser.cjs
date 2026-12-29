@@ -8,6 +8,67 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
 
+async function checkInteractionColors(page, skill) {
+  const { authoredPaint, paintGuard } = require(path.join(skill, 'scripts/paint.cjs'));
+  const live = fs.readFileSync(path.join(skill, 'scripts/live-options.js'), 'utf8');
+  await page.setContent(`<!doctype html><style>
+    main { --accent:#124455; --on-accent:white }
+    main.dark { --accent:#f5d36c; --on-accent:#161616 }
+    button { background:#593419; color:white; padding:14px }
+    button:focus-visible { outline:3px solid blue }
+    #custom:focus-visible { background:#194332 }
+    #custom:hover { background:#441163 }
+    button[aria-pressed=true] { background:#151518 }
+  </style><main><button id="plain">Plain</button><button id="custom">With states</button></main>`);
+  const solid = () => page.evaluate('(' + live + ')(document.querySelector("#plain"),"colorize","#plain").variants.find(v=>v.name==="Solid").styles');
+  const styles = await solid();
+  assert.equal(styles.color, 'var(--on-accent)');
+  assert.equal(styles['background-color'], 'var(--accent)');
+  const targets = ['#plain', '#custom'];
+  const masks = await page.evaluate(authoredPaint, targets);
+  const paint = Object.entries(styles).map(([key, value]) => key + ':' + value + ' !important').join(';');
+  await page.addStyleTag({ content: targets.map((id, i) => id + paintGuard(masks[i]) + '{' + paint + '}').join('\n') });
+  const background = id => page.locator(id).evaluate(el => getComputedStyle(el).backgroundColor);
+  await page.mouse.move(400, 300);
+  for (const id of targets) assert.equal(await background(id), 'rgb(18, 68, 85)');
+  await page.keyboard.press('Tab');
+  assert.equal(await background('#plain'), 'rgb(18, 68, 85)');
+  assert.equal(await page.locator('#plain:focus-visible').evaluate(el => getComputedStyle(el).outlineWidth), '3px');
+  await page.keyboard.press('Tab');
+  assert.equal(await background('#custom'), 'rgb(25, 67, 50)');
+  await page.locator('#custom').hover();
+  assert.equal(await background('#custom'), 'rgb(68, 17, 99)');
+  await page.locator('main').evaluate(el => el.classList.add('dark'));
+  assert.equal(await background('#plain'), 'rgb(245, 211, 108)');
+  assert.equal(await page.locator('#plain').evaluate(el => getComputedStyle(el).color), 'rgb(22, 22, 22)');
+  await page.locator('#plain').evaluate(el => el.setAttribute('aria-pressed', 'true'));
+  assert.equal(await background('#plain'), 'rgb(21, 21, 24)');
+  await page.locator('main').evaluate(el => el.style.setProperty('--on-accent', 'white'));
+  assert.notEqual((await solid()).color, 'var(--on-accent)');
+  // An unrelated field also puts :focus-within on html, body and main.
+  await page.setContent(`<style>button{background:black;color:white}
+    .tools:focus-within #save { background:navy;color:yellow }
+    .tools:focus-within #more, .tools:focus-within a { background:navy;color:yellow }
+    </style><main><input aria-label="Search"><div class="tools">
+    <input aria-label="Edit"><button id="save">Save</button><span><button id="more">More</button></span>
+    </div><input aria-label="Find"></main>`);
+  const [save, more] = await page.evaluate(authoredPaint, ['#save', '#more']);
+  for (const [id, mask] of [['#save',save], ['#more',more], ['#save',31]]) {
+    const style = await page.addStyleTag({ content: id + paintGuard(mask) + '{background:green!important;color:white!important}' });
+    const check = async expected => {
+      await page.keyboard.press('Tab');
+      assert.equal(await background(id), expected, id);
+      assert.equal(await page.locator(id).evaluate(el=>getComputedStyle(el).color),
+        expected==='rgb(0, 128, 0)' ? 'rgb(255, 255, 255)' : 'rgb(255, 255, 0)');
+    };
+    await check('rgb(0, 128, 0)');
+    for (let i = 0; i < 3; i++) await check('rgb(0, 0, 128)');
+    await check('rgb(0, 128, 0)');
+    await page.keyboard.press('Tab');
+    await style.evaluate(el => el.remove());
+  }
+}
+
 async function check() {
   const skill = path.resolve(__dirname, '../plugins/wdes/skills/wdes');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wdes-review-'));
@@ -25,6 +86,7 @@ async function check() {
     page.setDefaultTimeout(5000);
     page.on('pageerror', err => errors.push(err.message));
     await page.route(/^https?:/, route => { errors.push('External request'); return route.abort(); });
+    await checkInteractionColors(page, skill);
     await page.goto(pathToFileURL(path.join(skill, 'assets/preview.html')).href);
     const frame = page.frameLocator('iframe');
     const options = page.locator('#variants button');

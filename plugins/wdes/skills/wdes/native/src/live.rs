@@ -14,6 +14,8 @@ const BRIDGE: &str = concat!(
     "\n",
     include_str!("../../scripts/live-agent.cjs"),
     "\n",
+    include_str!("../../scripts/paint.cjs"),
+    "\n",
     include_str!("../../scripts/live.cjs"),
     "\n",
     include_str!("../../scripts/live-write.cjs")
@@ -189,13 +191,21 @@ pub fn launch(root: &Path, mut settings: Value) -> Result<()> {
     settings["scan"] = SCAN.into();
     settings["options"] = OPTIONS.into();
     settings["typography"] = TYPOGRAPHY.into();
-    // Keep user input and embedded JavaScript out of the shell and OS argument limits.
+    // The embedded bridge exceeds the Windows command line limit. Keep the
+    // program separate from project settings and run it as CommonJS even
+    // when the project itself uses ES modules.
+    let mut bridge = tempfile::Builder::new()
+        .prefix("wdes-bridge-")
+        .suffix(".cjs")
+        .tempfile()?;
+    bridge.write_all(BRIDGE.as_bytes())?;
+    let bridge = bridge.into_temp_path();
     let mut input = tempfile::tempfile()?;
     serde_json::to_writer(&mut input, &settings)?;
     input.flush()?;
     input.rewind()?;
     let status = Command::new(node)
-        .args(["-e", BRIDGE])
+        .arg(&bridge)
         .current_dir(root)
         .stdin(Stdio::from(input))
         .status()

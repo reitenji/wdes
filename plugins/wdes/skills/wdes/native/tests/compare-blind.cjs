@@ -82,7 +82,7 @@ async function run() {
         const [file] = await Promise.all([page.waitForEvent('download'), action.click({noWaitAfter:true})]);
         assert.equal(await file.failure(), null);
         assert.match(file.suggestedFilename(), /^wdes-[a-f0-9]{32}\.json$/);
-        return JSON.parse(fs.readFileSync(await file.path(), 'utf8'));
+        return require('node:stream/consumers').json(await file.createReadStream());
       };
       assert.deepEqual(await page.locator('.names b').allTextContents(),
         ['A · ' + labels[first], 'B · ' + labels[1 - first]]);
