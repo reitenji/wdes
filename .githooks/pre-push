@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+unset $(git rev-parse --local-env-vars)
+
+# Mac GUI clients may start Git without the developer's shell profile.
+if [[ $(uname -s) == Darwin ]]; then
+  export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
+  if ! command -v node >/dev/null && [[ -s ${NVM_DIR:-$HOME/.nvm}/nvm.sh ]]; then
+    source "${NVM_DIR:-$HOME/.nvm}/nvm.sh"
+  fi
+fi
+
+# Test an isolated checkout even when HEAD or the working tree differs from the push.
+check_commit() (
+  tmp=$(mktemp -d "${TMPDIR:-/tmp}/wdes-push.XXXXXXXX")
+  trap 'rm -rf "$tmp"' EXIT
+  git clone --quiet --no-checkout --shared . "$tmp/repo"
+  cd "$tmp/repo"
+  git checkout --quiet --detach "$1"
+  bash scripts/check-local.sh "$2"
+)
+
+seen=" "
+while read -r local_ref oid remote_ref old_oid; do
+  [[ "$local_ref" == "(delete)" ]] && continue
+  commit=$(git rev-parse --verify "$oid^{commit}")
+  [[ "$seen" == *" $commit "* ]] && continue
+  base=origin/develop
+  if [[ "$remote_ref" == refs/heads/main ]] && git show-ref --verify --quiet refs/remotes/origin/main; then
+    base=origin/main
+  fi
+  baseline=$(git rev-parse --verify "refs/remotes/$base^{commit}")
+  echo "WDES: testing ${commit:0:12} against $base before push..." >&2
+  check_commit "$commit" "$baseline" </dev/null >&2
+  seen+="$commit "
+done
