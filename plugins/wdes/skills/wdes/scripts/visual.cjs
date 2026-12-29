@@ -31,11 +31,12 @@ async function exportFrame({ key, id, out }) {
   fs.writeFileSync(out, bytes, { flag: 'wx' });
 }
 
+const projectRoot = fs.realpathSync.native(process.cwd());
 function allowed(request, source) {
   if (source.protocol !== 'file:') return !request.username && !request.password &&
     request.protocol === source.protocol && request.origin === source.origin;
   if (request.protocol !== 'file:') return false;
-  const relative = path.relative(process.cwd(), fs.realpathSync(fileURLToPath(request)));
+  const relative = path.relative(projectRoot, fs.realpathSync.native(fileURLToPath(request)));
   return !path.isAbsolute(relative) && relative !== '..' && !relative.startsWith('..' + path.sep);
 }
 

@@ -144,7 +144,7 @@ async function review(browser,{pages,viewports,checks}) {
     const observed = [];
     for(const [index,url] of pages.entries()){
       const parsed = new URL(url);
-      const label = parsed.protocol === 'file:' ? path.relative(process.cwd(),fileURLToPath(url)) : parsed.pathname;
+      const label = parsed.protocol === 'file:' ? relativeFile(parsed) : parsed.pathname;
       const measures = await withPage(browser,url,viewport,page=>collect(page,checks.groups));
       observed.push({page:index+1,label,...measures});
     }
