@@ -40,4 +40,4 @@ The offline HTML report defaults to English. Pass `--lang tr` for Turkish labels
 
 ## Review a pull request
 
-The **Visual review** GitHub Actions job compares the PR base and head versions of the departures and settings fixtures at 390×844 and 1280×800. It uses a tolerance of one RGB level to filter browser rounding. The summary shows counts and percentages. Download and extract the `visual-review` artifact, then open each report locally. The job uses read-only repository access, runs without Figma credentials and leaves visual changes for human review. The examples cover these two fixtures only. Add a matching base and head fixture to the workflow for other surfaces.
+Compare the working tree with the PR base using the same viewport, browser and fixture data. In a WDES source checkout, `bash scripts/check-local.sh origin/develop` compares the departures and settings fixtures at 390×844 and 1280×800 with an RGB tolerance of one. Use the printed directory to open each report locally. For another project, use the visual command above with that project's own reference and page. Review changes before accepting them.

@@ -1,167 +1,46 @@
 name: Validate WDES
 on:
-  push:
-    branches: [main]
   pull_request:
-    types: [opened, reopened, synchronize, ready_for_review]
+    branches: [develop, main]
+    types: [opened, reopened, synchronize, edited, ready_for_review]
   workflow_dispatch:
-    inputs:
-      save_artifacts:
-        description: Save benchmark and portable build outputs for troubleshooting
-        type: boolean
-        default: false
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
-  pr-smoke:
-    name: Linux PR smoke
+  validate:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    env:
-      MANIFEST: plugins/wdes/skills/wdes/native/Cargo.toml
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - name: Check Rust formatting, lint and tests
+      - name: Check formatting, CLI contracts and portable package
+        env:
+          MANIFEST: plugins/wdes/skills/wdes/native/Cargo.toml
         run: |
           cargo fmt --manifest-path "$MANIFEST" -- --check
-          cargo clippy --release --locked --manifest-path "$MANIFEST" --all-targets -- -D warnings
-          cargo test --release --locked --manifest-path "$MANIFEST"
-      - name: Test portable tooling
-        run: node --test scripts/*.test.mjs
-  native:
-    if: github.event_name != 'pull_request'
-    name: ${{ matrix.platform }}
+          cargo test --locked --manifest-path "$MANIFEST" --test cli
+          node --test scripts/*.test.mjs
+
+  platforms:
+    if: github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - platform: Linux x64
-            runner: ubuntu-24.04
-            arch: x86_64
-            rust_host: x86_64-unknown-linux-gnu
-            detector: linux-x64
-            checksum: a11f6e63263cb2f8e7500aea6c1f9a46194a7ed305c2c22054f166c019fb8334
-          - platform: macOS 26 Intel
-            runner: macos-26-intel
-            # The browser suite on hosted Intel runners can exceed 20 minutes under load.
-            timeout: 40
-            arch: x86_64
-            rust_host: x86_64-apple-darwin
-            detector: darwin-x64
-            checksum: 3bce91eaf57f9a1a6395e745236fe5a3238ba6c122098e5a66bcf2cfd511f7e2
-          - platform: macOS 26 Apple Silicon
-            runner: macos-26
-            arch: arm64
-            rust_host: aarch64-apple-darwin
-            detector: darwin-arm64
-            checksum: 04bf9aec5d6718aac12c67576d693fee6c7e1b72c6fa98248ab27a69c18d1f34
+        runner: [ubuntu-24.04, macos-26-intel, macos-26]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: ${{ matrix.timeout || 20 }}
-    env:
-      MANIFEST: plugins/wdes/skills/wdes/native/Cargo.toml
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - name: Verify native runner and Rust host
-        run: |
-          uname -sm
-          rustc -vV
-          test "$(uname -m)" = "${{ matrix.arch }}"
-          rustc -vV | grep -Fx "host: ${{ matrix.rust_host }}"
-          echo "CARGO_TARGET_DIR=$RUNNER_TEMP/wdes-native" >> "$GITHUB_ENV"
-      - name: Build and test the native CLI
-        run: |
-          cargo fmt --manifest-path "$MANIFEST" -- --check
-          cargo clippy --release --locked --manifest-path "$MANIFEST" --all-targets -- -D warnings
-          cargo test --release --locked --manifest-path "$MANIFEST"
-      - name: Verify the native macOS executable
-        if: runner.os == 'macOS'
-        run: |
-          cli="$CARGO_TARGET_DIR/release/wdes-native"
-          file "$cli"
-          test "$(lipo -archs "$cli")" = "${{ matrix.arch }}"
-          "$cli" --version
-      - name: Verify the core with only Git on PATH
-        run: |
-          mkdir "$RUNNER_TEMP/git-only"
-          ln -s "$(command -v git)" "$RUNNER_TEMP/git-only/git"
-          export PATH="$RUNNER_TEMP/git-only"
-          cli="$CARGO_TARGET_DIR/release/wdes-native"
-          "$cli" rules validate
-          "$cli" inventory .
-          "$cli" audit --project . --policy examples/minimal-policy.json --out "$RUNNER_TEMP/sample"
-          "$cli" assess "$RUNNER_TEMP/sample" --policy examples/minimal-policy.json
-      - name: Install from the marketplace in an isolated Codex home
-        run: |
-          npm install --prefix "$RUNNER_TEMP/wdes-codex" --ignore-scripts --no-audit --no-fund @openai/codex@0.175.0
-          cargo run --release --locked --manifest-path "$MANIFEST" --example smoke_plugin -- --codex "$RUNNER_TEMP/wdes-codex/node_modules/.bin/codex"
-      - name: Verify Git marketplace installation from this ref
-        if: github.event_name == 'push'
+          fetch-depth: 2
+      - name: Run full checks on the selected revision
         env:
           WDES_TEST_REPO: ${{ github.repository }}
           WDES_TEST_REF: ${{ github.sha }}
-        run: |
-          cargo run --release --locked --manifest-path "$MANIFEST" --example smoke_plugin -- --codex "$RUNNER_TEMP/wdes-codex/node_modules/.bin/codex" --source "$WDES_TEST_REPO" --ref "$WDES_TEST_REF"
-      - name: Verify portable standards package
-        if: runner.os == 'Linux'
-        run: |
-          node --test scripts/*.test.mjs
-          node scripts/export-skill.mjs --out "$RUNNER_TEMP/wdes-portable"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && inputs.save_artifacts
-        with:
-          name: wdes-standalone
-          path: ${{ runner.temp }}/wdes-portable/
-          retention-days: 3
-      - name: Prepare benchmark-only dependencies
-        env:
-          DETECTOR: ${{ matrix.detector }}
-          CHECKSUM: ${{ matrix.checksum }}
-        run: |
-          npm install --prefix "$RUNNER_TEMP/wdes-tools" --ignore-scripts --no-audit --no-fund playwright@1.56.0 postcss@8.5.6 axe-core@4.11.4
-          curl --fail --silent --show-error --location --retry 2 -o "$RUNNER_TEMP/impeccable" "https://github.com/pbakaus/impeccable/releases/download/engine-v0.1.35/impeccable-$DETECTOR"
-          printf '%s  %s\n' "$CHECKSUM" "$RUNNER_TEMP/impeccable" | shasum -a 256 -c -
-          chmod +x "$RUNNER_TEMP/impeccable"
-      - name: Exercise browser, detector and governance fixtures
-        run: |
-          export NODE_PATH="$RUNNER_TEMP/wdes-tools/node_modules"
-          export WDES_AXE_JS="$NODE_PATH/axe-core/axe.min.js"
-          if [[ "$RUNNER_OS" == "macOS" ]]; then
-            export WDES_CHROMIUM="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-          else
-            export WDES_CHROMIUM="$(command -v google-chrome)"
-          fi
-          test -x "$WDES_CHROMIUM"
-          export WDES_IMPECCABLE_BIN="$RUNNER_TEMP/impeccable"
-          cargo test --release --locked --manifest-path "$MANIFEST" --tests -- --ignored
-          cargo run --release --locked --manifest-path "$MANIFEST" --example benchmark -- --out "$RUNNER_TEMP/wdes-results"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.save_artifacts }}
-        with:
-          name: wdes-benchmark-evidence-${{ matrix.detector }}
-          path: ${{ runner.temp }}/wdes-results/
-          retention-days: 3
-  validate:
-    needs: [pr-smoke, native]
-    if: always()
-    runs-on: ubuntu-24.04
-    timeout-minutes: 2
-    steps:
-      - name: Require the applicable test jobs to succeed
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          PR_RESULT: ${{ needs.pr-smoke.result }}
-          NATIVE_RESULT: ${{ needs.native.result }}
-        run: |
-          if [[ "$EVENT_NAME" == "pull_request" ]]; then
-            test "$PR_RESULT" = "success"
-          else
-            test "$NATIVE_RESULT" = "success"
-          fi
+        run: bash scripts/check-local.sh HEAD^1

@@ -8,6 +8,14 @@
 
 **PR branch flow** kaynak dalı ve depoyu kontrol eder. **validate** kodu ve eklentiyi test eder. GitHub'da dal koruması kapalıyken bu kontroller sonuç bildirir. Doğrudan push'u veya başarısız bir kontrolle birleştirmeyi engellemek için aşağıdaki depo ayarı gerekir.
 
+## Yerel kontroller
+
+Güvendiğin depo kopyasında `bash scripts/check-local.sh` çalıştır. Git, rustfmt ve Clippy içeren kararlı Rust, Node.js 20+, npm ve curl gerekir. Desteklenen ortamlar macOS Intel, macOS Apple Silicon ve Linux x64. Önce `git fetch origin` ile karşılaştırma dalını güncelle. Komut varsayılan olarak `origin/develop` kullanır. Başka bir dalı ilk argüman olarak verebilirsin.
+
+Komut sabit sürümlü test araçlarını indirir, eklentiyi geçici bir Codex dizininde dener ve tek bir görünmez Chromium süreci kullanır. Mevcut çalıştırılabilir dosyaların varsa `WDES_CHROMIUM` ve `WDES_IMPECCABLE_BIN` (0.1.35) ile belirtebilirsin. Başta yazdırılan dizinde denetim, taşınabilir paket, benchmark ve dört görsel rapor bulunur. Farkları ilgili `index.html` dosyasından incele.
+
+GitHub PR'larda dal yönünü, biçimlendirmeyi, CLI davranışını ve paketlemeyi denetler. Main'e push tam paketi tetiklemez. Sürüm öncesi üç platformu da doğrulamak gerektiğinde **Actions → Validate WDES → Run workflow** ile güvenilir bir dal seç. Bu çalışma seçilen Git kaydından kurulumu da sınar.
+
 ## GitHub'da dal koruması
 
 Herkese açık GitHub.com depolarında klasik dal koruması GitHub Free planına dahildir. Özel depolarda bu özellik kişisel hesaplarda Pro, kuruluşlarda Team veya Enterprise Cloud planıyla kullanılabilir. [GitHub dal koruması](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/managing-a-branch-protection-rule).
