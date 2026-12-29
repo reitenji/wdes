@@ -64,9 +64,12 @@ The CLI reports evidence. The assistant makes authorized fixes. Release decision
 
 ## Development
 
+Run the full suite from a trusted checkout of the repository.
+
 ```sh
-cargo test --locked --manifest-path plugins/wdes/skills/wdes/native/Cargo.toml
-node --test scripts/*.test.mjs
+bash scripts/check-local.sh
 ```
+
+The script compares the working tree with `origin/develop` by default. Pass another base such as `origin/main` to review a promotion. See [local checks](CONTRIBUTING.md#local-checks) for prerequisites and output. Only branch routing and quick validation run automatically on pull requests.
 
 [Contributing](CONTRIBUTING.md) · [Adapters](docs/ADAPTERS.md) · [Change history](CHANGELOG.md)

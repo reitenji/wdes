@@ -64,9 +64,12 @@ Komutlar kanıt üretir. Asistan yetki verilen düzeltmeleri yapar. Yayın karar
 
 ## Geliştirme
 
+Tam test paketini güvendiğin bir depo kopyasının kökünde çalıştır.
+
 ```sh
-cargo test --locked --manifest-path plugins/wdes/skills/wdes/native/Cargo.toml
-node --test scripts/*.test.mjs
+bash scripts/check-local.sh
 ```
+
+Komut çalışma dizinini varsayılan olarak `origin/develop` ile karşılaştırır. Ana dala geçiş öncesi sonuna `origin/main` ekleyebilirsin. [Katkı rehberi](CONTRIBUTING.tr.md) gereksinimleri ve raporları açıklar. GitHub PR açıldığında yalnızca dal yönünü ve hızlı kontrolleri otomatik çalıştırır.
 
 [Katkı rehberi](CONTRIBUTING.tr.md) · [Entegrasyonlar](docs/ADAPTERS.md) · [Değişiklik geçmişi](CHANGELOG.md)
