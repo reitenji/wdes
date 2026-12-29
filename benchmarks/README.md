@@ -32,7 +32,7 @@ cargo test --locked --manifest-path "$manifest" --test experience -- --ignored
 cargo run --release --locked --manifest-path "$manifest" --example benchmark -- --out ../wdes-benchmark --port 4178
 ```
 
-Each case writes a fresh policy, manifest, raw stdout/stderr and execution records where applicable. Browser checks preserve the native axe result or captured image. `results.json` contains fixture decisions and timings. `metrics.json` records precision and recall against the five seeded defects in F01–F07, including the two clean controls. CI saves the full suite as an artifact for 14 days. Comparison across products, assistive-technology usability, cross-browser coverage, field metrics and blinded human ratings are outside this fixture suite.
+Each case writes a fresh policy, manifest, raw stdout/stderr and execution records where applicable. Browser checks preserve the native axe result or captured image. `results.json` contains fixture decisions and timings. `metrics.json` records precision and recall against the five seeded defects in F01–F07, including the two clean controls. For a full local run, use [check-local.sh](../scripts/check-local.sh) from the repository root. The printed evidence directory contains the benchmark results. Comparison across products, assistive-technology usability, cross-browser coverage, field metrics and blinded human ratings are outside this fixture suite.
 
 ## Measured reference run
 
