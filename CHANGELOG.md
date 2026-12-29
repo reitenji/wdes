@@ -1,5 +1,14 @@
 # WDES plugin changelog
 
+## 5.0.0-dev.0
+
+Unreleased local development version. No change to core standard 1.0.0 or evidence schema 2.
+
+- Center the assistant on standards, task audits, authorized fixes and verification. The guide command reads the seven catalog chapters and quality gates.
+- Retain read-only hierarchy checks, journeys, consistency and visual regression reports. Keep the same rule IDs, policy checks, evidence decisions and SARIF.
+- Remove the creative tools, Live sessions, Studio, preferences, motion generation, design comparison and voting from the runtime and package. Existing project data is untouched. Keep your previous checkout for existing sessions and undo operations. The [archive branch](https://github.com/reitenji/wdes/tree/archive/design-live-studio) preserves the retired tools and experimental work.
+- Retire the sample site deployment workflow. Visual checks use the departures and settings fixtures.
+
 ## 4.3.2
 
 - Check protected files relative to the selected project, exclude the current audit's staging directory and match standard CSS property names regardless of case.

@@ -1,48 +1,28 @@
-use anyhow::{Context, Result};
+use anyhow::{ensure, Result};
 
-macro_rules! guides {
-    ($($name:literal),+ $(,)?) => {
-        &[$(($name, include_str!(concat!("../../references/commands/", $name, ".md")))),+]
-    };
-}
-
-const GUIDES: &[(&str, &str)] = guides![
-    "typeset",
-    "layout",
-    "colorize",
-    "clarify",
-    "adapt",
-    "animate",
-    "harden",
-    "optimize",
-    "polish",
-    "simplify",
-    "bolder",
-    "quieter",
-    "onboard",
-    "extract",
-    "delight",
-    "reference",
-];
-
-pub fn show(focus: Option<&str>) -> Result<()> {
-    if let Some(focus) = focus {
-        let (_, guide) = GUIDES
-            .iter()
-            .find(|(name, _)| *name == focus)
-            .context("Unknown workflow. Run wdes-native guide to list focus commands.")?;
-        print!("{guide}");
-    } else {
-        for (name, guide) in GUIDES {
-            println!(
-                "{name:12} {}",
-                guide
-                    .lines()
-                    .next()
-                    .unwrap_or_default()
-                    .trim_start_matches("# ")
-            );
+pub fn show(topic: Option<&str>) -> Result<()> {
+    let chapters = crate::rules::SOURCES.iter().copied().chain([(
+        "QUALITY_GATES.md",
+        include_str!("../../references/standard/QUALITY_GATES.md"),
+    )]);
+    for (file, body) in chapters {
+        let key = file.trim_end_matches(".md").to_ascii_lowercase();
+        if topic == Some(&key) {
+            print!("{body}");
+            return Ok(());
+        }
+        if topic.is_none() {
+            let title = body
+                .lines()
+                .next()
+                .unwrap_or_default()
+                .trim_start_matches("# ");
+            println!("{key:16} {title}");
         }
     }
+    ensure!(
+        topic.is_none(),
+        "Unknown topic. Run wdes-native guide to list standards."
+    );
     Ok(())
 }

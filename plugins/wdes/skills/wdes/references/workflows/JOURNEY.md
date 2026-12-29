@@ -31,6 +31,10 @@ Use 2 to 50 steps with at least one interaction and a final assertion. Keep the 
 | `expect_in_view` | None | Wait for the whole target to be in the viewport and exposed, without scrolling |
 | `expect_text`, `expect_value` | `value` string | Match normalized text or a control's current value |
 
+## Check the keyboard path
+
+Each `press` focuses its target first. To verify natural focus order, use a separate browser test with page-level keystrokes from a fresh load without setting focus in the test. For a modal, Tab to the opener, press Enter and check `document.activeElement` inside the dialog. Trace Tab and Shift+Tab across both boundaries, then press Escape and verify that focus returns to the opener.
+
 ## Check what stays in view
 
 A rendered element can be below the fold or behind a fixed bar. Use `expect_visible` for a rendered state. Use `expect_in_view` only when the person needs to see that target at this step. Place the checks immediately after the change, before another interaction can scroll the page.
@@ -53,7 +57,7 @@ Each assertion samples one target independently. The `exposure` field records th
 wdes-native journey --project . --page search.html --flow search.json --viewports 390x844,1280x800 --out ../search-task.html
 ```
 
-Install Node.js, Playwright and Chromium as for Live. Use a project-relative file or a canonical loopback URL like `http://127.0.0.1:3000/search`. The browser review filters network requests to same-origin GET and HEAD, blocks HTTP redirects and WebSockets and runs each viewport in a fresh context. Use mocked local responses. A dev server can still proxy a GET request or perform writes. Check `blockedRequests` for missing assets or data. Treat the page and its dependencies as trusted code.
+Use Node.js with Playwright and a local Chromium executable. Set NODE_PATH and WDES_CHROMIUM when they are outside the project. Use a project-relative file or a canonical loopback URL like `http://127.0.0.1:3000/search`. The browser review filters network requests to same-origin GET and HEAD, blocks HTTP redirects and WebSockets and runs each viewport in a fresh context. Use mocked local responses. A dev server can still proxy a GET request or perform writes. Check `blockedRequests` for missing assets or data. Treat the page and its dependencies as trusted code.
 
 Open the new offline report and use JSON from stdout for automation. Output paths resolve from the working directory. Reports include your selectors, so keep user data out of selectors. They omit values, expected text, keys and screenshots. The flow file itself still contains the values you supplied.
 

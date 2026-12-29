@@ -1,22 +1,22 @@
 {
   "name": "wdes",
   "icon": "./skills/wdes/assets/wdes.png",
-  "version": "4.3.2",
+  "version": "5.0.0-dev.0",
   "license": "MIT",
-  "description": "Design, compare and refine web interfaces with your coding assistant. Preview layouts, review accessibility and test the result in a browser.",
+  "description": "Apply the Web Design Engineering Standard to existing web interfaces. Audit user flows, fix confirmed issues and verify changes against project rules.",
   "author": {
     "name": "reitenji"
   },
   "homepage": "https://github.com/reitenji/wdes",
   "repository": "https://github.com/reitenji/wdes",
   "keywords": [
-    "web-design",
+    "web-standards",
     "ui",
     "ux",
-    "frontend",
     "accessibility",
-    "design-system",
     "responsive-design",
-    "design-engineering"
+    "frontend",
+    "design-system",
+    "regression-testing"
   ]
 }

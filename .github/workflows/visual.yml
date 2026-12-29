@@ -36,9 +36,9 @@ jobs:
           test -x "$WDES_CHROMIUM"
           mkdir "$RUNNER_TEMP/visual"
           for viewport in 390x844 1280x800; do
-            for entry in demo settings; do
+            for entry in departures settings; do
               case "$entry" in
-                demo) page='plugins/wdes/skills/wdes/assets/live.html' ;;
+                departures) page='examples/departures.html' ;;
                 settings) page='benchmarks/fixture/settings.html' ;;
               esac
               "$RUNNER_TEMP/native/release/wdes-native" visual \
@@ -55,7 +55,7 @@ jobs:
             '|---|---|---:|---:|'];
           let hasChanges = false;
           for (const viewport of ['390x844', '1280x800']) {
-            for (const entry of ['demo', 'settings']) {
+            for (const entry of ['departures', 'settings']) {
               const path = process.env.RUNNER_TEMP + '/visual/' + entry + '-' + viewport + '/result.json';
               const {changedPixels, changedPercent} = JSON.parse(fs.readFileSync(path, 'utf8'));
               if (!Number.isSafeInteger(changedPixels) || !Number.isFinite(changedPercent)) throw Error('Missing measurement');

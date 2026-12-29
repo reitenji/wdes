@@ -202,11 +202,20 @@ fn exit_codes_and_sarif_follow_reassessment() {
 fn non_utf8_report_path_returns_json_error() {
     use std::os::unix::ffi::OsStrExt;
     let dir = tempfile::tempdir().unwrap();
-    std::fs::write(dir.path().join("page.html"), "<p>Text</p>").unwrap();
+    for page in ["page.html", "second.html"] {
+        std::fs::write(dir.path().join(page), "<p>Text</p>").unwrap();
+    }
     let out = Command::new(env!("CARGO_BIN_EXE_wdes-native"))
         .current_dir(dir.path())
-        .args(["refine", "--page", "page.html", "--out"])
-        .arg(std::ffi::OsStr::from_bytes(b"report-\xff"))
+        .args([
+            "consistency",
+            "--page",
+            "page.html",
+            "--page",
+            "second.html",
+            "--out",
+        ])
+        .arg(std::ffi::OsStr::from_bytes(b"report-\xff.html"))
         .output()
         .unwrap();
     assert_eq!(out.status.code(), Some(2));
@@ -261,4 +270,40 @@ fn interrupt_cancels_the_running_command_and_discards_staging() {
     );
     assert_eq!(unsafe { libc::kill(pid, 0) }, -1);
     assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 2);
+}
+
+#[test]
+fn standards_cli_exposes_verification_without_design_sessions() {
+    let menu = String::from_utf8(cli(&["--help"], 0).stdout).unwrap();
+    for command in [
+        "rules",
+        "audit",
+        "assess",
+        "sarif",
+        "journey",
+        "consistency",
+        "visual",
+        "critique",
+    ] {
+        assert!(menu
+            .lines()
+            .any(|line| line.split_whitespace().next() == Some(command)));
+    }
+    for command in [
+        "live",
+        "live-poll",
+        "studio",
+        "refine",
+        "identity",
+        "preferences",
+        "motion",
+        "compare",
+        "feedback",
+    ] {
+        let error = cli(&[command, "--help"], 2);
+        assert!(
+            String::from_utf8_lossy(&error.stderr).contains("unrecognized subcommand"),
+            "{command}"
+        );
+    }
 }

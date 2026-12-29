@@ -2,111 +2,55 @@
 name: wdes
 license: MIT
 description: >-
-  Design, build, redesign, critique and test web interfaces. Use for requests about web UI, UX, responsive layout, typography, interaction design, accessibility, design systems, or trying visual alternatives on a real page. Supports offline previews and live collaboration with the current assistant. Skip unrelated backend work.
+  Apply the Web Design Engineering Standard when reviewing or fixing web UI, UX, accessibility, responsive behavior, component consistency, performance or frontend regressions. Use for standards guidance, acceptance criteria, code review and evidence-based verification. Leave visual direction and new designs to the user or their chosen design tool.
 ---
 
 # WDES — Web Design Engineering Standard
 
-Use the user’s language. Keep the product’s language, units and conventions. Default to English when unspecified. Plugin 4.3.2 uses core standard 1.0.0. Paths below start at this skill’s directory, including when installed outside the project.
+WDES 5.0.0-dev.0 bundles core standard 1.0.0. Answer in the user's language. Keep project terminology and conventions. All paths below start here.
 
-## Choose a command
+## Choose the task
 
-For a clear request, act on the requested page or component. Infer a mode from ordinary language. Never make someone learn the command list before receiving a design.
+Start from what someone needs to do and what would count as success. Infer the [mode](references/workflows/MODES.md) from ordinary language. For an unspecified request, explain the standard briefly and ask which task or change to check. A missing browser, CLI or policy need not prevent a useful scoped review.
 
-| What the user wants | First useful result |
+- **Set up or plan.** [Discover the project](references/workflows/BOOTSTRAP.md). Identify comparable components and the smallest relevant acceptance checks. Propose a [project profile](references/standard/PROJECT_PROFILE.md) if useful. Save only when requested.
+- **Explain a rule.** Find the exact ID, level, basis, scope and verification in the catalog. Give a project-specific example. Never invent IDs.
+- **Audit.** [Inspect the existing UI or diff](references/workflows/AUDIT.md) without editing it. Prioritize evidence of task failures and regressions. Separate pre-existing issues and unknown origin.
+- **Fix.** For an authorized correction, reproduce the defect, use the owning component or shared primitive and verify the result. Preserve approved visuals, APIs, state, data, routes and permissions. Keep unrelated code intact.
+- **Verify.** Recheck the affected behavior, compare with a matching baseline and report the [quality gates](references/standard/QUALITY_GATES.md) in scope. A missing check cannot pass.
+
+For a feature being built with another tool, supply constraints and verify its output without choosing a theme or generating layouts. A specific project decision takes priority over a generic preference. Follow [precedence and rule levels](references/standard/STANDARD.md). Explain conflicts and justified exceptions. WDES requirements are project standards. Check the original [sources](references/standard/SOURCES.md) before claiming external compliance.
+
+## Read only the relevant chapters
+
+| Topic | Use when checking |
 |---|---|
-| “Help”, “what can you do?” or bare `$wdes` | Suggest one task based on the project and one way to try WDES. Offer `$wdes preview demo`. Wait before editing or launching tools. |
-| “Show me options”, “önce bir örnek göster” | Use [Preview](references/workflows/PREVIEW.md) to make a local HTML comparison from their brief. `preview demo` opens [the offline examples](assets/preview.html). |
-| “Work with me on this page” | Use [Live](references/workflows/LIVE.md). Connect this assistant, inspect the whole page, then work on the requested selection. |
-| “Build this”, “make it feel more premium” | Use [Design judgment](references/workflows/CRAFT.md) and, for composition or identity, [Art direction](references/workflows/DIRECTION.md). Implement the strongest solution within scope. |
-| “Why does this feel off?” | [Critique the actual view](references/workflows/CRITIQUE.md). Show what competes for attention, its effect and one concrete trial. Leave source unchanged. |
-| “Test this”, “check accessibility” | Exercise the relevant task and report evidence, impact and untested states. See [audit and verification](#run-an-audit-or-verify-a-ui-only-change). |
+| [standard](references/standard/STANDARD.md) | Scope, rule strength, approved decisions and evidence |
+| [ux_patterns](references/standard/UX_PATTERNS.md) | Navigation, form submission, recovery, destructive actions and empty states |
+| [accessibility](references/standard/ACCESSIBILITY.md) | Semantics, keyboard, focus, contrast, zoom and assistive technology |
+| [responsive](references/standard/RESPONSIVE.md) | Reflow, overflow, target sizes and input modes |
+| [visual_design](references/standard/VISUAL_DESIGN.md) | Hierarchy, readability, spacing and existing design tokens |
+| [engineering](references/standard/ENGINEERING.md) | Reuse, component contracts, dependencies and behavior |
+| [performance](references/standard/PERFORMANCE.md) | Interaction cost, layout stability and performance budgets |
+| [quality_gates](references/standard/QUALITY_GATES.md) | Severity, evidence and review status |
 
-For a new composition, identify what someone needs to compare, inspect or understand first. Give that content the strongest position. Test the decision against the [sector examples](references/workflows/STUDIO.md#test-the-decision). If replacing the name and headline would fit a different product just as well, revisit the structure.
+Use the Markdown directly or run `wdes-native guide <topic>` and `wdes-native rules show UX-005`. The assistant performs fixes. The CLI inspects and reports.
 
-For interactive work, [trace a real choice](references/workflows/CRAFT.md#follow-a-choice-through-the-page) from its conditions to the changed state and the next action. Check what the user can see at that moment on a phone. Carry a useful visual relationship through the flow. When a person prefers another design, [test what helped](references/workflows/FEEDBACK.md#turn-a-preference-into-a-trial) before adopting a style.
+## Verify the user's actual task
 
-In an existing product, [check fit](references/workflows/CRITIQUE.md#check-product-fit) before proposing a treatment and after rendering. Locate the actual baseline, a same-role product example and its existing variants. Inspect the result with its neighbors. Preserve what works. A reference or a request for options alone leaves source files untouched.
+Read applicable instructions, the affected code and any adopted profile such as `.wdes/PROJECT_PROFILE.md`. Identify the UI owner, supported environments and observable outcome. Use representative, non-sensitive data and approved local fixtures. Check only relevant states. For example, on a failed form save, check pending and repeated submission (UX-004), preservation of valid input and field associations (UX-005), then keyboard recovery (A11Y-005). Verify the retry produces one successful outcome.
 
-Use the smallest relevant guide. A focus can stand alone or qualify any mode. For example, “make the article easier to read” routes to `typeset`, while “make the error message easier to understand” routes to `clarify`.
+Choose the smallest useful evidence:
 
-| Focus | Use for |
-|---|---|
-| [`reference`](references/commands/reference.md) | Adapt a screenshot, video, design system or component to local roles |
-| [`typeset`](references/commands/typeset.md) | Typography, reading order and line wrapping |
-| [`layout`](references/commands/layout.md) | Spacing, alignment and visual hierarchy |
-| [`colorize`](references/commands/colorize.md) | Palette roles, contrast and states |
-| [`clarify`](references/commands/clarify.md) | Interface copy, labels and recovery messages |
-| [`adapt`](references/commands/adapt.md) | Responsive layouts, touch and zoom |
-| [`animate`](references/commands/animate.md) | Motion, feedback and reduced motion |
-| [`harden`](references/commands/harden.md) | Empty, error, loading and localized states |
-| [`optimize`](references/commands/optimize.md) | Rendering and interaction performance |
-| [`polish`](references/commands/polish.md) | A final visual and interaction review |
-| [`simplify`](references/commands/simplify.md) | Remove friction and unnecessary complexity |
-| [`bolder`](references/commands/bolder.md) | Give a generic design a distinct identity |
-| [`quieter`](references/commands/quieter.md) | Reduce competing accents and restore focus |
-| [`onboard`](references/commands/onboard.md) | Guide a first-time user to a meaningful outcome |
-| [`extract`](references/commands/extract.md) | Turn recurring patterns into components and tokens |
-| [`delight`](references/commands/delight.md) | Add character to a meaningful interaction |
+- [Journey](references/workflows/JOURNEY.md) checks a task with actions and assertions. For natural tab order, use page-level keys without targeting or forcing focus first.
+- [Consistency](references/workflows/CONSISTENCY.md) checks equivalent roles across pages. Check a deliberate variant before reporting drift.
+- [Visual](references/workflows/VISUAL.md) measures screenshot differences against an approved baseline. A changed pixel alone cannot establish a defect. Use local images unless external access is authorized.
+- [Critique](references/workflows/CRITIQUE.md) checks hierarchy against an actual task. [Usability examples](references/workflows/REVIEW_PRINCIPLES.md) help interpret observations. Treat hypotheses separately from violations.
+- [Experience](references/workflows/EXPERIENCE.md) covers viewport exposure, declared route coverage and localized number entry.
+- For repeatable audits, follow the [audit engine](references/workflows/ENGINE.md). Inspect the policy, commands and exclusions first. Run reviewed project commands only within authorization. Write evidence outside the project. Do not install dependencies, change policy or accept snapshots to get a passing result.
 
-The optional CLI prints guides with `wdes-native guide`. The assistant performs the design work. Use the packaged references directly when tools are unavailable.
+## Report
 
-## Start every task
+Lead with the impact and evidence. For each confirmed issue include the relevant file or screen, triggering steps, observed and expected behavior, applicable rule and severity, smallest remedy and a retest. Separate advice from blocking findings. If no defects were established, say what was actually checked.
 
-1. Check scope, repository instructions and any project profile at `.wdes/PROJECT_PROFILE.md`, `docs/design/PROJECT_PROFILE.md` or the documented path. Inspect existing tokens, components, states and data contracts. Separate observations from assumptions.
-2. Read [the standard](references/standard/STANDARD.md) and [mode boundaries](references/workflows/MODES.md). Load only applicable rule categories below and the [quality gates](references/standard/QUALITY_GATES.md) when verifying. Look up actual IDs with `wdes-native rules show A11Y-007` or the Markdown tables.
-3. Implement clear build or fix requests within scope. Keep critique, preview, audit and verification read-only in the project unless implementation is requested. Respect local decisions and external requirements. Surface conflicts and justify exceptions.
-
-## Mode routing
-
-| Mode | Goal |
-|---|---|
-| `init` | Read the project and propose a profile; persist it only if asked. |
-| `plan` | Define task hierarchy, design direction, reusable patterns and a scoped implementation plan. |
-| `preview` | [Compare proposed layouts offline](references/workflows/PREVIEW.md) before changing the project. |
-| `studio` | [Build a design system](references/workflows/STUDIO.md) from a brief. Compare directions, test the preview and export CSS, JSON or design notes. |
-| `build` | Implement authorized UI with existing conventions and quality gates. |
-| `critique` | [Review hierarchy, type, density, color, repetition and composition](references/workflows/CRITIQUE.md) against the actual task. Read-only by default. |
-| `live` | [Open Live and connect this assistant](references/workflows/LIVE.md#connect-the-current-assistant). For `live connect <code>`, join that existing session with `live-poll` and keep responding to selections. Never launch a second page to reconnect. |
-| `refine` | [Try and combine designs](references/workflows/REFINE.md), compare screenshots blind, verify and optionally apply or undo. |
-| `identity` | [Rank directions](references/workflows/REFINE.md) using the audience, sector and project preferences. |
-| `preferences` | [Read or explicitly save project choices](references/workflows/MEMORY.md). |
-| `motion` | [Generate motion CSS](references/workflows/REFINE.md#motion) for feedback, loading and reduced motion. |
-| `journey` | [Simulate a user task](references/workflows/JOURNEY.md) on a disposable local fixture and verify the result. |
-| `consistency` | [Compare components across pages](references/workflows/CONSISTENCY.md), including focus and hover states. |
-| `visual` | [Compare a Figma frame, PNG or local page](references/workflows/VISUAL.md) with a rendered screen. |
-| `generate` | [Redesign a selection](references/workflows/LIVE.md#generate-for-a-selection) with `--focus design`. For a new structure use an isolated concept. Use `--selector body` for whole-page work. |
-| `compare` | [Compare local variants](references/workflows/COMPARE.md) at identical widths. For a blind review use two pages and `--blind`. |
-| `feedback` | [Review blind preferences](references/workflows/FEEDBACK.md), keep later judgments separate and test a design hypothesis. |
-| `audit` | Evidence-backed WDES rule findings and gate statuses; no edits by default. |
-| `fix` | Correct authorized findings in priority order with minimal changes. |
-| `verify` | Review diff, test affected states and report gate outcomes and limitations. |
-| `rule` | Retrieve actual rules, levels, verification and sources; no repo mutation. |
-
-## Run an audit or verify a UI-only change
-
-1. Identify the actual interaction to preserve (for example, submitting the existing settings form with Enter). Inspect a comparable production screen and confirm its component API and data contract. Use `wdes-native inventory <project>`. Check `wdes-native --version` for the matching 4.x CLI. If it is unavailable, the packaged source can be built with `cargo install --locked --path <skill-dir>/native` when installation is authorized. Read the relevant files.
-2. Look for a project-approved `.wdes/policy.json`. Read the scope, files, routes, commands, and exclusions before running it. When no project policy exists, describe the smallest useful checks and use an ephemeral policy outside the product tree if the scope is clear. Keep product-owned policy decisions explicit.
-3. Run `wdes-native audit --project <project> --policy <policy.json> --out <new-evidence-dir>`. Use an output directory outside the checkout. Add `--run-commands` only for reviewed project commands within the requested task. Use local test fixtures or an authorized test server for interactive checks.
-4. Report the decision, one row per applicable gate, the impact of each confirmed defect, and missing evidence. Include the evidence location. Use `--baseline <previous-bundle>` for like-for-like comparisons. Read `references/workflows/ENGINE.md` for policy examples, command status, adapters and evidence. Handle rule lookup and design critique directly; a full engine run is optional for these modes.
-
-For initial-viewport measurements, site-level workflow coverage and locale-specific numeric inputs, read [Experience checks](references/workflows/EXPERIENCE.md). Choose important elements and expected outcomes for the product. Include untested route/viewport pairs in your report.
-
-## Reference routing
-
-- Visual hierarchy, typography, composition, spacing, design tokens: `references/standard/VISUAL_DESIGN.md`.
-- Flows, forms, navigation, interaction states: `references/standard/UX_PATTERNS.md`.
-- Semantics, contrast, focus, keyboard, assistive technology: `references/standard/ACCESSIBILITY.md`.
-- Viewports, reflow, grids, overflow: `references/standard/RESPONSIVE.md`.
-- Reuse, contracts, imports, architectural discipline: `references/standard/ENGINEERING.md`.
-- Runtime and Core Web Vitals: `references/standard/PERFORMANCE.md`.
-- Profile template: `references/standard/PROJECT_PROFILE.md`.
-- Evidence and severity: `references/standard/QUALITY_GATES.md`.
-- Source interpretation: `references/standard/SOURCES.md`.
-- To investigate hard-to-hit controls, confusing choices, compatibility risks or a suspected performance bottleneck, choose a relevant example from [Review principles and verification examples](references/workflows/REVIEW_PRINCIPLES.md).
-
-## Output discipline
-
-For implementation, verify the actual change. For review, give evidence, impact and a concrete remedy. Use catalog IDs only. Report `PASS`, `FAIL`, `NOT RUN` or `NOT APPLICABLE` for applicable gates. Separate confirmed defects from suspicions and new issues from existing ones. State tool and coverage limits. Static checks cannot establish render quality, field performance or accessibility conformance. Preserve snapshots, dependencies, global settings and data outside scope.
-
-For legacy narrative reports, use `assets/audit-example.json` as a shape and validate with `wdes-native rules validate-report-shape <report.json>`. This validates report structure and known IDs, not the evidence itself. For optional persistent guidance, merge `assets/AGENTS.snippet.md` into the applicable repository instructions when requested; do not overwrite an existing AGENTS.md.
+Use PASS, FAIL, NOT RUN or NOT APPLICABLE with reasons for relevant gates. Keep CLI decisions separate from human approval. Report untested devices and states. Never infer complete accessibility or field performance from automated checks.

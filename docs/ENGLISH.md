@@ -1,52 +1,23 @@
-# WDES
+# First browser check
 
-WDES is a UI/UX skill for designing and testing web interfaces. Start from a product task, compare visual directions with real content, then verify how the chosen design works in a browser. [Full guide](../README.md) · [Türkçe](../README.tr.md)
+[WDES overview](../README.md) · [Portable package](STANDALONE.md)
 
-[Try the interactive demo](https://reitenji.github.io/wdes/) or open [the same file locally](../plugins/wdes/skills/wdes/assets/preview.html). Compare three ways to show the same train departures, museum schedule or cash flow.
-
-## Try it
-
-In your project, use the [Skills CLI](https://github.com/vercel-labs/skills) to install WDES.
+Use the optional CLI from the [installation guide](../README.md#installation). Run this example from the repository root in a POSIX shell. Use a fresh tools directory outside the project. The dependency and browser installation steps download software. Skip them if you already have an approved setup.
 
 ```sh
-npx skills add reitenji/wdes --skill wdes --agent codex
+tools="$(mktemp -d)"
+npm install --prefix "$tools" --ignore-scripts --no-audit --no-fund playwright@1.56.0 postcss@8.5.6 axe-core@4.11.4
+export NODE_PATH="$tools/node_modules"
+export WDES_AXE_JS="$NODE_PATH/axe-core/axe.min.js"
+"$NODE_PATH/.bin/playwright" install chromium
 ```
 
-Alternatively, install the Codex plugin and start a new session.
+For an approved local Chromium executable, set `WDES_CHROMIUM` to its absolute path and skip the browser download. Review the page before opening it. Use a fresh output path for each run.
 
 ```sh
-codex plugin marketplace add reitenji/wdes --ref main
-codex plugin add wdes@wdes-marketplace
+wdes-native visual --reference examples/departures.html --page examples/departures.html --viewport 390x844 --tolerance 1 --out ../wdes-capture
 ```
 
-For Claude Code, Cursor and other clients, see [installation](../README.md#installation) or the [portable skill guide](STANDALONE.md). Standalone design reviews need Node.js 20+ only. Live additionally needs Playwright and Chromium. Studio and audit commands use the native CLI.
+This compares a static fixture with itself to verify capture. A match says nothing about the quality of the page. For a regression check, use an approved reference at the same size, locale, state and data. Inspect the changed area and verify its impact on the task before reporting an issue.
 
-| Ask WDES | What to expect |
-| --- | --- |
-| `$wdes preview Show two layouts for the workshop queue` | An offline HTML review of two approaches to the same visitor task |
-| `$wdes studio Design a booking page for a lakeside cabin` | A product brief, three visual directions and a task to verify |
-| `$wdes typeset Fix the cramped mobile title in ProductHeader` | A scoped adjustment to type and wrapping |
-| `$wdes live demo` | An interactive preview of a sample page |
-| `$wdes critique checkout` | A read-only review with specific design and usability issues |
-| `$wdes compare --blind before.html after.html` | A local comparison with the names hidden until the first votes are locked |
-
-## Generate an offline studio
-
-```sh
-cargo install --locked --git https://github.com/reitenji/wdes --branch main wdes-native
-wdes-native studio "Lake house booking" --out cabin
-```
-
-Open `cabin/index.html`. Select a full date, move to the next opening and check that the old time clears. Adjust the accent, spacing, theme and composition. Export the current settings as `tokens.css`, `system.json` and `DESIGN.md`. The bundled product examples are fictional. The product lookup uses local English and Turkish keywords. Use `--profile` to override a match or `--list` for all 16 product IDs.
-
-## Test a real page
-
-For a trusted static page, install Node.js, Playwright and Chromium using the [setup instructions](../README.md#installation). Run a preview with the exported settings and review its measurements.
-
-```sh
-wdes-native refine --page index.html --system cabin/system.json --out trial
-```
-
-The first run leaves the source unchanged. For an edit, repeat with a fresh output directory and `--apply`. Review the result at phone and desktop widths. The agent can translate the selected design into a framework's existing components. Static refinement is limited to HTML files.
-
-[Studio](../plugins/wdes/skills/wdes/references/workflows/STUDIO.md) · [Live previews](../plugins/wdes/skills/wdes/references/workflows/LIVE.md) · [Blind feedback](../plugins/wdes/skills/wdes/references/workflows/FEEDBACK.md) · [Changelog](../CHANGELOG.md)
+See [visual checks](../plugins/wdes/skills/wdes/references/workflows/VISUAL.md) for baseline options and [journeys](../plugins/wdes/skills/wdes/references/workflows/JOURNEY.md) for interaction assertions.

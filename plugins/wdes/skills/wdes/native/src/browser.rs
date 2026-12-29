@@ -32,6 +32,15 @@ pub(crate) fn page_url(root: &Path, source: &str) -> Result<Url> {
     }
 }
 
+pub fn local_url(root: &Path, source: &str) -> Result<Url> {
+    let url = page_url(root, source)?;
+    ensure!(
+        url.username().is_empty() && url.password().is_none(),
+        "Use a local URL without credentials"
+    );
+    Ok(url)
+}
+
 fn optional_array<'a>(check: &'a Value, key: &str) -> Result<&'a [Value]> {
     match check.get(key) {
         None => Ok(&[]),
