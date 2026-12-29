@@ -8,13 +8,25 @@
 
 **PR branch flow** kaynak dalı ve depoyu kontrol eder. **validate** kodu ve eklentiyi test eder. GitHub'da dal koruması kapalıyken bu kontroller sonuç bildirir. Doğrudan push'u veya başarısız bir kontrolle birleştirmeyi engellemek için aşağıdaki depo ayarı gerekir.
 
+## Otomatik testler
+
+Yeni kopyada [klonlama komutunu](README.tr.md#geliştirme) kullan. Güvendiğin mevcut kopyayı güncelledikten sonra depo kökünde bir kez çalıştır.
+
+```sh
+git config --local core.hooksPath .githooks
+```
+
+Önce `git config --get core.hooksPath` ve `.git/hooks/` altında başka etkin hook olup olmadığına bak. Bir hook yöneticisi kullanıyorsan mevcut ayarını koruyup [ortak hook’u](.githooks/pre-push) ona bağla. Git açık daldaki hook’ları çalıştırır. Güvenmediğin dallarda önce kodu incele.
+
+Her push’ta gönderilen farklı dal uçları geçici bir kopyada test edilir. Kaydedilmemiş değişiklikler teste girmez. Hata olursa gönderim durur. Silme işlemleri atlanır. Karşılaştırma için `git fetch origin` ile uzak dal bilgilerini güncel tut. Hook değişiklikleri depoyla gelir. Git etkinleştirme ayarını her klonda yerel saklar.
+
 ## Yerel kontroller
 
-Güvendiğin depo kopyasında `bash scripts/check-local.sh` çalıştır. Git, rustfmt ve Clippy içeren kararlı Rust, Node.js 20+, npm ve curl gerekir. Desteklenen ortamlar macOS Intel, macOS Apple Silicon ve Linux x64. Önce `git fetch origin` ile karşılaştırma dalını güncelle. Komut varsayılan olarak `origin/develop` kullanır. Başka bir dalı ilk argüman olarak verebilirsin.
+Güvendiğin depo kopyasında `bash scripts/check-local.sh` çalıştır. Git, rustfmt ve Clippy içeren kararlı Rust, Node.js 20+, npm ve curl gerekir. Desteklenen ortamlar macOS Intel, macOS Apple Silicon, Linux x64 ve Windows x64. Windows’ta Git for Windows ile gelen Git Bash, yerel Node.js, kararlı MSVC Rust ve C++ derleme araçları gerekir. Önce `git fetch origin` ile karşılaştırma dalını güncelle. Komut varsayılan olarak `origin/develop` kullanır. Başka bir dalı ilk argüman olarak verebilirsin.
 
 Komut sabit sürümlü test araçlarını indirir, eklentiyi geçici bir Codex dizininde dener ve tek bir görünmez Chromium süreci kullanır. Mevcut çalıştırılabilir dosyaların varsa `WDES_CHROMIUM` ve `WDES_IMPECCABLE_BIN` (0.1.35) ile belirtebilirsin. Başta yazdırılan dizinde denetim, taşınabilir paket, benchmark ve dört görsel rapor bulunur. Farkları ilgili `index.html` dosyasından incele.
 
-GitHub PR'larda dal yönünü, biçimlendirmeyi, CLI davranışını ve paketlemeyi denetler. Main'e push tam paketi tetiklemez. Sürüm öncesi üç platformu da doğrulamak gerektiğinde **Actions → Validate WDES → Run workflow** ile güvenilir bir dal seç. Bu çalışma seçilen Git kaydından kurulumu da sınar.
+GitHub PR'larda dal yönünü, biçimlendirmeyi, CLI davranışını ve paketlemeyi denetler. Main'e push tam paketi tetiklemez. Sürüm öncesi tüm platformları doğrulamak gerektiğinde **Actions → Validate WDES → Run workflow** ile güvenilir bir dal seç. Bu çalışma seçilen Git kaydından kurulumu da sınar.
 
 ## GitHub'da dal koruması
 
