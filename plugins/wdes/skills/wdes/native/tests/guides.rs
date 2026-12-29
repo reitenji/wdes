@@ -5,23 +5,15 @@ use std::process::Command;
 
 use serde_json::Value;
 
-const COMMANDS: [&str; 16] = [
-    "typeset",
-    "layout",
-    "colorize",
-    "clarify",
-    "adapt",
-    "animate",
-    "harden",
-    "optimize",
-    "polish",
-    "simplify",
-    "bolder",
-    "quieter",
-    "onboard",
-    "extract",
-    "delight",
-    "reference",
+const TOPICS: [&str; 8] = [
+    "standard",
+    "visual_design",
+    "ux_patterns",
+    "accessibility",
+    "responsive",
+    "engineering",
+    "performance",
+    "quality_gates",
 ];
 
 fn cli(args: &[&str], expected: i32) -> String {
@@ -46,12 +38,12 @@ fn read(path: &str) -> String {
 fn guides_match_the_menu_and_skill_routes() {
     let menu = cli(&["guide"], 0);
     let skill = read("SKILL.md");
-    assert_eq!(menu.lines().count(), COMMANDS.len());
-    for name in COMMANDS {
-        let path = format!("references/commands/{name}.md");
+    assert_eq!(menu.lines().count(), TOPICS.len());
+    for name in TOPICS {
+        let path = format!("references/standard/{}.md", name.to_uppercase());
         let guide = read(&path);
         let title = guide.lines().next().unwrap().strip_prefix("# ").unwrap();
-        assert!(title.split_whitespace().count() > 1, "{name}: {title}");
+        assert!(!title.is_empty());
         assert!(
             menu.lines().any(|line| {
                 line.split_once(char::is_whitespace)
@@ -77,8 +69,8 @@ fn guides_cite_catalog_rules() {
         .iter()
         .map(|rule| rule["id"].as_str().unwrap())
         .collect();
-    for name in COMMANDS {
-        let guide = read(&format!("references/commands/{name}.md"));
+    for name in TOPICS.into_iter().filter(|name| *name != "quality_gates") {
+        let guide = read(&format!("references/standard/{}.md", name.to_uppercase()));
         let ids = guide
             .split(|c: char| !c.is_ascii_alphanumeric() && c != '-')
             .filter(|word| {
@@ -99,4 +91,5 @@ fn guides_cite_catalog_rules() {
 #[test]
 fn unknown_guide_returns_a_usage_error() {
     cli(&["guide", "unknown-command"], 2);
+    cli(&["guide", "bolder"], 2);
 }

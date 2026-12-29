@@ -1,14 +1,10 @@
-mod compare;
 mod consistency;
 mod critique;
-mod feedback;
 mod guide;
 mod inventory;
 mod journey;
-mod refine;
 mod review;
 mod rules;
-mod studio;
 mod visual;
 
 use std::path::PathBuf;
@@ -46,17 +42,7 @@ enum NumberKind {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Build a local design system and interactive studio from a short brief.
-    Studio(studio::Args),
-    /// Render design candidates, compare measurements, combine and verify.
-    Refine(refine::Args),
-    /// Generate art directions from a sector, audience and project preferences.
-    Identity(refine::Brief),
-    /// Generate motion CSS with a reduced-motion fallback.
-    Motion(refine::Motion),
-    /// Remember an explicit design choice, inspect votes or reset this project.
-    Preferences(wdes_native::live::Preferences),
-    /// Measure a visual relationship and suggest task-specific design trials.
+    /// Check visual hierarchy for a reading, comparison or selection task.
     Critique(critique::Args),
     /// Inspect recurring visual roles across routes for inconsistent styles.
     Consistency(consistency::Args),
@@ -64,54 +50,8 @@ enum Command {
     Journey(journey::Args),
     /// Compare a local page against a Figma frame, PNG or another page.
     Visual(visual::Args),
-    /// Compare local designs at fixed viewport sizes in one offline HTML report.
-    Compare(compare::Args),
-    /// Count exported votes for one blind comparison, separated by reveal state.
-    Feedback(feedback::Args),
-    /// List focused design workflows or read one offline.
-    Guide { focus: Option<String> },
-    /// Wait for the next Live design request, or answer it with JSON on stdin.
-    LivePoll {
-        #[arg(long)]
-        session: String,
-        /// Display label for the assistant running this command.
-        #[arg(long, default_value = "agent", value_parser = ["codex", "claude", "gemini", "cursor", "agent"])]
-        assistant: String,
-        /// Include a local full-page screenshot for an authorized visual review.
-        #[arg(long, conflicts_with = "reply")]
-        view: bool,
-        #[arg(long)]
-        reply: bool,
-    },
-    /// Inspect a local page and compare reversible style previews in Chromium.
-    Live {
-        #[arg(long, default_value = ".")]
-        project: PathBuf,
-        /// Project-relative HTML file or loopback development URL.
-        #[arg(long, required_unless_present = "demo", conflicts_with = "demo")]
-        url: Option<String>,
-        /// Open the demo with its headline selected, or its summary for wrap trials.
-        #[arg(long)]
-        demo: bool,
-        /// Language of the built-in magazine demo (default: en).
-        #[arg(long, requires = "demo", value_parser = ["en", "tr"])]
-        lang: Option<String>,
-        /// Start with coordinated design, typography, text wrapping, spacing or color previews.
-        #[arg(long, value_parser = ["design", "typeset", "wrap", "layout", "colorize"])]
-        focus: Option<String>,
-        /// Select one unique element initially instead of the entire page.
-        #[arg(long)]
-        selector: Option<String>,
-        /// Print one headless JSON observation and exit.
-        #[arg(long)]
-        once: bool,
-        /// Review CSS in a separate trusted window and explicitly apply to a local file.
-        #[arg(long, requires="url", conflicts_with_all=["once","undo"])]
-        edit: bool,
-        /// Restore the unchanged page before its last Live edit.
-        #[arg(long, requires="url", conflicts_with_all=["once","edit"])]
-        undo: bool,
-    },
+    /// List standards by topic or read a chapter offline.
+    Guide { topic: Option<String> },
     /// Inspect package manifests and locate candidate files in a Git checkout.
     Inventory { project: PathBuf },
     /// Look up rules or validate a narrative report.
@@ -181,22 +121,6 @@ fn number_cases(locale: &str, selector: &str, kind: NumberKind) -> Result<Value>
 fn run(command: Command) -> Result<u8> {
     let export = matches!(command, Command::Sarif { .. });
     let result = match command {
-        Command::Refine(args) => {
-            refine::run(args)?;
-            return Ok(0);
-        }
-        Command::Identity(args) => {
-            refine::identity(args)?;
-            return Ok(0);
-        }
-        Command::Motion(args) => {
-            refine::motion(args)?;
-            return Ok(0);
-        }
-        Command::Preferences(args) => {
-            wdes_native::live::preferences(args)?;
-            return Ok(0);
-        }
         Command::Visual(args) => return visual::run(args),
         Command::Critique(args) => return critique::run(args),
         Command::Journey(args) => return journey::run(args),
@@ -204,58 +128,8 @@ fn run(command: Command) -> Result<u8> {
             consistency::run(args)?;
             return Ok(0);
         }
-        Command::Compare(args) => {
-            compare::run(args)?;
-            return Ok(0);
-        }
-        Command::Feedback(args) => {
-            feedback::run(args)?;
-            return Ok(0);
-        }
-        Command::Studio(args) => {
-            studio::run(args)?;
-            return Ok(0);
-        }
-        Command::Guide { focus } => {
-            guide::show(focus.as_deref())?;
-            return Ok(0);
-        }
-        Command::LivePoll {
-            session,
-            assistant,
-            reply,
-            view,
-        } => {
-            wdes_native::live::poll(&session, &assistant, reply, view)?;
-            return Ok(0);
-        }
-        Command::Live {
-            project,
-            url,
-            demo: _,
-            lang,
-            focus,
-            selector,
-            once,
-            edit,
-            undo,
-        } => {
-            use wdes_native::live::Target;
-            let target = match url.as_deref() {
-                Some(page) => Target::Page(page),
-                None => Target::Demo(lang.as_deref().unwrap_or("en")),
-            };
-            wdes_native::live::run(
-                &project,
-                target,
-                selector.as_deref(),
-                focus
-                    .as_deref()
-                    .unwrap_or(if once { "typeset" } else { "design" }),
-                once,
-                edit,
-                undo,
-            )?;
+        Command::Guide { topic } => {
+            guide::show(topic.as_deref())?;
             return Ok(0);
         }
         Command::Inventory { project } => {

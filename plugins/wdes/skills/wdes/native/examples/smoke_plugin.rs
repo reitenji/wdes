@@ -114,21 +114,18 @@ fn main() -> Result<()> {
         .join("bin")
         .join(format!("wdes-native{}", std::env::consts::EXE_SUFFIX));
     output(Command::new(&binary).args(["rules", "validate"]))?;
-    output(Command::new(&binary).args(["guide", "typeset"]))?;
-    output(Command::new(&binary).args(["live", "--help"]))?;
-    output(Command::new(&binary).args(["compare", "--help"]))?;
-    ensure!(
-        skill.join("references/workflows/DIRECTION.md").is_file(),
-        "Missing art direction workflow"
-    );
-    ensure!(
-        skill.join("references/workflows/COMPARE.md").is_file(),
-        "Missing comparison workflow"
-    );
-    ensure!(
-        skill.join("references/workflows/LIVE.md").is_file(),
-        "Missing live workflow"
-    );
+    output(Command::new(&binary).args(["guide", "accessibility"]))?;
+    for command in ["journey", "consistency", "visual"] {
+        output(Command::new(&binary).args([command, "--help"]))?;
+    }
+    for name in ["ENGINE", "JOURNEY", "CONSISTENCY", "VISUAL"] {
+        ensure!(
+            skill
+                .join(format!("references/workflows/{name}.md"))
+                .is_file(),
+            "Missing {name} workflow"
+        );
+    }
     output(
         Command::new(&binary)
             .args(["rules", "validate-report-shape"])

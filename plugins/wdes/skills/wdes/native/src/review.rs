@@ -5,7 +5,7 @@ use std::process::{Command, Stdio};
 
 use anyhow::{ensure, Context, Result};
 use serde_json::{json, Value};
-use wdes_native::live::local_url;
+use wdes_native::local_url;
 
 const BRIDGE: &str = include_str!("../../scripts/review.cjs");
 const REPORT: &str = include_str!("../../assets/review.html");

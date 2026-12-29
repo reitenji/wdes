@@ -109,23 +109,16 @@ jobs:
           WDES_TEST_REF: ${{ github.sha }}
         run: |
           cargo run --release --locked --manifest-path "$MANIFEST" --example smoke_plugin -- --codex "$RUNNER_TEMP/wdes-codex/node_modules/.bin/codex" --source "$WDES_TEST_REPO" --ref "$WDES_TEST_REF"
-      - name: Verify portable skill and generate the offline studio
+      - name: Verify portable standards package
         if: runner.os == 'Linux'
         run: |
           node --test scripts/*.test.mjs
           node scripts/export-skill.mjs --out "$RUNNER_TEMP/wdes-portable"
-          "$CARGO_TARGET_DIR/release/wdes-native" studio "Lake house booking" --out "$RUNNER_TEMP/wdes-studio"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && inputs.save_artifacts
         with:
           name: wdes-standalone
           path: ${{ runner.temp }}/wdes-portable/
-          retention-days: 3
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && inputs.save_artifacts
-        with:
-          name: wdes-studio
-          path: ${{ runner.temp }}/wdes-studio/
           retention-days: 3
       - name: Prepare benchmark-only dependencies
         env:
@@ -146,15 +139,7 @@ jobs:
             export WDES_CHROMIUM="$(command -v google-chrome)"
           fi
           test -x "$WDES_CHROMIUM"
-            # The hosted Intel image stalls on a local file download in system
-            # Chrome. Exercise the export with the Chromium shell paired with
-            # Playwright. Keep system Chrome for captures and the rest of the suite.
-            if [[ "$RUNNER_OS" == "macOS" && "$(uname -m)" == "x86_64" ]]; then
-              node "$NODE_PATH/playwright/cli.js" install chromium --only-shell
-              export WDES_BALLOT_SHELL=1
-            fi
           export WDES_IMPECCABLE_BIN="$RUNNER_TEMP/impeccable"
-          node scripts/preview-browser.cjs
           cargo test --release --locked --manifest-path "$MANIFEST" --tests -- --ignored
           cargo run --release --locked --manifest-path "$MANIFEST" --example benchmark -- --out "$RUNNER_TEMP/wdes-results"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

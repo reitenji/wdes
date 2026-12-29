@@ -3,7 +3,7 @@ mod browser;
 mod coverage;
 mod engines;
 pub mod evidence;
-pub mod live;
+pub use browser::local_url;
 mod policy;
 pub mod util;
 
