@@ -1,8 +1,8 @@
 # WDES plugin changelog
 
-## 5.0.0-dev.0
+## 1.0.0
 
-Unreleased local development version. No change to core standard 1.0.0 or evidence schema 2.
+The standards edition restarts plugin and CLI versioning at 1.0.0 after 4.3.2. Install this version explicitly if your updater skips lower versions. Core standard 1.0.0 and evidence schema 2 are unchanged.
 
 - Center the assistant on standards, task audits, authorized fixes and verification. The guide command reads the seven catalog chapters and quality gates.
 - Retain read-only hierarchy checks, journeys, consistency and visual regression reports. Keep the same rule IDs, policy checks, evidence decisions and SARIF.

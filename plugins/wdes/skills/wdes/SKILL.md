@@ -7,7 +7,7 @@ description: >-
 
 # WDES — Web Design Engineering Standard
 
-WDES 5.0.0-dev.0 bundles core standard 1.0.0. Answer in the user's language. Keep project terminology and conventions. All paths below start here.
+WDES 1.0.0 bundles core standard 1.0.0. Answer in the user's language. Keep project terminology and conventions. All paths below start here.
 
 ## Choose the task
 

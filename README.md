@@ -2,7 +2,7 @@
 
 [Turkish](README.tr.md) · [Standard](plugins/wdes/skills/wdes/references/standard/STANDARD.md) · [Quality gates](plugins/wdes/skills/wdes/references/standard/QUALITY_GATES.md) · [MIT](LICENSE)
 
-WDES 5.0.0-dev.0, local development edition. Core standard 1.0.0.
+WDES 1.0.0, standards edition. Core standard 1.0.0.
 
 WDES helps teams define what a web interface must do, find violations and verify fixes. It uses the project's components, tokens and approved interaction patterns. The catalog contains **96 rules and seven quality gates** covering frontend engineering, usability, accessibility, responsive behavior, visual consistency and performance.
 
@@ -18,6 +18,8 @@ Ask your coding assistant in your own language. The [skill](plugins/wdes/skills/
 For example, a form that clears valid fields after a failed request violates [UX-005](plugins/wdes/skills/wdes/references/standard/UX_PATTERNS.md). A useful report identifies the reset in the error path, shows how to reproduce it and checks that a keyboard retry saves once. A source review alone leaves the browser check open.
 
 ## Installation
+
+**Coming from 2.x–4.x?** Version numbering restarts at 1.0.0 for the standards edition. Tools that compare versions may skip this release. Back up your current skill, then install the new package in a clean directory. Keep any older sessions with the [archived tools](https://github.com/reitenji/wdes/tree/archive/design-live-studio). The native CLI is optional and updated separately.
 
 Download the portable skill ZIP from [GitHub Releases](https://github.com/reitenji/wdes/releases/latest) and extract it. To build the same bundle from a source checkout, use Node.js 20+.
 

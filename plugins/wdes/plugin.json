@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "wdes",
-  "version": "5.0.0-dev.0",
+  "version": "1.0.0",
   "license": "MIT",
   "description": "Apply the Web Design Engineering Standard to existing web interfaces. Audit user flows, fix confirmed issues and verify changes against project rules.",
   "keywords": [

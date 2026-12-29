@@ -2,7 +2,7 @@
 
 [English](README.md) · [Standart](plugins/wdes/skills/wdes/references/standard/STANDARD.md) · [Kalite kontrolleri](plugins/wdes/skills/wdes/references/standard/QUALITY_GATES.md) · [MIT](LICENSE)
 
-WDES 5.0.0-dev.0, yerel geliştirme sürümü. Temel standart 1.0.0.
+WDES 1.0.0, standart odaklı sürüm. Temel standart 1.0.0.
 
 WDES, web arayüzlerinin nasıl çalışması gerektiğini tanımlar, ihlalleri bulur ve düzeltmeleri doğrular. Projenin bileşenlerini, görsel dilini ve onaylanmış etkileşimlerini korur. **96 kural ve 7 kalite kontrolü** kullanılabilirlik, erişilebilirlik, farklı ekran boyutları, görsel tutarlılık, ön yüz mühendisliği ve performansı kapsar.
 
@@ -18,6 +18,8 @@ WDES, web arayüzlerinin nasıl çalışması gerektiğini tanımlar, ihlalleri 
 Örneğin kayıt hatasında geçerli alanların silinmesi [UX-005](plugins/wdes/skills/wdes/references/standard/UX_PATTERNS.md) ihlalidir. İnceleme, formun nerede sıfırlandığını ve hatanın nasıl tekrarlandığını gösterir. Doğrulamada klavyeyle yeniden denemenin tek kayıt oluşturduğuna bakılır. Yalnızca kaynak kod incelendiyse tarayıcı kontrolü açık kalır.
 
 ## Kurulum
+
+**2.x–4.x sürümlerinden geçiş yapıyorsan** sürüm numaralandırması 1.0.0’dan yeniden başlıyor. Bazı araçlar bu güncellemeyi atlayabilir. Mevcut kurulumu yedekle ve yeni paketi temiz bir dizine kur. Önceki oturumları [arşivdeki araçlarla](https://github.com/reitenji/wdes/tree/archive/design-live-studio) kullanabilirsin. İsteğe bağlı komut satırı aracı ayrıca güncellenir.
 
 [GitHub Releases](https://github.com/reitenji/wdes/releases/latest) sayfasından taşınabilir skill paketini indirip ZIP dosyasını aç. Aynı paketi depodan oluşturmak istersen Node.js 20 ve üzerini kullan.
 
