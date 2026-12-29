@@ -16,15 +16,18 @@ For a clear request, act on the requested page or component. Infer a mode from o
 | What the user wants | First useful result |
 |---|---|
 | “Help”, “what can you do?” or bare `$wdes` | Suggest one task based on the project and one way to try WDES. Offer `$wdes preview demo`. Wait before editing or launching tools. |
-| “Show me options”, “önce bir örnek göster” | Use [Preview](references/workflows/PREVIEW.md) to make a local HTML comparison from their brief. `preview demo` opens [the offline examples](assets/preview.html). |
+| “Show me a real example”, “gerçek bir örnek göster” | Start with [a real task and source material](references/workflows/PREVIEW.md#work-from-real-material). For an open-ended request, try the [ferry timetable](assets/studies/vapur.html) or [print collection](assets/studies/hokusai.html). These load public images from their sources. |
+| “Show me options”, “önce bir örnek göster” | Use [Preview](references/workflows/PREVIEW.md) to make a local HTML comparison from their brief. Reserve [the fictional offline examples](assets/preview.html) for `preview demo`. |
 | “Work with me on this page” | Use [Live](references/workflows/LIVE.md). Connect this assistant, inspect the whole page, then work on the requested selection. |
-| “Build this”, “make it feel more premium” | Use [Design judgment](references/workflows/CRAFT.md) and, for composition or identity, [Art direction](references/workflows/DIRECTION.md). Implement the strongest solution within scope. |
+| “Design this page”, “redo the details”, “sadece bu bölümü tasarla” | Infer the target from the request or selection. Design for the real task and inspect the result in context. |
 | “Why does this feel off?” | [Critique the actual view](references/workflows/CRITIQUE.md). Show what competes for attention, its effect and one concrete trial. Leave source unchanged. |
 | “Test this”, “check accessibility” | Exercise the relevant task and report evidence, impact and untested states. See [audit and verification](#run-an-audit-or-verify-a-ui-only-change). |
 
-For a new composition, identify what someone needs to compare, inspect or understand first. Give that content the strongest position. Test the decision against the [sector examples](references/workflows/STUDIO.md#test-the-decision). If replacing the name and headline would fit a different product just as well, revisit the structure.
+For any design request, [match the exploration to the decision](references/workflows/DIRECTION.md#choose-the-scope). Use the brief, existing choices and real product material. Ask only when missing information would materially change the result. The assistant owns the design. Studio supplies references.
 
-For interactive work, [trace a real choice](references/workflows/CRAFT.md#follow-a-choice-through-the-page) from its conditions to the changed state and the next action. Check what the user can see at that moment on a phone. Carry a useful visual relationship through the flow. When a person prefers another design, [test what helped](references/workflows/FEEDBACK.md#turn-a-preference-into-a-trial) before adopting a style.
+Give the decisive content the strongest position. For an open direction, test the choice against the [sector examples](references/workflows/STUDIO.md#test-the-decision). If replacing the name and headline would fit a different product just as well, revisit the structure.
+
+For interactive work, [trace a real choice](references/workflows/CRAFT.md#follow-a-choice-through-the-page). Inspect the state where someone makes the decision, including any opened content. When a person prefers another design, [test what helped](references/workflows/FEEDBACK.md#turn-a-preference-into-a-trial) before adopting a style.
 
 In an existing product, [check fit](references/workflows/CRITIQUE.md#check-product-fit) before proposing a treatment and after rendering. Locate the actual baseline, a same-role product example and its existing variants. Inspect the result with its neighbors. Preserve what works. A reference or a request for options alone leaves source files untouched.
 
@@ -32,7 +35,7 @@ Use the smallest relevant guide. A focus can stand alone or qualify any mode. Fo
 
 | Focus | Use for |
 |---|---|
-| [`reference`](references/commands/reference.md) | Adapt a screenshot, video, design system or component to local roles |
+| [`reference`](references/commands/reference.md) | Research a style, screen or flow and adapt the useful detail to the project |
 | [`typeset`](references/commands/typeset.md) | Typography, reading order and line wrapping |
 | [`layout`](references/commands/layout.md) | Spacing, alignment and visual hierarchy |
 | [`colorize`](references/commands/colorize.md) | Palette roles, contrast and states |
@@ -64,7 +67,7 @@ The optional CLI prints guides with `wdes-native guide`. The assistant performs 
 | `init` | Read the project and propose a profile; persist it only if asked. |
 | `plan` | Define task hierarchy, design direction, reusable patterns and a scoped implementation plan. |
 | `preview` | [Compare proposed layouts offline](references/workflows/PREVIEW.md) before changing the project. |
-| `studio` | [Build a design system](references/workflows/STUDIO.md) from a brief. Compare directions, test the preview and export CSS, JSON or design notes. |
+| `studio` | [Explore the reference library](references/workflows/STUDIO.md). Compare example systems and export CSS, JSON or design notes. |
 | `build` | Implement authorized UI with existing conventions and quality gates. |
 | `critique` | [Review hierarchy, type, density, color, repetition and composition](references/workflows/CRITIQUE.md) against the actual task. Read-only by default. |
 | `live` | [Open Live and connect this assistant](references/workflows/LIVE.md#connect-the-current-assistant). For `live connect <code>`, join that existing session with `live-poll` and keep responding to selections. Never launch a second page to reconnect. |

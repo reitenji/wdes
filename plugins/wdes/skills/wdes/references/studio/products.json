@@ -9,7 +9,14 @@
     "tr": {
       "name": "Çevrim içi mağaza",
       "task": "Ürünün dokusunu ve boyutunu incele, stokta olan seçeneği doğru fiyatla sepete ekle.",
+      "research": {
+        "style": "Hangi kadraj ürünün dokusunu, hangisi gerçek boyutunu gösteriyor?",
+        "screen": "Telefonda seçili rengin adı, beden ve o seçeneğin fiyatı birlikte görülebiliyor mu?",
+        "flow": "Renk değişince seçili beden tükenmişse sepete eklemeden önce ne oluyor?"
+      },
       "composition": "Solda ürün fotoğraflarını, sağda fiyatı, seçenekleri ve sepete ekleme düğmesini grupla. Telefonda seçili görselin hemen altında satın alma alanına yer ver.",
+      "focus": "Seçili seçenekle birlikte stok durumunu ve toplamı göster. Ölçeği anlatan fotoğrafı beden seçiminin yanına koy.",
+      "story": "Önce malzemenin dokusunu, sonra ürünün tamamını kullanım sırasında göster. Seçilen yüzeyi satın alma satırında da belirt.",
       "signature": "Renk seçilince ana fotoğrafı, yazılı renk adını ve stok bilgisini birlikte güncelle. Yakın planın yanına ölçeği gösteren bir kullanım fotoğrafı koy.",
       "type": "Ürün adında geniş harfli bir serif, fiyat ve ölçülerde eş genişlikli rakamları olan bir sans serif kullan.",
       "avoid": "Stokta olmayan bedenleri gizlemek, kullanıcının o bedenin üretilip üretilmediğini anlamasını zorlaştırır.",
@@ -18,7 +25,14 @@
     "en": {
       "name": "Online store",
       "task": "Inspect texture and scale, then add an available variant to the cart at the displayed price.",
+      "research": {
+        "style": "Which shot reveals the texture and which one establishes scale?",
+        "screen": "Can a phone shopper see the selected color name, size and price together?",
+        "flow": "If a color change makes the selected size unavailable, what happens before add to cart?"
+      },
       "composition": "Pair a left-hand gallery with a purchase column for price, options and the cart button. On phones, place the purchase controls directly below the selected image.",
+      "focus": "Lead with the selected variant, its availability and total. Keep the scale photo beside the size choice.",
+      "story": "Open on a material detail, then reveal the whole object in use. Carry the selected finish into the purchase row.",
       "signature": "Change the lead image, written color name and availability together when a swatch is selected. Pair a close-up with a photo that shows the item in use for scale.",
       "type": "Set product names in a wide serif and prices and measurements in a sans serif with tabular figures.",
       "avoid": "Hiding sold-out sizes leaves shoppers guessing which sizes the maker offers.",
@@ -35,7 +49,14 @@
     "tr": {
       "name": "Restoran ve kafe menüsü",
       "task": "Masada telefondan bir kategoriye geç, içeriği kontrol et ve porsiyon fiyatlarını karşılaştır.",
+      "research": {
+        "style": "Fotoğrafın kapladığı alan, yan yana iki porsiyon fiyatını karşılaştırmayı nasıl etkiliyor?",
+        "screen": "İki satıra taşan yemek adında her fiyatın hangi porsiyona ait olduğu belli mi?",
+        "flow": "Alerjen bilgilerini kapatınca aynı yemeğe ve kategoriye nasıl dönülüyor?"
+      },
       "composition": "Kısa bir kategori dizinini yemek gruplarının üstüne yerleştir. Her satırda yemeğin adını ve fiyatını aynı hizaya getir, içindekileri ve alerjenleri altına yaz.",
+      "focus": "Her yemeğe bir satır ayır. Küçük ve büyük porsiyon fiyatlarını sütunlarda hizala, alerjenleri yemek adının altına koy.",
+      "story": "Bölümü mevsime özgü bir yemekle aç. İçindekilerin ardından diğer yemekleri ve fiyatlarını kısa bir listede ver.",
       "signature": "Her bölümün başında tek bir tabak fotoğrafı kullan. Küçük ve büyük porsiyon fiyatlarını bölüm boyunca aynı sütunlarda tut.",
       "type": "Bölüm adlarına belirgin bir serif seç. Yemek adlarını 18 pikselden başlat, fiyatlarda eş genişlikli rakamlar kullan.",
       "avoid": "Menüyü tek bir görsele gömmek metin aramayı ve büyütmeyi zorlaştırır.",
@@ -44,7 +65,14 @@
     "en": {
       "name": "Restaurant and café menu",
       "task": "Jump to a category at the table, check ingredients and compare portion prices on a phone.",
+      "research": {
+        "style": "How much room does the photo leave for comparing portion prices side by side?",
+        "screen": "When a dish name wraps, can diners still pair each price with the right portion?",
+        "flow": "After closing the allergen details, how do diners get back to the same dish and category?"
+      },
       "composition": "Place a compact category index above the sections. Align each dish with its price and list ingredients and allergens on the line below.",
+      "focus": "Keep one row per dish. Align small and large portions in price columns and put allergens under the dish name.",
+      "story": "Introduce the section with one seasonal dish. Follow its ingredients with the shorter list of alternatives and prices.",
       "signature": "Open each section with a single plated dish. Keep small and large portion prices in consistent columns throughout the section.",
       "type": "Choose a distinctive serif for section headings. Start dish names at 18 pixels and use tabular figures for prices.",
       "avoid": "Embedding the whole menu in an image makes searching and enlarging the text difficult.",
@@ -61,7 +89,14 @@
     "tr": {
       "name": "Randevu ve rezervasyon",
       "task": "Uygun bir gün ve saat bul, süreyi ve ücreti kontrol et, gerekirse onaydan önce seçimini değiştir.",
+      "research": {
+        "style": "Bugün, seçili gün ve dolu gün renk olmadan nasıl ayırt ediliyor?",
+        "screen": "Telefonda saat seçerken tarih, süre ve toplam ücretin hangileri göz önünde kalıyor?",
+        "flow": "Dolu bir güne geçince önceki saat ve ücrete ne oluyor, ilk uygun gün nasıl bulunuyor?"
+      },
       "composition": "Hizmet seçiminin altına takvimi ve seçili günün saatlerini yan yana koy. Telefonda saatler takvimin altında açılsın. Özeti onay düğmesinin hemen üstünde tut.",
+      "focus": "En yakın uygun saatleri süre ve ücretle birlikte sırala. Seçilen tarihi onay düğmesinin üstünde tut.",
+      "story": "Önce randevunun nasıl geçeceğini göster. Gün görünümündeki müsait aralıkların genişliğini randevu süresine göre belirle.",
       "signature": "Seçilen günün adını saatlerin başında tekrarla. Dolu bir günde ilk uygun tarihe götüren bir bağlantı sun.",
       "type": "Takvimde eş genişlikli rakamlar kullan. Özet satırında ayı yazıyla göster ve saat dilimini saatin yanına koy.",
       "avoid": "Gün değiştiğinde önceki saat seçiminin sessizce korunması yanlış rezervasyona yol açabilir.",
@@ -70,7 +105,14 @@
     "en": {
       "name": "Appointments and reservations",
       "task": "Find an available time, check duration and cost, and revise the selection before confirming.",
+      "research": {
+        "style": "How do today, the selected date and a fully booked day differ without color?",
+        "screen": "Which details stay in sight while picking a time on a phone — date, duration, total cost?",
+        "flow": "On a fully booked day, what happens to the previous time and price, and how do you find the next opening?"
+      },
       "composition": "Place a calendar and the selected day's slots side by side below the service selector. Stack slots below the calendar on phones. Keep the summary just above confirmation.",
+      "focus": "Show the earliest openings with their duration and price. Keep the chosen date above the confirm action.",
+      "story": "Start with what happens during the appointment. Let its duration set the width of the available intervals on the day view.",
       "signature": "Repeat the selected weekday above its slots. On a fully booked day, offer a direct link to the next available date.",
       "type": "Use tabular dates in the calendar. Spell out the month in the summary and place the time zone beside the time.",
       "avoid": "Silently carrying a selected time across dates can lead to an accidental booking.",
@@ -87,7 +129,14 @@
     "tr": {
       "name": "İzleme ve analiz paneli",
       "task": "Bir değişimin ne zaman başladığını saptayıp hangi kayıtların sonucu etkilediğini incele.",
+      "research": {
+        "style": "Grafikte seçili dönemle olağandışı bir değer hangi görsel ipuçlarıyla ayrılıyor?",
+        "screen": "Bir dönemi hangi başlık veya hizalama alttaki kayıtlarla eşleştiriyor?",
+        "flow": "Dönem seçimi temizlenince diğer filtrelere ve satır sırasına ne oluyor?"
+      },
       "composition": "Tarih aralığı ve kapsam filtrelerini üstte topla. Ana eğilim grafiğinin hemen altına aynı döneme ait sıralanabilir kayıt tablosunu koy.",
+      "focus": "Etkilenen kayıtlarla başla. Her değişikliği önceki değer, birim ve tarih aralığıyla hizala.",
+      "story": "Sapmayı zaman ekseninde göster. Bir aralık seçildiğinde değişikliğe yol açan kayıtları hemen altına getir.",
       "signature": "Grafikte seçilen dönemi gölgelendir. Tablonun üstünde dönemi ve eşleşen kayıt sayısını göster, seçimi tek hareketle temizlemeye izin ver.",
       "type": "Tabloda kısa satır başlıkları ve sağa hizalı eş genişlikli rakamlar kullan. Birimleri sütun başlıklarına taşı.",
       "avoid": "Bağımsız tarih filtreleri, grafik ve tablonun farklı dönemleri göstermesine yol açabilir.",
@@ -96,7 +145,14 @@
     "en": {
       "name": "Monitoring and analytics",
       "task": "Pinpoint when a change began and inspect the records that contributed to it.",
+      "research": {
+        "style": "What distinguishes the selected time range from an anomalous reading on the chart?",
+        "screen": "Which label or alignment connects a time range to the records below it?",
+        "flow": "When the range is cleared, what happens to the other filters and the row order?"
+      },
       "composition": "Group date and scope filters at the top. Place a sortable table of records from the same period directly beneath the primary trend chart.",
+      "focus": "Start with the affected records. Align each change with its prior value, unit and time range.",
+      "story": "Trace the anomaly along the time axis. Selecting an interval brings its contributing records directly below it.",
       "signature": "Shade the selected period on the chart. Show its dates and matching record count above the table with a single action to clear the selection.",
       "type": "Use compact row labels and right-aligned tabular figures. Put units in column headings.",
       "avoid": "Independent date controls can quietly put the chart and table on different periods.",
@@ -113,7 +169,14 @@
     "tr": {
       "name": "Dergi ve yazı arşivi",
       "task": "Öne çıkan yazının konusunu kavra, metni rahatça oku ve aynı dosyadaki diğer yazılara geç.",
+      "research": {
+        "style": "Açılış fotoğrafıyla başlık arasındaki oran yazıya nasıl bir ton veriyor?",
+        "screen": "Dar ekranda fotoğraf açıklamasının nerede bitip yazının nerede başladığı belli mi?",
+        "flow": "İlgili bir yazıdan geri dönünce okur kaldığı paragrafı nasıl buluyor?"
+      },
       "composition": "Ana sayfada kapak yazısının yanına kısa bir sayı dizini koy. Yazı sayfasında başlık, spot ve künyeden sonra metni 62–72 karakterlik tek sütunda akıt.",
+      "focus": "Başlığı ve giriş paragrafını aynı kenardan başlat. Sayının içeriğini yazının sonuna taşı.",
+      "story": "Kapak fotoğrafından bir ayrıntıyla başla. Görselin alt yazısını ilk cümleye bağla ve ardından sahnenin tamamını göster.",
       "signature": "Sayı numarasını ve bölüm adını hem dizinde hem yazı başında kullan. Geniş fotoğrafların açıklamalarını metin sütunuyla hizala.",
       "type": "Gövde metninde 19 piksel serif ve 1,6 satır yüksekliğiyle başla. Künye ve fotoğraf açıklamalarında sade bir sans serif kullan.",
       "avoid": "Her paragraf arasına giren büyük alıntılar okurun metindeki yerini kaybetmesine neden olur.",
@@ -122,7 +185,14 @@
     "en": {
       "name": "Magazine and article archive",
       "task": "Understand the lead story, read it comfortably and continue to related pieces in the same issue.",
+      "research": {
+        "style": "How does the scale of the opening photograph relative to the headline set the tone?",
+        "screen": "On a narrow screen, where does the caption end and the article begin?",
+        "flow": "After following a related story, how does the reader return to the paragraph they left?"
+      },
       "composition": "Pair the cover story with a short issue index on the front page. Follow the article headline, introduction and byline with a single column measuring 62–72 characters.",
+      "focus": "Set the headline and opening paragraph on the same reading edge. Move the issue index after the article.",
+      "story": "Use a detail from the cover image as an opening. Link its caption to the first sentence, then widen to the complete scene.",
       "signature": "Repeat the issue number and section name in the index and article opening. Align captions under wide photographs with the reading column.",
       "type": "Start body copy at 19 pixels in a serif with a line height of 1.6. Use a quiet sans serif for bylines and captions.",
       "avoid": "Frequent oversized pull quotes can make readers lose their place.",
@@ -139,7 +209,14 @@
     "tr": {
       "name": "Kişisel portfolyo",
       "task": "Kişinin uzmanlığını ve projedeki payını değerlendir, benzer bir iş için iletişim yolunu bul.",
+      "research": {
+        "style": "Kapaktaki hangi ayrıntı proje açıldığında da tanınabiliyor?",
+        "screen": "İlk iş örneğinin yanında kişinin katkısı ile ekibin işi nasıl ayrılıyor?",
+        "flow": "Projeyi kapatan ziyaretçi dizinde kaldığı işi nasıl buluyor?"
+      },
       "composition": "Adın ve uzmanlık alanının ardından seçili işleri ad, rol ve yıl bilgileriyle sırala. Proje sayfasında sonucu öne al, katkıyı ve önemli kararları görsellerin yanında anlat.",
+      "focus": "Projeleri rol ve katkıya göre sırala. İlgili iş örneğini ve iletişim bağlantısını seçili kaydın yanında tut.",
+      "story": "İlk eskizle bitmiş işi aynı ölçekte eşleştir. Tasarımcının kararını ikisinin arasında kısaca anlat.",
       "signature": "Dizindeki küçük bir ayrıntıyı proje sayfasında tam haliyle göster. Ayrıntının neden önemli olduğunu tek cümlelik bir açıklamayla bağla.",
       "type": "Proje adlarında güçlü bir grotesk yazı tipi kullan. Rol ve yılı daha küçük, aynı hizada ve normal kalınlıkta tut.",
       "avoid": "Proje adlarını yalnızca fare üzerine gelince göstermek dokunmatik ekranda işlerin ayırt edilmesini zorlaştırır.",
@@ -148,7 +225,14 @@
     "en": {
       "name": "Personal portfolio",
       "task": "Assess the person's specialty and contribution to a project, then find a way to contact them about similar work.",
+      "research": {
+        "style": "Which detail in the cover crop remains recognizable when the project opens?",
+        "screen": "What separates the individual’s contribution from the team’s work beside the first example?",
+        "flow": "How does someone closing a project find their place in the work index?"
+      },
       "composition": "Follow the name and specialty with selected projects labeled by title, role and year. Lead each project page with the outcome and explain contributions and decisions beside the work.",
+      "focus": "List projects by role and contribution. Keep the relevant work sample and contact link beside the selected entry.",
+      "story": "Pair one early sketch with the finished work at the same scale. Place a short account of the author’s decision between them.",
       "signature": "Reveal the full piece behind a cropped detail from the index. Use a one-sentence caption to explain why that detail matters.",
       "type": "Use a bold grotesque for project names. Set role and year in smaller regular text on a consistent baseline.",
       "avoid": "Hover-only titles make projects hard to distinguish on touchscreens.",
@@ -165,7 +249,14 @@
     "tr": {
       "name": "Kurs ve ders ortamı",
       "task": "Kaldığın derse dön, örneği uygula ve hangi noktayı tekrar çalışman gerektiğini öğren.",
+      "research": {
+        "style": "Ders dizininde devam eden dersle tamamlanmış ders hangi işaretlerle ayrılıyor?",
+        "screen": "Öğrenci yanlış cevabı, gerekçeyi ve ilgili örneği aynı anda görebiliyor mu?",
+        "flow": "Örneği yeniden inceleyip soruya dönen öğrencinin denemesi ve ilerlemesi korunuyor mu?"
+      },
       "composition": "Solda bölüm dizini, ortada ders anlatımı ve altında tek bir uygulama alanı kullan. Telefonda dizini, etkin dersin adını gösteren bir düğmeyle aç.",
+      "focus": "Yarım kalan alıştırmaya dön. Soru, yanıt ve geri bildirimi tek okuma sütununda topla.",
+      "story": "Çözümlü bir örnek göster. Son adımdan önce tahmin al ve sonucu aynı yerde açıkla.",
       "signature": "Yanıtın altına kısa bir gerekçe ve ilgili örneğe dönüş bağlantısı ekle. Dizinde tamamlanan ve devam eden dersleri yazıyla belirt.",
       "type": "Anlatımı 18 piksel, geniş iç boşluklu bir sans serif ile diz. Soru numaralarını ve işlem adımlarını ayrı satırlarda belirginleştir.",
       "avoid": "Yanlış cevapta tüm alıştırmayı sıfırlamak öğrencinin hatasını incelemesini engeller.",
@@ -174,7 +265,14 @@
     "en": {
       "name": "Courses and lessons",
       "task": "Resume a lesson, try the example and find out which concept needs more practice.",
+      "research": {
+        "style": "Which cues distinguish the current lesson from a completed one in the syllabus?",
+        "screen": "Can learners compare a wrong answer, the explanation and the relevant example in one view?",
+        "flow": "When learners revisit the example and return to the question, what happens to their attempt and progress?"
+      },
       "composition": "Put the outline on the left and a central lesson above one exercise area. On phones, open the outline from a button labeled with the current lesson.",
+      "focus": "Resume at the unfinished exercise with the question, answer and feedback in one reading column.",
+      "story": "Demonstrate a single worked example. Pause before the final step for a prediction and reveal the result in place.",
       "signature": "Follow each answer with a short explanation and a link back to the relevant example. Label completed and current lessons in words in the outline.",
       "type": "Set explanations in an 18-pixel sans serif with open counters. Give question numbers and procedural steps distinct lines.",
       "avoid": "Resetting the entire exercise after a wrong answer prevents learners from inspecting their mistake.",
@@ -191,7 +289,14 @@
     "tr": {
       "name": "Yazılım tanıtımı ve planlar",
       "task": "Ürünün günlük bir işi nasıl çözdüğünü gör, kullanım sınırlarını karşılaştır ve uygun deneme planını seç.",
+      "research": {
+        "style": "Ürün örneğinde hangi görsel ipucu düzenlenebilen alanı tanıtım görselinden ayırıyor?",
+        "screen": "Denemeyi başlatan düğmenin yanında hangi kullanım sınırı ve ücret bilgisi var?",
+        "flow": "Örnekteki kullanım miktarı plan sınırını aşınca hangi sonuç veya öneri değişiyor?"
+      },
       "composition": "Açılışta kısa bir vaat ve deneme düğmesinin yanına ürünün çalışır bir örneğini koy. Altında aynı iş akışının adımlarını, ardından plan karşılaştırmasını göster.",
+      "focus": "Tahmini kullanımı ilgili sınırla eşleştir. Hangi denemenin bunu karşıladığını ve nereden başlanacağını göster.",
+      "story": "Tek bir işin gelişinden tamamlanmasına kadar izlediği yolu göster. Denemeye başlama seçeneğini sonuç ve kullanım sınırıyla birlikte ver.",
       "signature": "Örnekte tek bir girdiyi düzenlenebilir yap. Değişikliğin çıktıya nasıl yansıdığını ürünün kendi arayüzü içinde göster.",
       "type": "İki satıra sığan başlıkta sıkı aralıklı bir sans serif kullan. Plan ücretlerini büyük, fatura dönemini hemen yanında okunur boyutta tut.",
       "avoid": "Yıllık peşin tutarı gizleyen aylık fiyat gösterimi planların gerçek maliyetini belirsizleştirir.",
@@ -200,7 +305,14 @@
     "en": {
       "name": "Software marketing and plans",
       "task": "See how the product handles a daily task, compare usage limits and choose a suitable trial plan.",
+      "research": {
+        "style": "What makes an editable field in the product demo look different from a screenshot?",
+        "screen": "Which usage limit and price are visible beside the trial action?",
+        "flow": "When the example exceeds a plan limit, which result or recommendation changes?"
+      },
       "composition": "Pair a short promise and trial button with a working product example. Continue with the steps of that same workflow, then compare plans.",
+      "focus": "Pair a usage estimate with the limit it consumes. Show which trial covers it and where to start.",
+      "story": "Follow one piece of work from arrival to completion. Anchor the trial action to the outcome and its usage limit.",
       "signature": "Make one input in the example editable. Show its effect on the output inside the product interface.",
       "type": "Use a tightly spaced sans serif for a two-line headline. Set plan prices large with a legible billing period immediately alongside.",
       "avoid": "A monthly equivalent that conceals the upfront annual charge makes plans difficult to compare.",
@@ -217,7 +329,14 @@
     "tr": {
       "name": "Kamu hizmetleri ve başvuru",
       "task": "Başvuru koşullarını ve gerekli belgeleri öğren, formu doldur ve göndermeden önce bilgilerini gözden geçir.",
+      "research": {
+        "style": "Zorunlu alan uyarısı ile doğrulama hatası renk olmadan nasıl ayırt ediliyor?",
+        "screen": "Başvuruya başlamadan önce uygunluk koşulları ve gereken belgeler nerede görülüyor?",
+        "flow": "Özetten hatalı alana gidip düzeltme yapınca diğer yanıtlar ve klavye odağı ne durumda?"
+      },
       "composition": "Hizmet adının altında kimlerin başvurabileceğini, belgeleri, ücreti ve işlem süresini sırala. Formu konu başlıklarına böl ve son adımda düzenlenebilir bir özet göster.",
+      "focus": "İlk uygunluk sorusunu belgelere geçmeden sor. Yalnızca yanıta göre gereken belgeleri göster.",
+      "story": "Başvuruyu belge hazırlığından alındı belgesine kadar sırayla anlat. Bekleme sürelerini ilgili adımların yanında ver.",
       "signature": "Eksik alanları sayfanın başında bağlantılı bir listede topla. Her bağlantı odağı ilgili alana taşısın ve aynı açıklama alanın yanında da görünsün.",
       "type": "Form etiketlerinde 18 piksel, kolay ayırt edilen harflere sahip bir sans serif kullan. Başlıkları cümle düzeninde yaz.",
       "avoid": "Etiket yerine alan içinde kaybolan örnek metin kullanmak bilgilerin sonradan kontrolünü zorlaştırır.",
@@ -226,7 +345,14 @@
     "en": {
       "name": "Public services and applications",
       "task": "Check eligibility and required documents, complete an application and review the answers before submission.",
+      "research": {
+        "style": "How can applicants tell a required field from a validation error without color?",
+        "screen": "Where can applicants check eligibility and required documents before starting?",
+        "flow": "After fixing a field from the error summary, what happens to focus and the other answers?"
+      },
       "composition": "List eligibility, documents, cost and processing time under the service name. Divide the form by topic and finish with an editable review page.",
+      "focus": "Put the first eligibility question above the checklist. Reveal only the documents the answer requires.",
+      "story": "Walk through the application in order, from preparing evidence to receiving a receipt. Show expected waits beside each step.",
       "signature": "Collect missing fields in a linked list at the top. Move focus to each field from its link and repeat the same guidance beside the field.",
       "type": "Use an 18-pixel sans serif with distinct letterforms for labels. Set headings in sentence case.",
       "avoid": "Labels that disappear as users type make answers difficult to review.",
@@ -243,7 +369,14 @@
     "tr": {
       "name": "Etkinlik ve program",
       "task": "Tarih ve mekânı doğrula, çakışan oturumları ayırt et ve doğru güne ait bileti bul.",
+      "research": {
+        "style": "Afişteki hangi ayrıntı program ve haritada aynı sahneyi tanımaya yarıyor?",
+        "screen": "Çakışan iki oturumun başlangıç ve bitiş saatleri telefonda nasıl karşılaştırılıyor?",
+        "flow": "Programda gün değişince seçilen biletin hangi gün için geçerli olduğu nasıl anlaşılıyor?"
+      },
       "composition": "Afişin yanında tarih, mekân ve bilet bağlantısını birlikte göster. Altında gün seçimi ve saat sıralı program yer alsın. Dar ekranda sahne adını her oturuma ekle.",
+      "focus": "Farklı salonlardaki oturumları başlangıç saatine göre hizala. Çakışmaları göster, bilet tarihini seçilen oturumun yanına koy.",
+      "story": "Bir gösteri ve mekânıyla başla. Tarihi günün diğer etkinliklerinden bilet seçimine kadar görünür tut.",
       "signature": "Her sahneye afişten alınan ayrı bir desen ve kısa bir ad ver. Aynı desen ve adı programla mekân planında tekrarla.",
       "type": "Etkinlik adında iri ve dar bir başlık yazı tipi, saatlerde eş genişlikli rakamlar, oturum adlarında normal genişlikte bir sans serif kullan.",
       "avoid": "Tarihi yalnızca afişin içine yerleştirmek küçük ekranda ve ekran okuyucuyla erişimi sınırlar.",
@@ -252,7 +385,14 @@
     "en": {
       "name": "Event and program",
       "task": "Confirm the date and venue, spot overlapping sessions and find a ticket for the right day.",
+      "research": {
+        "style": "Which poster detail helps people recognize the same stage on the schedule and map?",
+        "screen": "How can someone compare the start and end times of overlapping sessions on a phone?",
+        "flow": "After switching days in the schedule, how can someone tell which day their chosen ticket covers?"
+      },
       "composition": "Group the date, venue and ticket link beside the poster. Follow with a day picker and a chronological schedule. Label every session with its stage on narrow screens.",
+      "focus": "Align sessions by start time across rooms. Show overlaps and keep the ticket date beside the chosen session.",
+      "story": "Lead with one performance and its venue. Carry the date through the rest of that day’s program to the ticket choice.",
       "signature": "Assign each stage a short name and a distinct pattern drawn from the poster. Repeat both in the schedule and venue map.",
       "type": "Use large condensed lettering for the event name, tabular figures for times and a regular-width sans serif for session titles.",
       "avoid": "Dates embedded only in poster artwork are difficult to access on small screens and with screen readers.",
@@ -269,7 +409,14 @@
     "tr": {
       "name": "Yardım ve destek merkezi",
       "task": "Karşılaştığın belirtiyi kendi sözcüklerinle ara, çözümü dene ve gerekirse aynı konuyla destek talebine geç.",
+      "research": {
+        "style": "Sonuçlarda sorunu tarif eden başlık, kategori ve makale tarihi arasında ilk ne okunuyor?",
+        "screen": "Benzer iki sonuçtan hangisinin bu belirtiye uyduğunu hangi ayrıntı gösteriyor?",
+        "flow": "Çözüm işe yaramazsa arama ifadesi ve denenmiş adımların hangileri destek talebine taşınıyor?"
+      },
       "composition": "Aramayı en üste, sık karşılaşılan sorunları altına yerleştir. Çözüm sayfasında kapsamı, numaralı adımları ve her adımın beklenen sonucunu göster.",
+      "focus": "Bir sonraki tanı adımını beklenen sonuçla birlikte göster. Sonuç alınamazsa hemen ardından destek talebi sun.",
+      "story": "Sorunlu bir siparişi son bilinen durumuna kadar izle. Her adımda olası nedeni doğrulamayı veya elemeyi sağla.",
       "signature": "Sonuç bulunamadığında aranan ifadeyi düzenlenebilir bırak. Destek formuna geçildiğinde bu ifadeyi değiştirilebilir konu önerisi olarak kullan.",
       "type": "Çözüm başlıklarını belirtiyi anlatan kısa cümlelerle yaz. Menü adlarını yarı kalın, hata metinlerini satıra sığabilen eş aralıklı bir yazı tipiyle göster.",
       "avoid": "Sıfır sonuçtan sonra aramayı temizlemek kullanıcıyı aynı sorunu tekrar yazmaya zorlar.",
@@ -278,7 +425,14 @@
     "en": {
       "name": "Help and support center",
       "task": "Search for a symptom in your own words, try a fix and carry the issue into a support request if needed.",
+      "research": {
+        "style": "Which draws the eye first in a result — symptom, category or publication date?",
+        "screen": "Which detail helps a reader choose between two results with similar titles?",
+        "flow": "If a fix fails, which parts of the query and attempted steps carry into a support request?"
+      },
       "composition": "Put search first and frequent issues below. On a solution page, state who it applies to, then show numbered steps with the expected result of each.",
+      "focus": "Show the next diagnostic step and its expected result together. Put escalation immediately after an unsuccessful result.",
+      "story": "Trace one failed order through its last known status. Turn each checkpoint into a way to confirm or rule out the cause.",
       "signature": "Keep an unsuccessful query editable. When the support form opens, offer the query as an editable subject suggestion.",
       "type": "Write headings as short descriptions of symptoms. Set menu labels in semibold and error text in a monospace face that wraps.",
       "avoid": "Clearing a search after zero results forces people to describe the same issue again.",
@@ -295,7 +449,14 @@
     "tr": {
       "name": "Sipariş ve ödeme",
       "task": "Teslimat seçeneğini değiştir, tüm ücretleri incele ve ödemeyi onaylamadan önce son tutarı doğrula.",
+      "research": {
+        "style": "Ara toplam, indirim ve ödenecek tutar yazı ağırlığı ve hizayla nasıl ayrılıyor?",
+        "screen": "Telefonda ödeme düğmesine gelince teslimat ücreti ve son tutar hâlâ görülebiliyor mu?",
+        "flow": "Teslimat değişince yeni toplam ne zaman açıklanıyor ve ödeme ne zaman onaylanabiliyor?"
+      },
       "composition": "Adres, teslimat ve ödeme alanlarını tek sütunda sırala. Masaüstünde sipariş dökümünü yana koy. Telefonda toplamı son düğmenin hemen üstünde açıkça göster.",
+      "focus": "Kargo yöntemlerini oluşacak toplamlarla eşleştir. Seçilen yöntemi ödeme düğmesinin yanında görünür tut.",
+      "story": "Siparişi kargoya verilişinden teslimine kadar izle. Her teslimat seçeneğinin ücretini son ödeme özetinden önce göster.",
       "signature": "Teslimat değiştiğinde kargo satırını ve toplamı birlikte güncelle. Yeni tutarı ekran okuyucuya bir kez duyur.",
       "type": "Tutarları sağa hizalı eş genişlikli rakamlarla diz. Genel toplamı ara toplamdan bir kademe büyük ve kalın göster.",
       "avoid": "Ek ücretleri son düğmenin altında göstermek işlem öncesinde gözden kaçmalarına neden olabilir.",
@@ -304,7 +465,14 @@
     "en": {
       "name": "Order review and checkout",
       "task": "Change delivery options, inspect every charge and verify the final amount before authorizing payment.",
+      "research": {
+        "style": "How do weight and alignment distinguish the subtotal, discount and amount due?",
+        "screen": "Are the delivery charge and final total still visible at the payment button on a phone?",
+        "flow": "When delivery changes, when is the new total announced and when can payment be confirmed?"
+      },
       "composition": "Stack address, delivery and payment fields in a single column. Put the order breakdown alongside on desktop. On phones, keep the total visible immediately above the final button.",
+      "focus": "Place each shipping method next to the resulting total. Keep the chosen method visible beside the payment action.",
+      "story": "Follow the order from dispatch to arrival. Show the charge for each delivery promise before the final payment summary.",
       "signature": "Update the shipping line and total together when delivery changes. Announce the new total once to screen readers.",
       "type": "Right-align tabular amounts. Set the grand total one size larger and one weight heavier than the subtotal.",
       "avoid": "Fees below the final button are easy to miss before committing to an order.",
@@ -321,7 +489,14 @@
     "tr": {
       "name": "Geliştirici belgeleri",
       "task": "Kullandığın sürüme ait örneği bul, doğru dilde kopyala ve beklenen çıktıyla karşılaştır.",
+      "research": {
+        "style": "Kopyalanacak kodla beklenen çıktı hangi görsel ipuçlarıyla ayrılıyor?",
+        "screen": "Kod örneğinin yanında sürüm, dil ve kopyalama düğmesinden hangileri görünüyor?",
+        "flow": "Başka bir sürümde aynı örnek yoksa okur bunu nasıl anlıyor ve önceki örneğe nasıl dönüyor?"
+      },
       "composition": "Solda sürüm seçimi ve konu ağacı, ortada açıklama ve örnekler, sağda sayfa içi bağlantılar bulunsun. Dar ekranda konu ağacını açılır bir dizine taşı.",
+      "focus": "Sürüm seçimi ve kopyalama eylemini kod başlığında tut. Girdiyi beklenen çıktıyla hizala.",
+      "story": "Tek bir isteği adım adım kur. İlk yanıtın ardından okuyucunun değiştirmesi gereken alanları tek tek açıkla.",
       "signature": "Örnek girdiyle beklenen çıktıyı art arda göster. Dil seçimini sayfadaki ilişkili örnekler arasında koru ve kopyalama düğmesini ilgili kod bloğuna bağla.",
       "type": "Açıklamalarda 17 piksel sans serif, kodda sıfır ve O harfini ayıran 15 piksel eş aralıklı bir yazı tipi kullan.",
       "avoid": "Kopyalanan örneğe satır numarası veya komut istemi işaretleri eklemek çalıştırma hatalarına yol açar.",
@@ -330,7 +505,14 @@
     "en": {
       "name": "Developer documentation",
       "task": "Find a version-specific example, copy it in the right language and compare the expected output.",
+      "research": {
+        "style": "Which cues separate copyable code from expected output?",
+        "screen": "Which of the version, language and copy control stay visible beside the snippet?",
+        "flow": "If a version lacks this example, how does the reader find out and get back to the previous one?"
+      },
       "composition": "Use a left rail for version and topic navigation, a central column for explanation and examples, and a right rail for section links. Collapse the topic tree on narrow screens.",
+      "focus": "Keep the version switch and copy action on the code header. Align input and expected output for comparison.",
+      "story": "Build up one request in context. Follow the first response with an explanation of each field the reader must change.",
       "signature": "Pair sample input with its expected output in sequence. Share language selection across related examples and bind each copy button to its own block.",
       "type": "Use a 17-pixel sans serif for explanations and a 15-pixel monospace face with distinct zero and capital O for code.",
       "avoid": "Including line numbers or shell prompts in copied text can break an example.",
@@ -347,7 +529,14 @@
     "tr": {
       "name": "Yaratıcı stüdyo ve ajans",
       "task": "Ekibin hangi işleri üstlendiğini anla, ilgili bir müşteri projesini incele ve proje talebini başlat.",
+      "research": {
+        "style": "Süreç görseli ile bitmiş işte aynı tasarım kararını hangi ayrıntı görünür kılıyor?",
+        "screen": "Müşteri, ekibin rolü ve teslim edilen iş ilk proje görseliyle nasıl ilişkilendiriliyor?",
+        "flow": "Bir hizmetten örnek projeye, oradan iletişim formuna geçince hangi bağlam korunuyor?"
+      },
       "composition": "Bir ana işin görseliyle aç, hemen altına hizmet dizinini koy. Her hizmeti örnek bir müşteri işiyle eşleştir. Sayfayı proje talebi bağlantısıyla bitir.",
+      "focus": "Her hizmeti teslim edilmiş bir iş ve kapsamıyla eşleştir. İletişim talebini ilgili hizmete bağla.",
+      "story": "Tamamlanmış bir projenin içinden başla. Bir ayrıntıdan geriye giderek müşterinin kısıtını ve ekibin kararını göster.",
       "signature": "Seçilen hizmet için aynı projeden bir süreç karesi ve teslim edilen işi yan yana göster. Müşteriyi, ekibin rolünü ve teslim kapsamını görünür tut.",
       "type": "Stüdyo adında karakterli bir başlık yazı tipi kullan. Hizmet adları ve proje künyeleri için aynı sans serif ailesinin iki kalınlığını seç.",
       "avoid": "Atlanamayan açılış filmi, ziyaretçinin hizmetleri ve iletişim yolunu bulmasını geciktirir.",
@@ -356,7 +545,14 @@
     "en": {
       "name": "Creative studio and agency",
       "task": "Understand what the team delivers, inspect a relevant client project and start a project inquiry.",
+      "research": {
+        "style": "Which detail reveals the same design decision in a process shot and the finished work?",
+        "screen": "How do the client, team role and deliverable relate to the first project image?",
+        "flow": "What context survives the move from a service to a project and then to an inquiry?"
+      },
       "composition": "Open with one lead project image followed by a service index. Pair each service with a client example. End with a project inquiry link.",
+      "focus": "Pair each service with one delivered project and its scope. Keep the inquiry tied to that service.",
+      "story": "Open inside a finished project. Follow a detail back to the client’s constraint and the team’s decision.",
       "signature": "For the selected service, pair a process image with the finished deliverable from the same project. Keep the client, team role and scope visible.",
       "type": "Give the studio name a distinctive display face. Use two weights of one sans serif family for service names and project credits.",
       "avoid": "An unskippable opening film delays access to services and contact information.",
@@ -373,7 +569,14 @@
     "tr": {
       "name": "Konum ve ilan rehberi",
       "task": "Bir bölgede koşullarına uyan sonuçları bul, konumlarını karşılaştır ve seçtiğin kaydın ayrıntılarını aç.",
+      "research": {
+        "style": "Seçili harita işaretçisiyle listedeki karşılığı renk olmadan nasıl eşleştiriliyor?",
+        "screen": "Telefonda harita açıkken hangi iki bilgiyi sayfa değiştirmeden karşılaştırmak mümkün?",
+        "flow": "Haritayı taşıyıp yeni alanda arama yaptıktan sonra seçim ve liste konumu nasıl değişiyor?"
+      },
       "composition": "Bölge ve filtreleri sonuç sayısıyla birlikte üste yerleştir. Altta liste ve haritayı yan yana göster. Telefonda görünüm değiştirirken seçimi ve filtreleri koru.",
+      "focus": "En yakın sonuçlarda mesafe ve uygunluğu hizala. Filtreler değişirken seçili yeri sabit tut.",
+      "story": "Bölge haritasıyla başla. Seçilen işaretten yer bilgisine geç ve haritanın aynı konumuna dön.",
       "signature": "Liste satırıyla harita işaretçisine aynı sıra numarasını ver. Harita taşındığında yeni alanı aramak için açık bir düğme göster.",
       "type": "Yer adlarını yarı kalın, adresleri normal kalınlıkta diz. Mesafe ve fiyatları karşılaştırılabilir tek bir sütunda sağa hizala.",
       "avoid": "Haritanın her hareketinde listeyi yeniden sıralamak kullanıcının incelediği kaydı kaybetmesine yol açar.",
@@ -382,7 +585,14 @@
     "en": {
       "name": "Location and listing directory",
       "task": "Find local matches, compare their positions and open the details of a chosen result.",
+      "research": {
+        "style": "How can someone match the selected map pin to its list entry without color?",
+        "screen": "Which two facts can people compare without leaving the map on a phone?",
+        "flow": "After panning and searching a new area, what happens to the selection and list position?"
+      },
       "composition": "Group area, filters and result count above a split list and map. On phones, preserve selection and filters when switching views.",
+      "focus": "Align distance and availability for the nearest results. Keep the selected place pinned while filters change.",
+      "story": "Begin with the area map. Follow a selected pin to a place detail and return to the same map position.",
       "signature": "Give each list row and its map marker the same number. After a pan, offer an explicit button to search the new area.",
       "type": "Set place names in semibold and addresses in regular weight. Right-align distances or prices in one consistent comparison column.",
       "avoid": "Reordering results on every map movement can displace the record someone is inspecting.",
@@ -399,7 +609,14 @@
     "tr": {
       "name": "Genel amaçlı sayfa",
       "task": "Sayfanın ne sunduğunu anla, bir örneği incele ve seçtiğin işlemin sonucunu gör.",
+      "research": {
+        "style": "Ürüne özgü hangi görsel ayrıntı başlığı okumadan da ne sunulduğunu anlatıyor?",
+        "screen": "İşleme başlamadan önce görülmesi gereken örnek veya koşul nerede yer alıyor?",
+        "flow": "Kullanıcı işlemin sonucunu nasıl anlıyor ve yanlış bir seçimden nasıl dönüyor?"
+      },
       "composition": "Başlığın altına kısa bir açıklama ve ana işlemi yerleştir. Ardından tek bir somut örnek göster. Koşulları ve ikincil bağlantıları ilgili bölümün sonunda topla.",
+      "focus": "İlk seçimi sonucunun yanına yerleştir. Geri alma seçeneğini aynı görünümde tut.",
+      "story": "Somut bir örneği başlangıçtan sonuca kadar izle, ardından aynı eylemi sun.",
       "signature": "Örnekteki öğenin adını işlem düğmesinde ve sonuç başlığında tekrarla. Böylece kullanıcı hangi öğe üzerinde işlem yaptığını izleyebilir.",
       "type": "Tek bir sans serif ailesiyle başla. Gövdeyi 17 piksel, bölüm başlıklarını 24 piksel ve sayfa başlığını 36 piksel olarak dene.",
       "avoid": "Aynı görsel ağırlıktaki belirsiz bağlantılar bir sonraki adımı seçmeyi zorlaştırır.",
@@ -408,7 +625,14 @@
     "en": {
       "name": "General-purpose page",
       "task": "Understand the offer, inspect one example and see the outcome of the chosen action.",
+      "research": {
+        "style": "Which visual detail conveys what this product offers before anyone reads the headline?",
+        "screen": "Where is the example or condition someone needs to see before acting?",
+        "flow": "How can someone recognize the outcome and recover from a wrong choice?"
+      },
       "composition": "Follow the heading with a short explanation and the main action. Show one concrete example next. Group conditions and secondary links at the end of the relevant section.",
+      "focus": "Show the immediate choice beside its outcome. Keep a way to undo it in the same view.",
+      "story": "Follow one concrete example from the starting situation to the result, then offer the same action.",
       "signature": "Repeat the example item's name in the action label and result heading so the reader can follow the same item through the flow.",
       "type": "Start with one sans serif family. Try 17 pixels for body text, 24 for section headings and 36 for the page title.",
       "avoid": "Vague links with identical visual weight make the next step hard to choose.",

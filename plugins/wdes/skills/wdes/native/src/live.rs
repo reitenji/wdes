@@ -62,15 +62,26 @@ pub enum Target<'a> {
     Demo(&'a str),
 }
 
+pub struct SessionOptions {
+    pub once: bool,
+    pub edit: bool,
+    pub undo: bool,
+    pub images: Vec<String>,
+}
+
 pub fn run(
     root: &Path,
     target: Target<'_>,
     selector: Option<&str>,
     focus: &str,
-    once: bool,
-    edit: bool,
-    undo: bool,
+    options: SessionOptions,
 ) -> Result<()> {
+    let SessionOptions {
+        once,
+        edit,
+        undo,
+        images,
+    } = options;
     ensure!(root.is_dir(), "Supply a project directory");
     let writable = if edit || undo {
         let Target::Page(path) = target else {
@@ -158,7 +169,7 @@ pub fn run(
         "session":id, "variants":serde_json::to_value(session.path().join("variants.json"))?,
         "writeFile":writable, "undo":undo, "preferences":preferences,
         "binary":serde_json::to_value(std::env::current_exe()?)?,
-        "panel":PANEL, "focus":focus,
+        "panel":PANEL, "focus":focus, "images":images,
     });
     launch(root, settings)
 }

@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: https://images.metmuseum.org; font-src data:; base-uri 'none'; form-action 'none'">
+<title>Hokusai · Thirty-six Views of Mount Fuji</title>
+<style>
+:root{--ink:#18272c;--hair:#c4cbca;--quiet:#506065;--signal:#ac3024;--paper:#f9faf9;--serif:"Iowan Old Style","Palatino Linotype",Georgia,serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.48 Figtree,system-ui,sans-serif}
+button,a,select,input{font:inherit;color:inherit;cursor:pointer}
+button{background:none;padding:0;min-height:44px;border:0}
+button:disabled{opacity:.55;cursor:default}
+a{color:inherit;text-underline-offset:.26em;text-decoration-thickness:1px}
+a:hover,button:hover{color:var(--signal)}
+:focus-visible{outline:3px solid #176890;outline-offset:4px}
+h1,h2,p,figure,dl,dd{margin:0}
+svg{display:block;flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
+header,main,footer{width:min(92%,1420px);margin:auto}
+header,.artist,nav,.caption,.caption button,.viewerTools,.viewerTools div,#compare,#index button,#record,.comparebar,footer{display:flex;align-items:center}
+header,.caption,.viewerTools,.comparebar,footer{justify-content:space-between;gap:12px}
+header{min-height:88px;border-bottom:1px solid var(--ink)}
+.artist{gap:15px;font-size:clamp(1.15rem,1.8vw,1.55rem);letter-spacing:-.045em;font-weight:640}
+.artist span{font-family:serif;display:block;writing-mode:vertical-rl;letter-spacing:0;line-height:1.1;font-size:1.08rem;font-weight:600;color:var(--signal);border:1.6px solid;padding:3px 2px}
+nav{gap:clamp(17px,2.7vw,40px);font-size:.93rem;font-weight:570}
+nav a{display:flex;align-items:center;min-height:44px;text-decoration:none;gap:8px}
+#lang{min-width:44px;border:1px solid var(--hair);border-radius:50%;font-size:.85rem}
+#lang:hover{border-color:var(--ink)}
+.exhibit{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(310px,1fr);gap:clamp(30px,4.6vw,78px);margin-top:clamp(32px,3.8vw,60px);align-items:start}
+#stage{position:relative;isolation:isolate;display:grid;place-items:center;width:100%;aspect-ratio:1.48;background:#e3e6e4;--portion:50%}
+#stage img{display:block;width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+#stage #other{clip-path:inset(0 0 0 var(--portion));background:#e3e6e4}
+#divider{position:absolute;inset:0;margin:0;z-index:2;width:100%;height:100%;opacity:0;cursor:ew-resize;touch-action:pan-y}
+#divider:focus-visible~.rule span{outline:3px solid white;outline-offset:3px;box-shadow:0 0 0 9px #176890}
+.rule{position:absolute;inset:0 auto 0 var(--portion);width:2px;transform:translateX(-50%);background:white;box-shadow:0 0 1px var(--ink);pointer-events:none}
+.rule span{position:absolute;top:50%;left:0;transform:translate(-50%,-50%);display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:white;color:#172328;box-shadow:0 2px 8px #18212335}
+.rule svg{width:24px;height:24px}
+.caption{margin-top:5px;flex-wrap:wrap;gap:0 14px;font-size:.94rem}
+.caption button,#record{gap:7px;font-weight:600}
+#accession{font-variant-numeric:tabular-nums;color:var(--quiet)}
+#accession.pair{display:flex;justify-content:space-between;flex:1;padding:8px 0;gap:10px}
+#zoom{min-width:44px}
+#notice{padding:18px 0;font-size:.93rem;line-height:1.55;color:var(--signal)}
+#zoomed{display:block;max-width:100%;max-height:100%;margin:auto;object-fit:contain}
+#viewport.large #zoomed{width:auto;height:auto;max-width:none;max-height:none}
+#viewer{background:#111819;border:0;max-width:none;max-height:none;width:100%;height:100%;height:100dvh;padding:0;color:white}
+#viewer::backdrop{background:#111819}
+html:has(#viewer[open]){overflow:hidden}
+.viewerTools{padding:10px 24px;height:72px;font-weight:580}
+.viewerTools div{gap:14px}
+.viewerTools button{display:grid;place-items:center;padding-inline:10px}
+.viewerTools button:hover{color:#f8d5b9}
+#viewport{overflow:auto;height:calc(100% - 72px);display:grid;place-items:safe center;overscroll-behavior:contain}
+#viewport:not(.large) #zoomed{height:calc(100dvh - 84px);width:100%}
+#record{display:inline-flex;min-height:44px;font-size:.94rem}
+#record svg{width:16px}
+#label{padding-top:2px}
+h1{font:normal clamp(2.95rem,5.1vw,5rem)/1.02 var(--serif);letter-spacing:-.05em;text-wrap:balance}
+#original{font:1.05rem/1.45 var(--serif);margin-top:10px;font-style:italic;color:var(--quiet)}
+#study{margin:clamp(18px,1.7vw,28px) 0;font-size:clamp(1rem,1.27vw,1.12rem);line-height:1.58;text-wrap:pretty;max-width:49ch}
+#prints{display:flex;gap:13px;align-items:start;margin:7px 0 15px;max-width:375px}
+#prints button{min-width:0;flex:1;display:grid;text-align:left;gap:6px;font-size:.84rem;letter-spacing:.02em;color:var(--quiet);font-variant-numeric:tabular-nums}
+#prints img{width:100%;aspect-ratio:1.49;object-fit:cover;display:block}
+#prints [aria-pressed=true] img{outline:2px solid var(--signal);outline-offset:2px}
+#prints [aria-pressed=true]{font-weight:700;color:var(--signal)}
+#prints button:hover{color:var(--signal)}
+#compare{justify-content:center;gap:10px;width:100%;padding:11px 16px;border:1px solid var(--ink);color:var(--paper);background:var(--ink);font-weight:600;margin:0 0 18px}
+#compare:is(:hover,[aria-pressed=true]){background:var(--paper);color:var(--ink)}
+.comparebar{border-bottom:1px solid var(--hair);padding:0 0 14px;margin:0 0 14px}
+.comparebar label{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.comparebar select{border:1px solid var(--hair);background:white;padding-inline:10px;min-height:44px}
+#compareHint{font-size:.9rem;color:var(--quiet);margin-bottom:14px}
+#info>div{border-top:1px solid var(--hair);display:grid;gap:14px;grid-template-columns:6.3em 1fr;padding-block:9px;font-size:.93rem}
+dt{color:var(--quiet)}
+dd{font-weight:550}
+#works{margin-top:clamp(24px,3.1vw,54px);padding:25px 0 36px;border-top:1px solid var(--ink)}
+h2{font:normal clamp(1.55rem,2.8vw,2.25rem)/1.2 var(--serif);letter-spacing:-.028em}
+#index{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:22px}
+#index button{text-align:left;justify-content:start;gap:18px;min-width:0}
+#index img{width:30%;max-width:146px;aspect-ratio:1.48;object-fit:cover;flex-shrink:0}
+#index strong{font-size:1.07rem;font-weight:610;display:block;line-height:1.3}
+#index small{display:block;margin-top:4px;color:var(--quiet);font-size:.88rem}
+#index [aria-pressed=true] strong{color:var(--signal)}
+footer{border-top:1px solid var(--hair);padding:19px 0 32px;font-size:.87rem;color:var(--quiet);flex-wrap:wrap}
+@media(max-width:980px){
+  .exhibit{grid-template-columns:minmax(0,1.5fr) minmax(274px,1fr);gap:28px}
+  #index{gap:20px}
+  #index button{gap:12px}
+  #index img{width:35%}
+}
+@media(max-width:795px){
+  header,main,footer{width:min(91%,630px)}
+  header{min-height:69px}
+  .exhibit{display:block;margin-top:24px}
+  #label{margin-top:13px;padding:0}
+  #study{margin:15px 0 21px;max-width:60ch}
+  #original{margin-top:5px}
+  #index{display:flex;flex-direction:column}
+  #index img{max-width:128px}
+  #prints{max-width:355px}
+  .artist{gap:9px}
+  .caption{font-size:.9rem;margin-top:0}
+  #info>div{font-size:1rem}
+  #viewport.large{display:block}
+}
+@media(max-width:505px){
+  nav{gap:5px}
+  .artist{font-size:1.08rem;line-height:1.2}
+  .artist span{font-size:.88rem}
+  nav a{font-size:.86rem}
+  nav svg{display:none}
+  #index img{max-width:106px}
+  h1{font-size:clamp(2.48rem,11vw,3.4rem)}
+  .viewerTools{padding:8px 13px}
+  .viewerTools div{gap:4px}
+  .viewerTools button{font-size:.9rem}
+  #accession{font-size:.83rem}
+  .comparebar{flex-wrap:wrap}
+  .rule span{width:36px;height:36px}
+  .rule{max-width:2px}
+  #stage{overflow:hidden}
+  .caption button{min-height:44px}
+}
+@media(max-width:369px){
+  .artist{max-width:150px}
+  nav{gap:8px}nav a{font-size:.82rem}
+  #index img{width:30%}
+  #info>div{font-size:.91rem}
+}
+@media(forced-colors:active){#divider{opacity:1;height:44px;top:45%}}
+</style>
+<body>
+<header>
+  <div class="artist"><span lang="ja">北斎</span>Katsushika Hokusai</div>
+  <nav>
+    <a href="#works"><span data-i="Works|Eserler"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17m-6-6 6 6 6-6"/></svg></a>
+    <button id="lang">TR</button>
+  </nav>
+</header>
+<main>
+  <article class="exhibit">
+    <figure>
+      <div id="stage">
+        <img id="art" fetchpriority="high" alt="">
+        <img id="other" hidden alt="">
+        <input id="divider" type="range" min="0" max="100" value="50" hidden aria-describedby="compareHint">
+        <div class="rule" id="seam" aria-hidden="true" hidden><span><svg viewBox="0 0 24 24"><path d="m8 8-4 4 4 4m8-8 4 4-4 4M12 5v14"/></svg></span></div>
+      </div>
+      <p id="notice" hidden role="status" data-i="Image unavailable. You can still open the museum record.|Görsel yüklenemedi. Müze kaydını açabilirsin."></p>
+      <figcaption class="caption">
+        <span id="accession" role="status"></span>
+        <button id="zoom"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg><span data-i="Enlarge|Büyüt"></span></button>
+      </figcaption>
+    </figure>
+    <section id="label">
+      <h1 id="heading" tabindex="-1"></h1>
+      <p id="original"></p>
+      <p id="study"></p>
+      <div id="prints" role="group"></div>
+      <button id="compare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H3v16h6M15 4h6v16h-6M12 2v20"/></svg><span></span></button>
+      <div class="comparebar" id="choice" hidden>
+        <label><span data-i="Right print|Sağdaki baskı"></span><select id="partner"></select></label>
+        <a id="partnerRecord" rel="noopener" target="_blank" data-i="Record|Kayıt"></a>
+      </div>
+      <p id="compareHint" hidden data-i="Slide to compare the scans. Their paper edges differ. This is a visual comparison at screen size.|Taramaları karşılaştırmak için çizgiyi kaydır. Kâğıt kenarları farklı. Görüntüler ekrana sığdırıldı."></p>
+      <dl id="info"></dl>
+      <a id="record" target="_blank" rel="noopener"><span data-i="View at The Met|The Met’te incele"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+    </section>
+  </article>
+  <section id="works">
+    <h2 data-i="From Thirty-six Views of Mount Fuji|Fuji Dağı’nın Otuz Altı Görünümü’nden"></h2>
+    <div id="index"></div>
+  </section>
+</main>
+<footer><span data-i="Independent selection · Six prints from The Metropolitan Museum of Art|Bağımsız seçki · The Metropolitan Museum of Art koleksiyonundan altı baskı"></span><a href="https://www.metmuseum.org/hubs/open-access" data-i="Open access|Açık erişim"></a></footer>
+<dialog id="viewer" aria-labelledby="viewerTitle">
+  <div class="viewerTools"><strong id="viewerTitle"></strong><div><button id="scale"></button><button id="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19M5 19 19 5"/></svg></button></div></div>
+  <div id="viewport" tabindex="0"><img id="zoomed" alt=""></div>
+</dialog>
+<script>
+// Accession numbers identify distinct impressions, not different image sizes.
+const prints = {
+  JP1847: { id:45434, size:'25.7 × 37.9 cm', image:'https://images.metmuseum.org/CRDImages/as/original/DP130155.jpg' },
+  JP2972: { id:56353, size:'25.1 × 37.8 cm', image:'https://images.metmuseum.org/CRDImages/as/original/DP141067.jpg' },
+  JP2569: { id:39799, size:'25.4 × 38.1 cm', image:'https://images.metmuseum.org/CRDImages/as/original/DP141042.jpg' },
+  JP2560: { id:56998, size:'25.4 × 38.1 cm', image:'https://images.metmuseum.org/CRDImages/as/original/DP141036.jpg' },
+  JP11: { id:36492, size:'25.7 × 38.4 cm', image:'https://images.metmuseum.org/CRDImages/as/original/DP140976.jpg' },
+  JP2961: { id:56229, size:'25.4 × 37.5 cm', image:'https://images.metmuseum.org/CRDImages/as/original/DP141054.jpg' }
+};
+const works = [
+  {
+    ids:['JP1847','JP2972','JP2569'],
+    name:['The Great Wave','Büyük Dalga'],
+    original:'Kanagawa oki nami ura',
+    detail:['The wave towers over the boats. Far beneath its crest, the snowy peak of Mount Fuji could almost pass for another patch of foam.',
+      'Teknelerin üzerine kapanan dalganın kıvrımında küçük bir üçgen var. Beyaz köpüğü andıran bu üçgen, Fuji Dağı’nın karlı zirvesi.'],
+    alt:['A towering blue wave curls over long boats. A small snowcapped Fuji appears beneath the crest.',
+      'Mavi bir dalga uzun teknelerin üzerine kıvrılıyor. Dalganın altında karlı Fuji Dağı görünüyor.']
+  },
+  {
+    ids:['JP11','JP2961'],
+    name:['Storm below Mount Fuji','Fuji’de Fırtına'],
+    original:'Sanka no haku u',
+    detail:['The mountain catches the light above the clouds. Lower down, a single flash of lightning branches across the dark slope.',
+      'Zirvenin üzerinde gökyüzü açık. Fırtınayı ele veren tek ayrıntı, karanlık yamaçta dallanarak ilerleyen şimşek.'],
+    alt:['A dark mountain slope with forked lightning beneath the summit of Mount Fuji.',
+      'Fuji Dağı’nın zirvesinin altında karanlık yamaç boyunca çatallanan bir şimşek.']
+  },
+  {
+    ids:['JP2560'],
+    name:['The Tama River','Tama Nehri'],
+    original:'Bushū Tamagawa',
+    detail:['A boat crosses the river as a traveler leads a horse along the near bank. Bands of mist separate the small figures from Mount Fuji.',
+      'Yakın kıyıda bir yolcu atıyla ilerliyor. Nehrin ortasında bir tekne, ufukta ise sis şeritlerinin ardından görünen Fuji var.'],
+    alt:['A boat on the Tama River, a traveler and horse on the near bank and Mount Fuji in the distance.',
+      'Tama Nehri üzerinde bir tekne, yakın kıyıda bir yolcu ve atı, uzakta Fuji Dağı.']
+  }
+];
+const el = id=>document.getElementById(id);
+const divider = el('divider'), stage=el('stage'), partner=el('partner');
+let tr = location.hash === '#tr';
+let work = works[0], active = work.ids[0], second=work.ids[1], compare=false;
+const t = (en,turkish)=>tr ? turkish : en;
+const link = key=>'https://www.metmuseum.org/art/collection/search/'+prints[key].id;
+const size = id=>tr ? prints[id].size.replaceAll('.',',') : prints[id].size;
+function photo(key){
+  const img = new Image();
+  img.onerror=()=>{img.hidden=true};
+  img.src=prints[key].image;
+  img.alt='';
+  return img;
+}
+function setRange(){
+  const value=Number(divider.value);
+  stage.style.setProperty('--portion',value+'%');
+  divider.setAttribute('aria-valuetext',active+' '+value+'%, '+second+' '+(100-value)+'%');
+}
+function updateComparison(){
+  for(const id of ['other','seam','divider','choice','compareHint']) el(id).hidden=!compare;
+  el('compare').setAttribute('aria-pressed',String(compare));
+  el('compare').querySelector('span').textContent = compare ?
+    t('Finish comparison','Karşılaştırmayı bitir') : t('Compare impressions','Baskıları karşılaştır');
+  const label=el('accession');
+  label.classList.toggle('pair',compare);
+  label.textContent=compare ? active : 'The Met · '+active;
+  if(compare){
+    const right=document.createElement('span');
+    right.textContent=second;
+    label.append(' ',right);
+  }
+  el('prints').setAttribute('aria-label',compare?t('Left print','Soldaki baskı'):t('Impression','Baskı'));
+  el('zoom').hidden = compare;
+  if(!compare)return;
+  el('other').src=prints[second].image;
+  el('other').alt=t(...work.alt)+' '+second;
+  el('partnerRecord').href=link(second);
+  el('partnerRecord').textContent=second+' · '+size(second);
+  divider.setAttribute('aria-label',t('Reveal the left print','Soldaki baskıyı göster'));
+  setRange();
+}
+function showPrint(){
+  el('notice').hidden=true;
+  stage.hidden=false;
+  el('zoom').disabled=el('compare').disabled=true;
+  el('art').src=prints[active].image;
+  el('art').alt=t(...work.alt)+' '+active;
+  for(const button of el('prints').children)button.setAttribute('aria-pressed',String(button.value===active));
+  el('info').replaceChildren();
+  for(const [key,value] of [
+    [t('Date','Tarih'),t('ca. 1830–32','Yaklaşık 1830–32')],
+    [t('Medium','Teknik'),t('Woodblock print','Ahşap kalıp baskı')],
+    [t('Dimensions','Boyut'),size(active)],
+    [t('Accession','Envanter'),active]
+  ]){
+    const row=document.createElement('div');
+    const dt=document.createElement('dt'),dd=document.createElement('dd');
+    dt.textContent=key;dd.textContent=value;row.append(dt,dd);el('info').append(row);
+  }
+  el('record').href=link(active);
+  partner.replaceChildren();
+  for(const id of work.ids)if(id!==active)partner.add(new Option(id,id));
+  partner.value=second||'';
+  updateComparison();
+}
+function showWork(){
+  document.title=t(...work.name)+' · Katsushika Hokusai';
+  el('heading').textContent=t(...work.name);
+  el('original').textContent=work.original;
+  el('study').textContent=t(...work.detail);
+  for(const [i,button] of [...el('index').children].entries()) button.setAttribute('aria-pressed',String(works[i]===work));
+  const list=el('prints');
+  el('compare').hidden=list.hidden=work.ids.length===1;
+  list.replaceChildren();
+  for(const id of work.ids){
+    const button=document.createElement('button');
+    button.value=id;
+    button.append(photo(id),id);
+    button.onclick=()=>{
+      if(active===id)return;
+      if(second===id)second=active;
+      active=id;
+      showPrint();
+    };
+    list.append(button);
+  }
+  showPrint();
+}
+function localize(){
+  document.documentElement.lang=t('en','tr');
+  document.querySelectorAll('[data-i]').forEach(n=>n.textContent=t(...n.dataset.i.split('|')));
+  el('lang').textContent=t('TR','EN');
+  el('lang').setAttribute('aria-label',t('Türkçe','English'));
+  el('close').setAttribute('aria-label',t('Close','Kapat'));
+  el('index').replaceChildren();
+  for(const entry of works){
+    const button=document.createElement('button');
+    const caption=document.createElement('span');
+    const name=document.createElement('strong'), count=document.createElement('small');
+    name.textContent=t(...entry.name);
+    count.textContent=entry.ids.length+t(entry.ids.length===1?' print':' prints',' baskı');
+    caption.append(name,count);
+    button.append(photo(entry.ids[0]),caption);
+    button.onclick=()=>{
+      work=entry;[active,second]=work.ids;compare=false;
+      divider.value=50;
+      showWork();
+      el('heading').focus({preventScroll:true});
+      stage.scrollIntoView({block:'start'});
+    };
+    el('index').append(button);
+  }
+  showWork();
+}
+el('art').onload=()=>{el('zoom').disabled=el('compare').disabled=false};
+el('art').onerror=()=>{
+  compare=false;
+  updateComparison();
+  stage.hidden=true;
+  el('notice').hidden=false;
+};
+el('other').onerror=()=>{
+  if(!compare)return;
+  compare=false;
+  updateComparison();
+  el('notice').hidden=false;
+};
+el('lang').onclick=()=>{tr=!tr;localize()};
+el('compare').onclick=()=>{
+  compare=!compare;divider.value=50;
+  updateComparison();
+  if(compare){
+    divider.focus({preventScroll:true});
+    if(stage.getBoundingClientRect().top<0)stage.scrollIntoView({block:'start'});
+  }
+};
+divider.oninput=setRange;
+partner.onchange=()=>{second=partner.value;updateComparison()};
+function setScale(large){
+  const viewport=el('viewport');
+  viewport.classList.toggle('large',large);
+  el('scale').textContent=large?t('Fit to screen','Ekrana sığdır'):t('Actual pixels','Gerçek boyut');
+  viewport.scrollTop=large?(viewport.scrollHeight-viewport.clientHeight)/2:0;
+  viewport.scrollLeft=large?(viewport.scrollWidth-viewport.clientWidth)/2:0;
+}
+el('zoom').onclick=()=>{
+  el('viewerTitle').textContent=active;
+  el('zoomed').src=prints[active].image;
+  el('zoomed').alt=el('art').alt;
+  el('viewer').showModal();
+  setScale(false);
+};
+el('scale').onclick=()=>setScale(!el('viewport').classList.contains('large'));
+el('close').onclick=()=>el('viewer').close();
+localize();
+</script>
+</body>
+</html>

@@ -73,6 +73,68 @@ fn lists_localized_profiles_without_writing_files() {
 }
 
 #[test]
+fn studio_offers_distinct_reference_layouts_without_exporting_private_briefs() {
+    let tmp = tempfile::tempdir().unwrap();
+    for lang in ["en", "tr"] {
+        let mut layouts = std::collections::HashSet::new();
+        for product in ["commerce", "dashboard", "booking"] {
+            for direction in ["signature", "focus", "story"] {
+                let result = parsed(
+                    tmp.path(),
+                    &[
+                        "studio",
+                        "private7632",
+                        "--lang",
+                        lang,
+                        "--profile",
+                        product,
+                        "--direction",
+                        direction,
+                    ],
+                );
+                let layout = result["system"]["layout"].as_str().unwrap();
+                assert!(!result.to_string().contains("private7632"));
+                assert!(
+                    layouts.insert(layout.to_owned()),
+                    "{lang} {product} {direction} repeated {layout}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn design_questions_follow_the_selected_product_without_changing_saved_recipes() {
+    let tmp = tempfile::tempdir().unwrap();
+    let catalog: Vec<Value> =
+        serde_json::from_str(include_str!("../../references/studio/products.json")).unwrap();
+    for (lang, id) in [("tr", "booking"), ("en", "checkout")] {
+        let output = parsed(
+            tmp.path(),
+            &[
+                "studio",
+                "blog",
+                "--lang",
+                lang,
+                "--profile",
+                id,
+                "--out",
+                lang,
+            ],
+        );
+        let product = catalog.iter().find(|p| p["id"] == id).unwrap();
+        let notes = fs::read_to_string(tmp.path().join(lang).join("DESIGN.md")).unwrap();
+        for key in ["style", "screen", "flow"] {
+            let question = output["research"][key].as_str().expect("missing question");
+            assert!(!question.trim().is_empty());
+            assert_eq!(question, product[lang]["research"][key]);
+            assert!(notes.contains(question));
+        }
+        assert!(output["system"]["notes"].get("research").is_none());
+    }
+}
+
+#[test]
 fn matches_whole_phrases_across_languages_and_punctuation() {
     let tmp = tempfile::tempdir().unwrap();
     for (text, lang, profile, term) in [
@@ -191,6 +253,7 @@ fn refine_rejects_tampered_systems_before_writing_or_launching_a_browser() {
     let output = parsed(dir, &["studio", "--profile", "commerce"]);
     for (pointer, value, error) in [
         ("/tokens/display", "custom", "differs from its recipe"),
+        ("/layout", "custom", "differs from its recipe"),
         ("/recipe/profile", "missing", "Unknown profile"),
         ("/recipe/accent", "#12345;", "Expected #RRGGBB"),
         ("/recipe/density", "missing", "Unknown density"),

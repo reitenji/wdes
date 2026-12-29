@@ -1,4 +1,6 @@
-# Studio · from a product task to a working design
+# Studio · a library of design references
+
+When asked to create an original design, start with [the actual product and requested scope](DIRECTION.md#choose-the-scope). Consult this library afterwards for a specific question about structure, type, spacing or behavior. A profile match returns the same reference for many briefs. The assistant makes the product-specific design. Deliver that work through [Preview](PREVIEW.md), [Live](LIVE.md) or the project itself.
 
 Start with one decision the visitor must make. Read the actual copy, available art, audience, state transitions and the existing component system. For a new product with no assets, distinguish sample content from facts. A booking calendar, comparison table and essay deserve different reading sequences.
 
@@ -6,12 +8,12 @@ Start with one decision the visitor must make. Read the actual copy, available a
 
 1. Choose a product from [the bilingual catalog](../studio/products.json). If the CLI is available, use `wdes-native studio "appointment booking"` for JSON or `wdes-native studio --list` for IDs. `--lang tr` selects Turkish notes. Either language works in the query.
 2. Inspect the suggested profile and the matched terms. Keywords are a local heuristic. A tie or a fallback calls for judgment. Identify the goal of the current screen. A store's payment step may fit `checkout` better than `commerce`. Set `--profile checkout` explicitly in that case. For a focused copy, bug or contrast request, skip system generation.
-3. Without the executable, find the relevant record directly in the catalog. Read its task, composition, signature, typography, risk and verification. Apply those ideas in the host framework and use its existing browser tools. No binary is required to reason about the design.
-4. Read the project's design decisions and token names first. If the user supplied a reference, look at its visual hierarchy, typography, rhythm and interaction feedback. Record the specific relationships worth retaining. Translate them to the product and its content. Respect brand marks, ownership and existing components.
+3. [Research the open decision](../commands/reference.md#research-the-open-decision) before adopting the suggested composition. Use `research.style` for character, `research.screen` for layout and `research.flow` for state changes. The assistant inspects the evidence and makes the recommendation. Studio supplies questions offline. Without the CLI, read `en.research` or `tr.research` on the matching catalog entry.
+4. Compare the proposed composition, signature and type with what you found. Keep the project's design decisions and token names. Override a preset when the content or a real state contradicts it. In `DESIGN.md` the questions are prompts for review. Approved choices belong in the project's existing design notes when updates are requested.
 
 ## Compare on real content
 
-Generate the workshop only if the user wants an interactive system or the work needs a reusable artifact. Give every export a new output directory.
+Use Studio for system exploration. Its fixed sample screens cannot demonstrate how a new product handles its own data. For a realistic example, [build around actual material](PREVIEW.md#work-from-real-material) and deliver the resulting view directly. Generate the workshop only if the user wants an interactive system or the work needs a reusable artifact. Give every export a new output directory.
 
 ```sh
 wdes-native studio "randevu" --lang tr --direction signature --out preview

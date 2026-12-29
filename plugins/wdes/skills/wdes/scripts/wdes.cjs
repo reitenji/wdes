@@ -12,7 +12,7 @@ const { browserTools, runBrowser } = require('./live.cjs');
 
 const usage = `node scripts/wdes.cjs doctor
 node scripts/wdes.cjs live (--demo [--lang en|tr] | --url <project.html or loopback URL>)
-  [--selector <css>] [--focus design|typeset|layout|wrap|colorize] [--once]
+  [--selector <css>] [--focus design|typeset|layout|wrap|colorize] [--image assets/photo.jpg] [--once]
 node scripts/wdes.cjs live-poll --session <code> [--assistant <label>] [--view | --reply]
 Run from a trusted project. Live previews are read-only. Use wdes-native for reviewed file edits.`;
 
@@ -54,9 +54,10 @@ async function run() {
   if (command !== 'live') throw Error(usage);
   const { values } = parseArgs({ args, options: {
     demo: flag, url: string, lang: string, selector: string, focus: string, once: flag,
+    image: { type: 'string', multiple: true },
   } });
   const { demo, url, lang, once = false, focus = once ? 'typeset' : 'design' } = values;
-  if (!!demo === (url !== undefined) || (lang !== undefined && (!demo || !['tr', 'en'].includes(lang))) ||
+  if (!!demo === (url !== undefined) || (once && values.image) || (lang !== undefined && (!demo || !['tr', 'en'].includes(lang))) ||
       !['design', 'typeset', 'layout', 'wrap', 'colorize'].includes(focus)) throw Error(usage);
   const selector = values.selector ?? (demo ? (focus === 'wrap' ? '.deck' : '#headline') : undefined);
   if ((selector !== undefined && !selector.trim()) || (!selector && once && focus === 'design')) {
@@ -78,7 +79,7 @@ async function run() {
     }
     const script = name => fs.readFileSync(path.join(__dirname, 'live-' + name + '.js'), 'utf8');
     await runBrowser({
-      url: page || pathToFileURL(sample).href, selector, focus, once, session,
+      url: page || pathToFileURL(sample).href, selector, focus, once, session, images: values.image,
       variants: path.join(dir, 'variants.json'), scan: script('scan'), typography: script('type'),
       panel: script('panel'), options: script('options'),
     }, chromium, executable);

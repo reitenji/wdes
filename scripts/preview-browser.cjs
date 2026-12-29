@@ -100,9 +100,13 @@ async function check() {
         await page.locator('select').selectOption({ index });
         assert.equal(await options.count(), 3);
         for (let i = 0; i < 3; i++) {
-          await options.nth(i).click();
           const name = await options.nth(i).textContent();
-          await page.frames()[1].waitForFunction(title => document.title === title, name);
+          const [shown] = await Promise.all([
+            page.waitForEvent('framenavigated', f => f.parentFrame() === page.mainFrame()),
+            options.nth(i).click(),
+          ]);
+          await shown.waitForLoadState();
+          assert.equal(await shown.title(), name);
           assert.equal(await frame.locator('html').getAttribute('lang'), lang);
           const content = await frame.locator('body').innerText();
           assert.ok(content.replaceAll('.', ',').includes(sample), name + ' lost ' + sample);
@@ -120,22 +124,60 @@ async function check() {
       }
     }
     const title = 'Orders </script><script>alert(1)</script>';
-    const html = '<main><h1>Orders</h1><details><summary>2 open</summary><p>Pending approval</p></details></main>';
+    fs.copyFileSync(path.join(skill, 'assets/wdes.png'), path.join(dir, 'sample.png'));
+    const html = '<main><h1>Orders</h1><img src="sample.png" alt="Order sample" width="40"><details><summary>2 open</summary><p>Pending approval</p></details></main>';
     fs.writeFileSync(path.join(dir, 'review.json'), JSON.stringify({ title, lang: 'tr',
       variants: [{ name: 'Approval', reason: 'Surface the blocker.', concept: {
         html, css: 'h1{animation:move 2s infinite}@keyframes move{to{transform:rotateX(30deg)}}',
       } }],
     }));
     const result = spawnSync(process.execPath, [path.join(skill, 'scripts/preview.cjs'),
-      '--input', 'review.json', '--out', 'review.html'], { cwd: dir, encoding: 'utf8' });
+      '--input', 'review.json', '--image', 'sample.png', '--out', 'review.html'], { cwd: dir, encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
     await page.goto(pathToFileURL(path.join(dir, 'review.html')).href);
     assert.equal(await page.locator('html').getAttribute('lang'), 'tr');
     assert.equal(await page.locator('#install').count(), 0);
     assert.equal(await options.count(), 1);
+    await frame.getByAltText('Order sample').evaluate(img => img.decode());
     assert.equal(await frame.locator('h1').evaluate(el => getComputedStyle(el).animationName), 'none');
     await openDetails('Pending approval');
     assert.equal(await page.locator('iframe').evaluate(el => el.contentDocument), null);
+    // Exercise the studies without relying on live photo or museum servers.
+    await page.route(/^https:\/\/(thumb\.wikimedia\.org|images\.metmuseum\.org)\//, route =>
+      route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20"/>'}));
+    await page.setViewportSize({ width: 390, height: 844 });
+    const study = name => pathToFileURL(path.join(skill, 'assets/studies', name + '.html')).href;
+    await page.goto(study('vapur') + '#tr');
+    const departure = page.locator('#times summary time').first();
+    await page.locator('#day').selectOption('holiday');
+    assert.equal(await departure.textContent(), '07:00');
+    await page.locator('#from').selectOption('r');
+    // Karaköy → Eminönü has an arrival and a later onward departure in separate tables.
+    assert.equal(await page.locator('#count').textContent(), '40 sefer');
+    assert.equal(await page.locator('#times summary time').nth(1).textContent(), '07:25');
+    await page.locator('#to').selectOption('k');
+    const time = page.locator('#after');
+    await time.fill('2040');
+    await time.press('Enter');
+    assert.equal(await departure.textContent(), '21:00'); // No boarding at 20:55.
+    await page.locator('#swap').click();
+    assert.equal(await page.locator('#times summary').first().locator('time').count(), 1);
+    await time.fill('24:50');
+    await time.press('Enter');
+    assert.ok(await page.locator('#timeError').isVisible());
+    assert.equal(await page.locator('#times summary').count(), 0);
+    assert.ok(await fit(page.locator('html')));
+
+    await page.goto(study('hokusai'));
+    await page.locator('#compare').click();
+    await page.locator('#divider').press('ArrowRight');
+    assert.equal(await page.locator('#divider').inputValue(), '51');
+    await page.getByRole('button', { name: 'JP2972' }).click();
+    assert.equal(await page.locator('#record').getAttribute('href'), 'https://www.metmuseum.org/art/collection/search/56353');
+    assert.equal(await page.locator('#partner').inputValue(), 'JP1847');
+    await page.getByRole('button', { name: /Tama River/ }).click();
+    assert.ok(await page.locator('#compare').isHidden());
+    assert.ok(await fit(page.locator('html')));
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

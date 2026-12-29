@@ -198,6 +198,7 @@ async function run() {
       await click('Critique');
       const critique = await next('generate');
       assert.equal(critique.intent, 'critique');
+      assert.equal(critique.history.at(-1).brief, 'Focus on the button');
       assert.equal(critique.current.name, 'Lead action');
       assert.equal(critique.current.parts[0].styles['border-radius'], '18px');
       assert.equal((await connect()).requestId, critique.requestId);
@@ -274,7 +275,8 @@ async function run() {
     events.length = 0;
     const live = await browser.newPage({ viewport: { width: 1120, height: 760 } });
     live.setDefaultTimeout(6000);
-    const design = inspect(live, { ...config, focus: 'design', selector: '#title' }, e => events.push(e));
+    process.chdir(path.resolve(__dirname, '../..'));
+    const design = inspect(live, { ...config, focus: 'design', selector: '#title', images: ['assets/wdes.png'] }, e => events.push(e));
     const dock = live.locator('[data-wdes-live]');
     const button = name => dock.getByRole('button', { name, exact: true });
     await dock.locator('#direction').waitFor();
@@ -312,7 +314,7 @@ async function run() {
       document.body.append(field);
     });
     const layout = {
-      html: '<main><h1>Intercity</h1><details><summary>Departures</summary>14:32</details></main>',
+      html: '<main><h1>Intercity</h1><details><summary>Departures</summary>14:32</details><img src="wdes.png" alt="Rail" width="40"></main>',
       css: 'main{display:grid;grid-template-columns:2fr 1fr}@media(max-width:500px){main{display:block}}',
     };
     const listeningForConcept = connect(null, undefined, true, true);
@@ -322,6 +324,7 @@ async function run() {
     await button('Generate').click();
     const request = await listeningForConcept;
     assert.equal(request.direction, 'concept');
+    assert.deepEqual(request.images, ['wdes.png']);
     const maskedOriginal = fs.readFileSync(request.view.path);
     assert.equal(request.view.concept, undefined);
     const proposeLayout = (requestId, concept) => JSON.stringify({ selector: request.selector, requestId,
@@ -335,6 +338,7 @@ async function run() {
     const dialog = dock.locator('dialog[open]');
     const frame = dock.frameLocator('iframe');
     await frame.getByText('Intercity').waitFor();
+    await frame.getByAltText('Rail').evaluate(img => img.decode());
     assert.equal(await frame.locator('html').getAttribute('lang'), 'tr');
     assert.equal(await dialog.locator('iframe').evaluate(el => el.contentDocument), null);
     assert.equal(await live.locator('body h1').count(), 1);
@@ -349,10 +353,15 @@ async function run() {
     assert.equal(await live.locator('#title').evaluate(el => el.style.color), '');
     const refine = connect(null, undefined, true, true);
     await dock.getByText('Codex', { exact: true }).waitFor();
-    await dock.locator('#brief').fill('Make it a night service');
+    await dock.locator('#brief').fill('Keep the hierarchy, take the color from option two and show a night service.');
     await button('Generate').click();
     const nextLayout = await refine;
     assert.deepEqual(nextLayout.current, { name: 'New hierarchy', concept: layout });
+    assert.deepEqual(nextLayout.directions, {
+      requestId: request.requestId, selected: 1,
+      variants: JSON.parse(proposeLayout(request.requestId, layout)).variants,
+    });
+    assert.doesNotMatch(JSON.stringify(nextLayout), /srcdoc|data:image/);
     assert.ok(maskedOriginal.equals(fs.readFileSync(nextLayout.view.path)),
       'The concept dialog must not cover the masked original during refinement.');
     assert.ok(fs.existsSync(nextLayout.view.concept.path));
@@ -360,9 +369,23 @@ async function run() {
     assert.equal(await dock.locator('#brief').isDisabled(), true);
     await live.keyboard.press('Escape');
     assert.equal(await dialog.count(), 1);
-    assert.equal((await connect(proposeLayout(nextLayout.requestId, { ...layout,
-      html: layout.html.replace('Intercity', 'Night train') }))).event, 'previews');
+    const blended = JSON.parse(proposeLayout(nextLayout.requestId, {
+      html: layout.html.replace('Intercity', 'Night train'), css: layout.css + 'h1{color:purple}',
+    }));
+    blended.variants.pop();
+    assert.equal((await connect(JSON.stringify(blended))).event, 'previews');
     await frame.getByText('Night train').waitFor();
+    assert.equal(await frame.locator('h1').evaluate(el => getComputedStyle(el).color), 'rgb(128, 0, 128)');
+    const again = connect();
+    await dock.getByText('Codex', { exact: true }).waitFor();
+    await dock.locator('#direction').selectOption('critique');
+    await dock.locator('#brief').fill('What carried over from the second direction?');
+    await button('Critique').click();
+    const review = await again;
+    assert.deepEqual(review.directions, nextLayout.directions);
+    assert.equal(review.current.concept.html, blended.variants[0].concept.html);
+    assert.equal((await connect(JSON.stringify({ selector: request.selector, requestId: review.requestId,
+      message: 'Only its color.' }))).event, 'previews');
     await button('Previous').click();
     await frame.getByText('Intercity').waitFor();
     for (const width of [320, 390, 1280]) {
@@ -418,6 +441,14 @@ async function run() {
     const card = live.locator('#return');
     await button('Pick').click();
     await card.click({ position: { x: 4, y: 4 } });
+    const separate = connect();
+    await dock.getByText('Codex', { exact: true }).waitFor();
+    await button('Generate').click();
+    const fresh = await separate;
+    assert.equal(fresh.directions, undefined);
+    assert.deepEqual(fresh.history, []);
+    assert.equal((await connect(JSON.stringify({ selector: fresh.selector, requestId: fresh.requestId,
+      message: 'Check the return method.' }))).event, 'previews');
     await button('Tools').click();
     await dock.locator('.variants button').filter({ hasText: 'Action first' }).click();
     const bounds = await card.boundingBox();

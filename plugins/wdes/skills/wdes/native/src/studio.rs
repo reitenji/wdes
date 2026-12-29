@@ -14,7 +14,7 @@ const DIRECTIONS: [&str; 3] = ["signature", "focus", "story"];
 
 #[derive(clap::Args)]
 pub struct Args {
-    /// One short description of the product and task.
+    /// Find a reference by product or task. The brief stays out of the export.
     #[arg(default_value = "")]
     brief: String,
     /// Use a specific product ID from --list.
@@ -56,12 +56,26 @@ struct Product {
 struct Notes {
     name: String,
     task: String,
+    // Changing research prompts must not invalidate saved wdes.studio.v1 recipes.
+    #[serde(skip_serializing)]
+    research: Research,
     composition: String,
+    #[serde(skip_serializing)]
+    focus: String,
+    #[serde(skip_serializing)]
+    story: String,
     signature: String,
     #[serde(rename = "type")]
     typography: String,
     avoid: String,
     test: String,
+}
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Research {
+    style: String,
+    screen: String,
+    flow: String,
 }
 impl Product {
     fn notes(&self, lang: &str) -> &Notes {
@@ -240,13 +254,11 @@ fn design(p: &Product, r: &Recipe) -> Result<Value> {
     };
     let light = palette(&p.paper, &p.ink, &r.accent)?;
     let dark = palette("#16181c", "#f5f4ee", &r.accent)?;
-    let tr = r.lang == "tr";
-    let plan=match (r.direction.as_str(),tr){
-        ("focus",true)=>"Karar için gereken bilgileri ve eylemi yan yana getir. İkincil ayrıntılara daha az yer ver.",
-        ("focus",false)=>"Group the decision facts with the action. Reduce the space given to secondary details.",
-        ("story",true)=>"Konuyu görsel veya örnekle tanıt. Açıklamanın ardından ilgili eyleme geç.",
-        ("story",false)=>"Introduce the subject with an image or example. Let the explanation lead into the action.",
-        _=>&p.notes(&r.lang).composition
+    let notes = p.notes(&r.lang);
+    let plan = match r.direction.as_str() {
+        "focus" => &notes.focus,
+        "story" => &notes.story,
+        _ => &notes.composition,
     };
     Ok(
         json!({"schema":"wdes.studio.v1","recipe":r,"identity":identity,"notes":p.notes(&r.lang),
@@ -259,7 +271,7 @@ pub fn style(path: &Path) -> Result<Value> {
         path.is_file() && path.metadata()?.len() < 65536,
         "Expected a small Studio system.json file"
     );
-    let raw: Value = serde_json::from_slice(&fs::read(path)?)?;
+    let mut raw: Value = serde_json::from_slice(&fs::read(path)?)?;
     let r: Recipe =
         serde_json::from_value(raw["recipe"].clone()).context("Expected a WDES Studio recipe")?;
     let products = catalog()?;
@@ -268,6 +280,17 @@ pub fn style(path: &Path) -> Result<Value> {
         .find(|p| p.id == r.profile)
         .context("Unknown profile")?;
     let rebuilt = design(p, &r)?;
+    // Only the layout sentence differed in the original v1 focus and story exports.
+    let original = match (r.direction.as_str(), r.lang.as_str()) {
+        ("focus", "tr") => Some("Karar için gereken bilgileri ve eylemi yan yana getir. İkincil ayrıntılara daha az yer ver."),
+        ("focus", "en") => Some("Group the decision facts with the action. Reduce the space given to secondary details."),
+        ("story", "tr") => Some("Konuyu görsel veya örnekle tanıt. Açıklamanın ardından ilgili eyleme geç."),
+        ("story", "en") => Some("Introduce the subject with an image or example. Let the explanation lead into the action."),
+        _ => None,
+    };
+    if original.is_some_and(|text| raw["layout"] == text) {
+        raw["layout"] = rebuilt["layout"].clone();
+    }
     ensure!(
         raw == rebuilt,
         "This system differs from its recipe. Re-export the file from Studio."
@@ -314,7 +337,7 @@ fn css(system: &Value) -> String {
     );
     out
 }
-fn markdown(system: &Value) -> String {
+fn markdown(system: &Value, research: &Research) -> String {
     let r = &system["recipe"];
     let notes = &system["notes"];
     let tr = r["lang"] == "tr";
@@ -338,10 +361,15 @@ fn markdown(system: &Value) -> String {
         ]
     };
     let mut out = format!(
-        "# {}\n\nWDES · {} · {}\n",
+        "# {}\n\nWDES · {} · {} · {}\n",
         notes["name"].as_str().unwrap(),
         r["profile"].as_str().unwrap(),
-        r["direction"].as_str().unwrap()
+        r["direction"].as_str().unwrap(),
+        if tr {
+            "Örnek tasarım"
+        } else {
+            "Design reference"
+        }
     );
     for (title, key) in titles
         .iter()
@@ -353,8 +381,27 @@ fn markdown(system: &Value) -> String {
             &notes[key]
         };
         out.push_str(&format!("\n## {title}\n\n{}\n", value.as_str().unwrap()));
+        if key == "task" {
+            let [heading, style, screen, flow] = if tr {
+                ["Tasarım soruları", "Görsel dil", "Ekran", "Akış"]
+            } else {
+                ["Design questions", "Visual language", "Screen", "Flow"]
+            };
+            out.push_str(&format!(
+                "\n## {heading}\n\n- **{style}** {}\n- **{screen}** {}\n- **{flow}** {}\n",
+                research.style, research.screen, research.flow
+            ));
+        }
         if key == "layout" && *value != notes["composition"] {
-            out.push_str(&format!("\n{}\n", notes["composition"].as_str().unwrap()));
+            let other = if tr {
+                "Alternatif düzen"
+            } else {
+                "Alternative layout"
+            };
+            out.push_str(&format!(
+                "\n### {other}\n\n{}\n",
+                notes["composition"].as_str().unwrap()
+            ));
         }
     }
     out.push_str("\n## CSS\n\n```css\n");
@@ -404,6 +451,10 @@ pub fn run(args: Args) -> Result<()> {
         lang: args.lang.clone(),
     };
     let system = design(&products[index], &recipe(&products[index], &args.direction))?;
+    let research: Vec<_> = products
+        .iter()
+        .map(|p| &p.notes(&args.lang).research)
+        .collect();
     let candidates = hits
         .iter()
         .take(3)
@@ -412,15 +463,21 @@ pub fn run(args: Args) -> Result<()> {
     let selection = json!({"reason":reason,"matches":candidates,"ambiguous":hits.len()>1&&hits[0].2==hits[1].2&&args.profile.is_none()});
     if let Some(dir) = args.out {
         let mut systems = vec![];
-        for p in &products {
+        for (p, questions) in products.iter().zip(&research) {
             let mut views = vec![];
             for d in DIRECTIONS {
                 let s = design(p, &recipe(p, d))?;
-                views.push(json!({"system":s,"css":css(&s),"markdown":markdown(&s)}));
+                views.push(json!({"system":s,"css":css(&s),"markdown":markdown(&s, questions)}));
             }
             systems.push(views);
         }
-        let data = json!({"index":index,"direction":DIRECTIONS.iter().position(|&d|d==args.direction),"systems":systems,"selection":selection});
+        let data = json!({
+            "index": index,
+            "direction": DIRECTIONS.iter().position(|&d|d==args.direction),
+            "systems": systems,
+            "selection": selection,
+            "research": research
+        });
         let page = PAGE
             .replace("__STYLE__", include_str!("../../assets/studio.css"))
             .replace("__JS__", include_str!("../../assets/studio.js"))
@@ -432,7 +489,7 @@ pub fn run(args: Args) -> Result<()> {
         fs::create_dir(&dir).context("Choose a new output directory")?;
         for (name, data) in [
             ("index.html", page),
-            ("DESIGN.md", markdown(&system)),
+            ("DESIGN.md", markdown(&system, research[index])),
             ("tokens.css", css(&system)),
             ("system.json", serde_json::to_string_pretty(&system)?),
         ] {
@@ -442,7 +499,9 @@ pub fn run(args: Args) -> Result<()> {
     }
     println!(
         "{}",
-        serde_json::to_string_pretty(&json!({"selection":selection,"system":system}))?
+        serde_json::to_string_pretty(
+            &json!({"selection":selection,"system":system,"research":research[index]})
+        )?
     );
     Ok(())
 }

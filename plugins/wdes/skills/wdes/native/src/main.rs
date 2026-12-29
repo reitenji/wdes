@@ -99,6 +99,9 @@ enum Command {
         /// Start with coordinated design, typography, text wrapping, spacing or color previews.
         #[arg(long, value_parser = ["design", "typeset", "wrap", "layout", "colorize"])]
         focus: Option<String>,
+        /// Allow a project-relative photo in isolated concepts. Repeat for more images.
+        #[arg(long = "image", conflicts_with_all = ["once", "undo"])]
+        images: Vec<String>,
         /// Select one unique element initially instead of the entire page.
         #[arg(long)]
         selector: Option<String>,
@@ -235,6 +238,7 @@ fn run(command: Command) -> Result<u8> {
             demo: _,
             lang,
             focus,
+            images,
             selector,
             once,
             edit,
@@ -252,9 +256,12 @@ fn run(command: Command) -> Result<u8> {
                 focus
                     .as_deref()
                     .unwrap_or(if once { "typeset" } else { "design" }),
-                once,
-                edit,
-                undo,
+                wdes_native::live::SessionOptions {
+                    once,
+                    edit,
+                    undo,
+                    images,
+                },
             )?;
             return Ok(0);
         }

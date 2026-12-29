@@ -20,7 +20,7 @@ Default read-only. Locate the project's scoped instructions, design decisions, f
 
 ## plan — design and implementation plan
 
-Describe product purpose, audience, primary tasks, information architecture and content priority. Identify existing patterns; for greenfield work choose a coherent visual direction based on the brief, not a fashionable template. Define page structure, primary/secondary actions, responsive behavior, relevant states, typography and token roles, existing reusable components, files/contracts in scope and acceptance checks. If there are materially different viable directions, explain trade-offs briefly; do not invent a redesign requirement. Read the relevant rule categories. No file edits unless requested.
+Describe product purpose, audience, primary tasks, information architecture and content priority. Identify existing patterns and [research any open design decision](../commands/reference.md#research-the-open-decision). Define page structure, primary/secondary actions, responsive behavior, relevant states, typography and token roles, existing reusable components, files/contracts in scope and acceptance checks. Explain trade-offs briefly when different directions are viable. Read the relevant rule categories. No file edits unless requested.
 
 ## build — implement
 

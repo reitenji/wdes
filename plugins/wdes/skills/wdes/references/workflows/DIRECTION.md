@@ -1,8 +1,38 @@
-# Art direction for an existing or proposed page
+# Art direction for pages and components
 
-For a trusted static page use [Refine](REFINE.md) to render candidates, inspect the blind previews and evaluate the task at multiple widths. Use the steps below for custom direction, including when preset candidates miss the purpose of the page.
+## Choose the scope
 
-Use this workflow for page-level visual work. Complete the choice yourself within the authorized scope. Keep exploratory files outside the deliverable. For a review, use temporary browser styles or existing variants and leave source untouched.
+Start with the decision someone needs to make and a detail unique to this product. Read the surrounding page for context. Respect the requested area, direction, option count and permission to edit. Keep studies outside the deliverable. For a review, leave source untouched.
+
+- **New page or substantial redesign with an open direction.** [Research the open question](../commands/reference.md#research-the-open-decision) and [develop three directions](#develop-three-directions) before consulting Studio.
+- **Section, component or dialog.** Find the product detail that should lead here. Use the surrounding type, imagery and spacing to make it feel at home. If the decision is genuinely open, try two or three quick arrangements with the same content. Vary what the person sees or does first. Keep the neighbors and global styles untouched. If the selection is too narrow, explain why and propose any wider change separately.
+- **Precise fix or approved composition.** Make the requested change directly when authorized. Check the affected behavior in place. Skip exploration and new artwork.
+
+When comparing studies, look at the strongest competing idea. What could someone tell at a glance there that they would have to guess or remember here? If it changes the decision, bring that evidence into the stronger composition and check it again.
+
+For a section or component, inspect it with its neighbors on a phone and desktop. [Try the interaction](CRAFT.md#follow-a-choice-through-the-page) that reveals the design. Compare with the original where available, address a visible weakness and inspect the same state again. Use the page checks below only where they help this decision.
+
+## Develop three directions
+
+Keep familiar controls and the existing design system on established products. For a trusted static page, [Refine](REFINE.md) can render comparisons at multiple widths. If the user only wants advice, stay in the discussion.
+
+**Find the idea before picking a layout.** Read the actual words, inspect the available imagery and follow one consequential choice. Identify something a neighboring product in the same category could not reuse. For a pair made to measure, it could be the difference between left and right. For a spare part, it could be the shape of the mounting point. The first might call for mirrored controls beside a pair of outlines. The second might call for a close-up with a fit check before purchase. Both are shops. A category cannot make that decision.
+
+Decide what the brand should feel like, which part of the subject carries it, how lettering relates to it and which familiar convention you have a reason to change. Use [references](../commands/reference.md#research-the-open-decision) to resolve a specific uncertainty. Find an analogue outside the usual template when useful. A garment pattern can suggest how to annotate fit. Credit actual sources, keep project data local and invent no brand history.
+
+**Make three competing ideas.** Start each from a blank composition with the same facts, source assets and task. Name each for its premise. Change the opening subject or viewpoint, the spatial relationship to the key decision and the way a visitor explores it. Set a specific crop, type relationship and behavior for each. On a work tool, explore how people compare, investigate and recover while keeping standard controls. A quiet solution can win. Avoid assigning every product the same set of three styles.
+
+Render the three as inexpensive studies outside the project before investing in one. Use [Preview](PREVIEW.md) or [Live](LIVE.md) for structure, and a local prototype when a real interaction determines the design. Look at the first view on a phone and a wide screen. Cover the logo and compare the silhouettes. If two ideas collapse to the same image and column of text, rebuild one around a different product relationship. Preserve useful simplicity when a task needs it. If rendering is unavailable, call them sketches and name what remains unverified.
+
+**Choose by looking.** Inspect the strongest studies without their pitches. Name one specific weakness, revise the composition and inspect that same state again. Keep a change only if it improves the task or character without losing the other. Use the tests below as relevant. When asked to build, implement one cohesive result and briefly explain the decision. When asked for alternatives, show the studies and their tradeoffs. Respect user choices in subsequent revisions.
+
+## Direct the imagery
+
+Inspect the real files before placing them. Choose the view that proves the product detail or relationship, then fit type and controls around its negative space. Plan the phone crop separately. Use the actual product, approved identity and original interface data whenever available. If the material is missing, decide whether an original asset will carry meaning before spending time on it.
+
+When useful and permitted, use the host's image tool to create an original photograph, illustration or texture. Describe the subject, viewpoint, material, light, placement of empty space, intended crop and details that must stay true. Inspect the result at its final size. For diagrams or a graphic derived from data, construct it from the actual values. Keep text and actions in accessible HTML. Reject invented product details, testimonials, marks and claims. Identify illustrative work. Never send private source assets to an external service without permission.
+
+With no image tool or no suitable rights, use a real local detail, purposeful typesetting, or an original diagram. If the missing asset is essential to fidelity, say so. [Supply approved local photos](PREVIEW.md#use-local-images) to the isolated preview by name.
 
 ## Read the page before changing it
 
@@ -24,11 +54,11 @@ Read the lead aloud and mark the smallest units of meaning. Include the short su
 - **Compare actual line endings.** Inspect the rendered words, including text split by inline markup. Use [wrap trials](COMPARE.md) or equivalent browser overrides on short titles and supporting sentences. Test natural flow, `pretty` and `balance` with identical size and spacing. Read each version aloud again. Even widths can still separate a phrase. Prefer the clearest grouping. Try adjusting the measure or grouping a short phrase with a wrapping inline block when necessary. Allow it to reflow under enlargement and translation. Avoid global no-wrap, hard-coded breaks and shrinking body text.
 - **Read across the page.** Point to the subject, its caption and the decisive fact or choice in turn. If the eye has to backtrack, bring them together. Identify the single comparison people make most often. Align like values and units on a shared edge with tabular figures where helpful. Keep exceptions recognizable and totals distinct. Check how the last item reads in an incomplete grid.
 
-Apply this test to both compositions. Keep a clear reading path even when the expressive version wins.
+Apply this test to the finalists. Keep a clear reading path even when the expressive version wins.
 
-## Build two competing compositions
+## Compare character and task
 
-Render both at the **same** sizes with the actual content. Change the allocation of space between elements, the alignment or the ordering of supporting information. A different accent or a slightly different font size alone is insufficient. Use reversible browser overrides, temporary copies with intact asset paths or an existing component preview. Keep private captures local.
+Use these as two ways to test the best studies at the **same** sizes with actual content. Use reversible browser overrides, temporary copies with intact asset paths or an existing component preview. Keep private captures local.
 
 1. **Lead with character.** Push the defining relationship until the page reads clearly at a glance. Let the distinctive shape carry the composition. Align type to a meaningful edge in the art or the information. Match the optical edges of the visible glyphs and drawing, accounting for side bearings, transparent margins and italic overhang.
 2. **Lead with the task.** Recompose the surrounding material so the next useful content arrives sooner or reads more easily. Combine related supporting information, resolve ambiguous gaps, and remove redundant framing. Keep the same facts, controls, reading order and usable target sizes. Test the longest actual strings and a smaller device.
@@ -79,7 +109,7 @@ During the final layout comparison include [text resizing and spacing trials](CO
 
 View the captures at normal size and then as thumbnails. Cover the brand name. Check whether the subject and intended character are still recognizable. Read one full paragraph or complete the real primary interaction. Prefer the version that keeps the defining relationship **and** improves the task. Fewer warnings, less scrolling and larger type are each insufficient on their own.
 
-If the stronger composition pushes the anchor away or the faster version loses character, **render a third composition**. Keep the distinctive scale, line shape and art from the first. Borrow grouping and sequencing from the second. Reclaim space from duplicated rows, disconnected captions and optical gaps first. Keep spacing meaningful between unlike groups. Recheck both the protected relationship and the anchor. For a split editorial title, reject a single-line shortcut when a stacked version fits and improves the reading position. On a dense utility screen, reject an oversized heading that displaces essential data.
+If the stronger composition pushes the anchor away or the faster version loses character, **render a revision**. Keep the distinctive scale, line shape and art from one. Borrow grouping and sequencing from the other. Reclaim space from duplicated rows, disconnected captions and optical gaps first. Recheck the protected relationship and the anchor. On a dense utility screen, reject an oversized heading that displaces essential data.
 
 Use [compare](COMPARE.md) with `--selector` for the lead and `--anchor` for the next element, placing the baseline first. Check changes in line count, per-line widths, text size, anchor position and visibility at each width. If the CLI is unavailable, inspect equivalent browser geometry and screenshots. Check both sides of a changed breakpoint and ensure the identity survives font fallback, longer copy, text resizing and the smallest supported width. Inspect tap targets and keyboard focus after regrouping. Avoid forced line breaks that clip or lose meaning in other languages.
 

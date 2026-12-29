@@ -31,6 +31,10 @@ Use 2 to 50 steps with at least one interaction and a final assertion. Keep the 
 | `expect_in_view` | None | Wait for the whole target to be in the viewport and exposed, without scrolling |
 | `expect_text`, `expect_value` | `value` string | Match normalized text or a control's current value |
 
+## Check the keyboard path
+
+Each `press` focuses its target first. To verify natural focus order, use page-level keystrokes from a fresh load without setting focus in the test. For a modal, Tab to the opener, press Enter and check `document.activeElement` inside the dialog. Trace Tab and Shift+Tab across both boundaries, then press Escape and verify that focus returns to the opener.
+
 ## Check what stays in view
 
 A rendered element can be below the fold or behind a fixed bar. Use `expect_visible` for a rendered state. Use `expect_in_view` only when the person needs to see that target at this step. Place the checks immediately after the change, before another interaction can scroll the page.

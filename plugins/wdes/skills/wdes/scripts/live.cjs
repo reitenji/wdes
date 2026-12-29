@@ -17,7 +17,9 @@ const allowed = new Set([
 
 // Only the declaration map can touch the original nodes. Structural concepts
 // are separate sandbox documents and are never candidates for a source edit.
-function parseVariants(text) {
+const loadImages = typeof conceptImages === 'function' ? conceptImages : require('./concept.cjs').loadImages;
+
+function parseVariants(text, images) {
   const { selector, variants = [], requestId, message, lang } = JSON.parse(text);
   if (message !== undefined && (!requestId || typeof message !== 'string' ||
       !message.trim() || message.length > 1200)) throw Error('Invalid assistant response.');
@@ -51,7 +53,7 @@ function parseVariants(text) {
     if (concept !== undefined) {
       if (styles !== undefined || parts !== undefined) throw Error('Keep concepts separate from style edits.');
       const compile = typeof conceptDocument === 'function' ? conceptDocument : require('./concept.cjs');
-      return { name: name.trim(), concept, srcdoc: compile(concept, lang) };
+      return { name: name.trim(), concept, srcdoc: compile(concept, lang, images) };
     }
     validateStyles(styles);
     const item = { name: name.trim(), styles };
@@ -147,6 +149,7 @@ function editorFor(config) {
 }
 
 async function inspect(page, config, emit) {
+  const images = loadImages(config.images);
   const original = new URL(config.url);
   const file = original.protocol === 'file:' ? fileURLToPath(original) : null;
   let stamp = file && revision(file)?.id;
@@ -198,13 +201,17 @@ async function inspect(page, config, emit) {
     }));
     const width = Math.min(size.width, 4096);
     const height = Math.min(size.height, 14000, Math.floor(20000000 / width));
+    const privateFields = 'body :is(input, textarea, [contenteditable], iframe)';
+    const maskColor = '#495064';
     const png = await page.screenshot({
       fullPage: true, clip: { x: 0, y: 0, width, height }, scale: 'css', timeout: 8000,
       // A modal renders in the top layer, independently of its host.
       style: ':host([data-wdes-live]), [data-wdes-live] { visibility: hidden !important } ' +
-        ':host([data-wdes-live]) dialog[open] { opacity: 0 !important }',
-      mask: [page.locator('body :is(input, textarea, [contenteditable], iframe):visible')],
-      maskColor: '#495064',
+        ':host([data-wdes-live]) dialog[open] { opacity: 0 !important } ' +
+        // Chromium can round a mask one pixel away from the field on the first capture.
+        `${privateFields} { outline: 2px solid ${maskColor} !important; outline-offset: -1px !important; border-radius: 0 !important }`,
+      mask: [page.locator(privateFields + ':visible')],
+      maskColor,
     });
     if (!sameTarget(page.url(), original)) throw Error('Target changed.');
     const { dirname, join } = require('node:path');
@@ -249,6 +256,7 @@ async function inspect(page, config, emit) {
           initial = false;
         }
         for (const event of await handle.evaluate(state => state.events.splice(0))) {
+          if (event.event === 'generate' && images.size) event.images = [...images.keys()];
           agent?.observe(event);
           emit(event);
           if (editor && ((event.event === 'choice' && !event.concept) || event.event === 'undo')) {
@@ -270,7 +278,7 @@ async function inspect(page, config, emit) {
           let result;
           try {
             if (!reply && next.size > 16384) throw Error('Preview data must fit in 16 KiB.');
-            const data = parseVariants(reply || fs.readFileSync(config.variants, 'utf8'));
+            const data = parseVariants(reply || fs.readFileSync(config.variants, 'utf8'), images);
             const accepted = await handle.evaluate(({ panel }, value) => {
               if (!value.variants.every(item => item.concept || [item, ...(item.parts || [])].every(part =>
                   Object.entries(part.styles).every(([key, style]) => CSS.supports(key, style))))) return false;
@@ -519,7 +527,7 @@ async function runBrowser(config, chromium, executablePath) {
   }
 }
 
-module.exports = { inspect, parseVariants, sameTarget, browserTools, runBrowser };
+module.exports = { inspect, parseVariants, loadImages, sameTarget, browserTools, runBrowser };
 if (!module.parent) main().catch(error => {
   console.error(error.message);
   process.exitCode = 1;

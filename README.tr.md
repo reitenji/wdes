@@ -8,6 +8,15 @@
 
 Hangi trenin peronu değişti? **İlk hâli** ile **Pano** görünümlerini karşılaştır. [Serginin](https://reitenji.github.io/wdes/?example=exhibition#tr) son giriş saatini veya [ödemelerden sonra kalan tutarı](https://reitenji.github.io/wdes/?example=cash-flow#tr) bul. Telefon genişliğini dene ve seçtiğin tasarımın talebini kopyala. Demodaki veriler kurgusal. [Tek HTML dosyasını](plugins/wdes/skills/wdes/assets/preview.html) indirip çevrimdışı da açabilirsin.
 
+## Gerçek verilerle dene
+
+HTML dosyalarını indirip aç. Fotoğraf ve taramalar doğrudan kamuya açık kaynaklardan yüklenir. Her iki örnekte de İngilizce ve Türkçe arasında geçiş yapabilirsin.
+
+- [İstanbul vapurları](plugins/wdes/skills/wdes/assets/studies/vapur.html) · Karaköy’den Kadıköy’e 20:40 sonrasında yolcu alan ilk seferi bul. Tarife sabit bir kayıttır. Güncel değişiklikler için işletmenin sayfasına bak.
+- [Hokusai baskıları](plugins/wdes/skills/wdes/assets/studies/hokusai.html) · Büyük Dalga’nın iki baskısını karşılaştır, bir ayrıntıyı büyüt ve seçtiğin baskının The Met kaydını aç.
+
+## Hızlı kurulum
+
 Proje klasöründe [Skills CLI](https://github.com/vercel-labs/skills) ile kur. Claude Code veya Cursor için `codex` yerine `claude-code` ya da `cursor` yaz.
 
 ```sh
@@ -31,7 +40,13 @@ WDES Türkçe taleplerine Türkçe yanıt verir. Studio, Live’ın örnek dergi
 
 ![WDES Studio içinde göl evi rezervasyonunun gün ve saat seçimi, renkleri ve tasarım yönleri](docs/wdes-studio.png)
 
-Codex'te `$wdes studio Bir göl evi için Türkçe rezervasyon ekranı tasarla` yaz. WDES, 16 ürün türü arasından anahtar kelimelere göre bir öneri sunar. Stüdyoda aynı içeriği üç farklı düzende deneyebilir, renkleri ve boşlukları değiştirip sonucu açık ve koyu temada görebilirsin.
+Codex'te `$wdes Göl evimizin fotoğraflarıyla rezervasyon sayfasını tasarla. Misafirler tekneyle geliyor. Üç yaklaşım göster ve sefer olmayan bir günü dene.` yaz.
+
+Kapsamlı bir tasarımda asistan [üç farklı fikir geliştirir](plugins/wdes/skills/wdes/references/workflows/DIRECTION.md#develop-three-directions), telefonda ve masaüstünde inceler, en iyi fikrin zayıf kalan yanını düzeltir. Live’da “İlk tasarımın düzenini koru, üçüncünün kadrajını kullan” diyebilirsin. Live ve çevrimdışı önizleme için [yerel fotoğrafları](plugins/wdes/skills/wdes/references/workflows/PREVIEW.md#use-local-images) seçebilirsin.
+
+[Tek bir bölüm](plugins/wdes/skills/wdes/references/workflows/DIRECTION.md#choose-the-scope) için `$wdes Sadece tarih seçimini yeniden tasarla. Hangi günler tekne seferi olduğunu görebileyim.` yazabilirsin. Asistan takvimi açıkken ve tarih seçildikten sonra sayfa içinde kontrol eder. Sayfanın geri kalanını korur.
+
+Studio bir referans arşividir. 16 ürün türündeki örnekleri farklı yerleşim, renk ve boşluklarla inceleyebilirsin.
 
 Terminalde çalışıyorsan [kurulumdan](#kurulum) sonra şu komutla başla.
 
@@ -40,6 +55,8 @@ wdes-native studio "Göl evi rezervasyonu" --lang tr --out ornek
 ```
 
 Tarayıcıda `ornek/index.html` dosyasını aç. 9 Haziran'ı seçip dolu günden ilk uygun sefere geç. Eski saatin silindiğini ve yeni bir saat seçilene kadar onayın kapalı kaldığını kontrol et. Bu yerel örnek gerçek rezervasyon yapmaz.
+
+`$wdes plan Mobil rezervasyon ekranını oda sayfamızı örnek alarak tasarla. Seçtiği gün doluysa misafirin nasıl ilerleyeceğini göster.` Asistan [örneği inceler](plugins/wdes/skills/wdes/references/commands/reference.md#research-the-open-decision), hangi ayrıntıyı neden koruyacağını anlatır ve sonucu nasıl sınayacağını belirtir. Studio'da **Yerleşim**, **Karakter** ve **Kontrol** bölümlerinde birer soru görürsün. Üçü de `DESIGN.md` dosyasında ve komut çıktısının `research` alanında yer alır. Harici hesap gerekmez.
 
 **Dışa aktar** menüsünden CSS değişkenlerini, tasarım notlarını ve `system.json` dosyasını indir. Başlangıç dosyaları da `ornek` klasöründe bulunur. Seçilen tasarımı mevcut bir yerel HTML sayfasında denemek için `wdes-native refine --page index.html --system ornek/system.json --out deneme` çalıştır. Tarayıcıda seçimleri değiştirdiysen indirdiğin JSON yolunu kullan. Kaynak dosyaya yazmak için ayrıca `--apply` gerekir.
 

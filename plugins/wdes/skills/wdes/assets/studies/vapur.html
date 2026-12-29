@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: https://thumb.wikimedia.org; font-src data:; base-uri 'none'; form-action 'none'">
+<title>İstanbul · Ferry timetable</title>
+<style>
+:root{--ink:#0b283b;--quiet:#496272;--sea:#005a78;--sun:#ffb748;--line:#d4dee3;--pale:#edf4f6}
+*{box-sizing:border-box}
+body{color:var(--ink);background:#fff;margin:0;font:1rem/1.5 "Public Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,p{margin:0}
+button,select,input{font:inherit;color:inherit;cursor:pointer}
+a{color:inherit;text-underline-offset:.22em}
+button{border:0;background:none;min-height:44px;min-width:44px;padding:0;font-weight:600}
+button:active{opacity:.78}
+svg{flex:none;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:3px solid #0087c0;outline-offset:3px}
+.bar,main,footer{max-width:1192px;padding-inline:clamp(18px,4vw,54px);margin:auto}
+header{border-bottom:1px solid var(--line)}
+.bar,.brand,.tools,.external,.resultsHead,#filter,.fields{display:flex;align-items:center}
+.bar{justify-content:space-between;min-height:80px;gap:12px}
+.brand{font-size:1.18rem;font-weight:760;letter-spacing:-.035em;gap:11px;line-height:1.15}
+.brand svg{width:40px;color:var(--sea)}
+.tools,.external{gap:14px;font-weight:600;font-size:.9rem}
+.external{gap:5px;min-height:44px;text-decoration:none}
+.external:hover{text-decoration:underline}
+#lang{font-size:.87rem;border:1px solid var(--line);border-radius:50%;height:44px}
+#lang:hover,#now:hover{background:var(--pale)}
+main{display:grid;grid-template-columns:minmax(0, .8fr) minmax(0, 1.18fr);gap:clamp(30px,5.1vw,80px);align-items:start;margin-top:clamp(24px,4vw,54px)}
+aside{position:sticky;top:22px}
+.board{overflow:hidden;background:var(--ink);color:white;border-radius:16px}
+.scene{width:100%;aspect-ratio:1.78;display:block;object-fit:cover;object-position:50% 61%;color:#fff;background:#214c5d}
+.stops{display:grid;grid-template-columns:16px 1fr 50px;align-items:center;padding:9px clamp(18px,2.2vw,30px);column-gap:16px}
+.stops>svg{grid-row:1/3;width:16px;height:112px;color:var(--sun)}
+.stop{position:relative;grid-column:2;min-width:0;padding-block:17px}
+.stop:first-of-type{border-bottom:1px solid #ffffff47}
+.stop span{display:block;color:#bdd2de;font-size:.86rem;font-weight:500}
+.stop select{min-height:44px;font-size:clamp(1.55rem,2.45vw,2.1rem);letter-spacing:-.04em;font-weight:660;appearance:none;padding:0 23px 0 0;border:0;width:100%;background:var(--ink);line-height:1.3;color:white;border-radius:2px}
+.stop svg{position:absolute;right:1px;bottom:31px;pointer-events:none}
+#swap{grid-column:3;grid-row:1/3;width:50px;height:50px;border-radius:100%;background:var(--sun);color:var(--ink);display:grid;place-items:center}
+#swap:hover{background:#ffca77}
+.stops :focus-visible{outline-color:#ffdb9e}
+.note{display:flex;gap:9px;margin-block:18px;font-size:.88rem;color:var(--quiet)}
+.note svg{margin-top:1px}
+.note a{color:var(--sea)}
+h1{font-size:clamp(1.85rem,3vw,2.45rem);letter-spacing:-.05em;font-weight:740;line-height:1.14}
+.resultsHead{justify-content:space-between;gap:8px;margin:2px 0 20px}
+#count{font-size:.935rem;font-weight:550;color:var(--quiet);white-space:nowrap}
+#filter{align-items:end;gap:14px;margin-bottom:24px}
+#filter label{display:block;font-weight:580;font-size:.84rem}
+#filter label:first-child{flex:1}
+#filter select,#after,#now{font:inherit;font-size:1rem;border:1px solid #b5c5cd;border-radius:8px;background:white;height:48px;margin-top:5px;padding-inline:12px}
+#filter select{width:100%;display:block}
+#after{display:block;min-width:8.1rem;max-width:9.4rem;max-inline-size:100%;appearance:none}
+#after[aria-invalid=true]{border-color:#a2321e}
+#timeError{margin:-8px 0 12px;color:#a2321e}
+#now{display:flex;gap:7px;align-items:center;justify-content:center;color:var(--sea);font-weight:640}
+#now:is(:hover,:focus-visible){background:var(--pale)}
+.row{display:grid;align-items:center;grid-template-columns:1fr minmax(50px,.84fr) 1fr .88fr 20px;gap:8px;padding:0 17px}
+.labels{font-size:.82rem;font-weight:540;color:var(--quiet);padding-bottom:9px}
+.labels :nth-child(2){grid-column:3}
+summary{list-style:none;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+details{border-top:1px solid var(--line)}
+summary.row{min-height:66px;font-weight:630}
+summary:hover{background:#f3f7f8}
+summary time{font-size:1.38rem;letter-spacing:-.035em}
+summary time:first-of-type{font-weight:730}
+.track{height:1.5px;background:#97abb5;position:relative;margin-inline:0 13px}
+.track:before,.track:after{content:"";display:block;position:absolute;height:6px;width:6px;top:50%;border:2px solid #668493;background:white;transform:translateY(-50%);border-radius:100%}
+.track:after{right:0}
+.duration{font-size:.94rem;color:var(--quiet);font-weight:500}
+details[open]{background:var(--pale);color:var(--ink);border-top-color:transparent;border-radius:10px}
+details[open] summary{background:transparent}
+details[open] summary svg{transform:rotate(180deg)}
+details[open]+details{border-top-color:transparent}
+details[open] .track,details[open] .track:after{background:var(--sea)}
+details[open] .track:after,details[open] .track:before{border-color:var(--sea)}
+.stages{margin:0 17px;padding:13px 0 16px;border-top:1px solid #ccdce1;display:flex;gap:7px 13px;align-items:center;flex-wrap:wrap;font-size:.875rem}
+.stages strong{font-weight:690}
+.stages span{white-space:nowrap}
+.stages p{width:100%;color:#704000}
+#times{border-bottom:1px solid var(--line)}
+#times h2{font-size:.94rem;margin:20px 0 6px}
+#empty{padding:22px 0}
+#reset{color:var(--sea);text-decoration:underline}
+#more{display:block;color:var(--sea);margin:11px auto;padding-inline:15px}
+#more:hover,#reset:hover{text-decoration:underline}
+[hidden]{display:none!important}
+footer{border-top:1px solid var(--line);font-size:.8rem;color:var(--quiet);margin-top:40px;padding-block:22px 36px;display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-between}
+@media(max-width:920px){
+  main{grid-template-columns:minmax(0,.76fr) minmax(0,1.17fr);gap:24px}
+  .stops{padding:5px 16px;column-gap:9px;grid-template-columns:15px minmax(0,1fr) 44px}
+  #swap{width:44px;height:44px}
+  .stop select{font-size:1.42rem}
+  #filter{gap:8px}#filter select,#after,#now{padding-inline:8px;font-size:.92rem}
+  .row{padding-inline:12px}
+}
+@media(max-width:790px){
+  aside{position:static}main{display:block;margin-top:18px}
+  .bar,main,footer{max-width:660px}
+  .bar{min-height:64px}
+  .stops{padding:4px 18px;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:12px}
+  .stops>svg{display:none}
+  .stop{grid-column:auto;padding-block:10px}
+  .stop:first-of-type{border:0}
+  .stop select{font-size:clamp(1.23rem,4.6vw,1.55rem);padding-right:18px}
+  .stop svg{right:0;bottom:23px;width:15px}
+  #swap{grid-row:1;grid-column:2}
+  #swap svg{transform:rotate(-90deg)}
+  .scene{aspect-ratio:3.45;object-position:50% 59%}
+  .note{margin:12px 0 23px;font-size:.825rem}
+  .resultsHead{margin-bottom:15px}
+}
+@media(max-width:510px){
+  .bar{gap:6px}.tools{gap:7px}.brand{font-size:1.02rem;gap:5px}.brand svg{width:30px}
+  .external{font-size:.8rem}.board{border-radius:11px}
+  .row{grid-template-columns:1fr .72fr 1fr .82fr 18px;gap:4px;padding-inline:10px}
+  summary.row{min-height:60px}summary time{font-size:1.22rem}
+  .duration,.labels{font-size:.8rem}
+  #filter{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;margin-bottom:19px}
+  #filter label{min-width:0;font-size:.8rem}
+  #filter select,#now,#after{font-size:1rem;padding-inline:6px}
+  #after{min-width:0;width:6.8rem}
+  #now svg{display:none}
+  .stops{gap:9px;padding-inline:14px}
+  .stop span{font-size:.76rem}
+  .stages{display:grid;grid-template-columns:auto 1fr auto 1fr auto;margin-inline:11px;font-size:.83rem;gap:5px}
+  .stages [aria-hidden]{text-align:center}
+  .stages strong{display:block}
+  .stages p{grid-column:1/-1}
+  .stages span:last-of-type{grid-column:5}
+  .stages span:nth-of-type(2):nth-last-of-type(2){grid-column:2/5}
+  .note{margin-block:10px 17px}.resultsHead{margin-bottom:9px}
+  .note svg{width:16px}
+  h1{font-size:1.6rem}.scene{aspect-ratio:4.2}
+  #filter{margin-bottom:13px}
+  #filter select,#after,#now{height:44px}
+  .track{margin-right:10px}
+}
+@media(max-width:388px){
+  #filter{grid-template-columns:1fr auto}
+  #filter label:first-child{grid-column:1/-1}
+  #after{width:100%}#now{padding-inline:16px}
+  #now svg{display:block}
+  .brand{max-width:148px}
+  #count{font-size:.82rem}
+  .stops{gap:6px;padding-inline:9px}
+  .stop select{font-size:1.13rem;padding-right:15px}
+}
+@media(max-width:350px){
+  .brand svg{display:none}.tools .external svg{display:none}
+  .stops{grid-template-columns:1fr 44px;column-gap:10px}
+  #swap{grid-column:2;grid-row:1/3}
+  #swap svg{transform:none}
+  .stop{padding:4px 6px}
+  .stop svg{bottom:19px}.stop:first-of-type{border-bottom:1px solid #ffffff40}
+  .scene{display:none}
+  .stages{font-size:.8rem}
+  .row{padding-inline:7px}
+  .track{margin-right:4px}
+  .row{grid-template-columns:1fr .48fr 1fr .91fr 17px}
+}
+</style>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">
+      <svg viewBox="0 0 42 40" aria-hidden="true"><path d="M5 31l-3-9h38l-6 9m-26-9 3-11h20l3 11M9 16h23M14 17v4m7-4v4m7-4v4M15 10l1-6h8l1 6M3 34q5-4 10 0t10 0 10 0q3 2 6 0" stroke-width="2.3"/></svg>
+      <span data-i="Istanbul ferries|İstanbul vapurları"></span>
+    </div>
+    <div class="tools">
+      <a class="external" target="_blank" rel="noopener" href="https://sehirhatlari.istanbul/tr/seferler/ic-hatlar/istanbul-ici-hatlar/kadikoy-karakoy-eminonu-163/">
+        <span data-i="Official timetable|Resmî tarife"></span>
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg>
+      </a>
+      <button id="lang">TR</button>
+    </div>
+  </div>
+</header>
+<main>
+  <aside>
+    <div class="board">
+      <img class="scene" alt="" width="1280" onerror="this.hidden=true" src="https://thumb.wikimedia.org/wikipedia/commons/thumb/0/03/Istanbul_ferry_at_sunset_on_the_Bosphorus_-_Tarik_Kaan_Muslu.jpg/1280px-Istanbul_ferry_at_sunset_on_the_Bosphorus_-_Tarik_Kaan_Muslu.jpg">
+      <div class="stops">
+        <svg viewBox="0 0 16 112" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="M8 18v76" stroke-dasharray="2 5"/><circle cx="8" cy="104" r="5" fill="currentColor"/></svg>
+        <label class="stop"><span data-i="From|Nereden"></span><select id="from"></select>
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 8 7 7 7-7"/></svg>
+        </label>
+        <button id="swap"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V4m-5 5 5-5 5 5M16 4v16m-5-5 5 5 5-5"/></svg></button>
+        <label class="stop"><span data-i="To|Nereye"></span><select id="to"></select>
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 8 7 7 7-7"/></svg>
+        </label>
+      </div>
+    </div>
+    <div class="note">
+      <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.2"/></svg>
+      <p data-i="23 Dec 2026 · No live updates|23 Aralık 2026 · Canlı veri yok"></p>
+    </div>
+  </aside>
+  <section aria-labelledby="title">
+    <div class="resultsHead">
+      <h1 id="title" data-i="Departures|Sefer saatleri"></h1>
+      <span id="count" role="status"></span>
+    </div>
+    <div id="filter">
+      <label><span data-i="Schedule|Gün"></span>
+        <select id="day">
+          <option value="weekday" data-i="Weekday|Hafta içi"></option>
+          <option value="saturday" data-i="Saturday|Cumartesi"></option>
+          <option value="holiday" data-i="Sun. & holidays|Pazar ve tatil"></option>
+        </select>
+      </label>
+      <label><span data-i="From (24h)|Başlangıç saati"></span><input id="after" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" value="06:00" maxlength="5"></label>
+      <button id="now">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6l3 2"/></svg>
+        <span data-i="Now|Şimdi"></span>
+      </button>
+    </div>
+    <p id="timeError" hidden role="alert" data-i="Enter a time from 00:00 to 23:59, for example 1730.|00:00 ile 23:59 arasında bir saat yaz. Örneğin 1730."></p>
+    <div id="labels" class="labels row" aria-hidden="true">
+      <span data-i="Departs|Kalkış"></span><span id="arrival"></span><span data-i="Duration|Süre"></span>
+    </div>
+    <div id="times"></div>
+    <div id="empty" hidden><p id="message"></p><button id="reset"></button></div>
+    <button id="more" hidden></button>
+    <p class="note" data-i="Check cancellations with Şehir Hatları. All times are local to Istanbul. After-midnight sailings close out the previous service day. For public holidays choose Sun. & holidays.|İptalleri Şehir Hatları’ndan kontrol et. Saatler İstanbul saatidir. Gece yarısından sonraki seferler önceki tarife gününün sonundadır. Resmî tatillerde Pazar ve tatil seçeneğini kullan."></p>
+  </section>
+</main>
+<footer>
+  <span data-i="Independent study · Şehir Hatları schedule|Bağımsız çalışma · Şehir Hatları tarifesi"></span>
+  <span><span data-i="Photo|Fotoğraf"></span> · <a href="https://commons.wikimedia.org/wiki/File%3AIstanbul_ferry_at_sunset_on_the_Bosphorus_-_Tarik_Kaan_Muslu.jpg">Tarık Kaan Muslu</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></span>
+</footer>
+<script>
+// The columns in each direction mean departure, departure and arrival.
+// A dash is a skipped stop. Preserve the operator's day and boarding footnotes.
+const routes = [
+  { piers: 'kre', sailings: [
+    ["06:10 *","06:35 *","-"],
+    ["06:30 **","06:55 **","-"],
+    ["06:45 **","07:05 **","07:10 **"],
+    ["07:00","07:20","07:25"],
+    ["07:20","07:40","07:45"],
+    ["07:40","08:00","08:05"],
+    ["08:00","08:20","08:25"],
+    ["08:20","08:40","08:45"],
+    ["08:40","09:00","09:05"],
+    ["09:00","09:25","09:30"],
+    ["09:20","09:45","09:50"],
+    ["09:40","10:05","10:10"],
+    ["10:00","10:25","10:30"],
+    ["10:20","10:45","10:50"],
+    ["10:40","11:05","11:10"],
+    ["11:00","11:25","11:30"],
+    ["11:20","11:45","11:50"],
+    ["11:40","12:05","12:10"],
+    ["12:00","12:25","12:30"],
+    ["12:20","12:45","12:50"],
+    ["12:40","13:05","13:10"],
+    ["13:00","13:25","13:30"],
+    ["13:20","13:45","13:50"],
+    ["13:40","14:05","14:10"],
+    ["14:00","14:25","14:30"],
+    ["14:20","14:45","14:50"],
+    ["14:40","15:05","15:10"],
+    ["15:00","15:25","15:30"],
+    ["15:20","15:45","15:50"],
+    ["15:40","16:05","16:10"],
+    ["16:00","16:25","16:30"],
+    ["16:20","16:45","16:50"],
+    ["16:40","17:05","17:10"],
+    ["17:00","17:25","17:30"],
+    ["17:20","17:45","17:50"],
+    ["17:40","18:05","18:10"],
+    ["18:00","18:25","18:30"],
+    ["18:20","18:45","18:50"],
+    ["18:40","19:05","19:10"],
+    ["19:00","19:25","19:30"],
+    ["19:20","19:45","19:50"],
+    ["19:40","20:05","20:10"],
+    ["20:00","20:25","20:30"],
+    ["20:30","20:55 ***","21:00"],
+    ["21:00","21:00","-"],
+    ["21:30","21:30","-"],
+    ["22:00","22:00","-"],
+    ["22:30","22:30","-"],
+    ["23:00","23:00","-"],
+    ["23:30","23:30","-"],
+    ["00:00","00:00","-"],
+    ["00:30","00:30","-"],
+    ["01:00","01:00","-"]
+  ] },
+  { piers: 'rek', sailings: [
+    ["06:35 *","-","06:55 *"],
+    ["06:55 **","-","07:15 **"],
+    ["07:05 **","07:15 **","07:35 **"],
+    ["07:20","07:30","07:50"],
+    ["07:40","07:50","08:10"],
+    ["08:00","08:10","08:30"],
+    ["08:20","08:30","08:50"],
+    ["08:40","08:50","09:10"],
+    ["09:00","09:10","09:30"],
+    ["09:25","09:35","09:55"],
+    ["09:45","09:55","10:15"],
+    ["10:05","10:15","10:35"],
+    ["10:25","10:35","10:55"],
+    ["10:45","10:55","11:15"],
+    ["11:05","11:15","11:35"],
+    ["11:25","11:35","11:55"],
+    ["11:45","11:55","12:15"],
+    ["12:05","12:15","12:35"],
+    ["12:25","12:35","12:55"],
+    ["12:45","12:55","13:15"],
+    ["13:05","13:15","13:35"],
+    ["13:25","13:35","13:55"],
+    ["13:45","13:55","14:15"],
+    ["14:05","14:15","14:35"],
+    ["14:25","14:35","14:55"],
+    ["14:45","14:55","15:15"],
+    ["15:05","15:15","15:35"],
+    ["15:25","15:35","15:55"],
+    ["15:45","15:55","16:15"],
+    ["16:05","16:15","16:35"],
+    ["16:25","16:35","16:55"],
+    ["16:45","16:55","17:15"],
+    ["17:05","17:15","17:35"],
+    ["17:25","17:35","17:55"],
+    ["17:45","17:55","18:15"],
+    ["18:05","18:15","18:35"],
+    ["18:25","18:35","18:55"],
+    ["18:45","18:55","19:15"],
+    ["19:05","19:15","19:35"],
+    ["19:25","19:35","19:55"],
+    ["19:45","19:55","20:15"],
+    ["20:05","20:15","20:35"],
+    ["20:25","20:35","20:55"],
+    ["20:55 ***","21:05","21:25"],
+    ["21:00","-","21:20"],
+    ["21:30","-","21:50"],
+    ["22:00","-","22:20"],
+    ["22:30","-","22:50"],
+    ["23:00","-","23:20"],
+    ["23:30","-","23:50"],
+    ["00:00","-","00:20"],
+    ["00:30","-","00:50"],
+    ["01:00","-","01:20"]
+  ] }
+];
+const stops = {k:'Kadıköy', r:'Karaköy', e:'Eminönü'};
+const el = id => document.getElementById(id);
+const from = el('from'), to = el('to'), day = el('day'), after = el('after');
+let tr = location.hash === '#tr', limit = 7;
+const t = (english, turkish) => tr ? turkish : english;
+const chevron = 'M5 8l7 7 7-7';
+for (const select of [from,to]) {
+  for (const [code, name] of Object.entries(stops)) select.add(new Option(name, code));
+}
+to.value = 'e';
+function clock(time){
+  const [h,m] = time.split(':').map(Number);
+  return (h < 2 ? h + 24 : h) * 60 + m;
+}
+function departures(){
+  const result = [];
+  for(const {piers,sailings} of routes){
+    const start = piers.indexOf(from.value), end = piers.indexOf(to.value);
+    if(start >= end) continue;
+    // Eminönü's middle column is the onward departure. Use its arrival in the other table.
+    if(end === 1 && to.value === 'e') continue;
+    for(const row of sailings){
+      const first = row[start], last = row[end];
+      if(first === '-' || last === '-' || first.endsWith('***')) continue;
+      if(first.endsWith(' **') && day.value === 'holiday') continue;
+      if(first.endsWith(' *') && day.value !== 'weekday') continue;
+      const a = first.slice(0,5), b = last.slice(0,5);
+      const duration = end === 2 && clock(b) > clock(a) ? clock(b) - clock(a) : null;
+      result.push({row, piers, start, end, a, b:a === b ? '' : b, duration});
+    }
+  }
+  return result;
+}
+function add(parent, tag, text, cls){
+  const node = document.createElement(tag);
+  if(text != null) node.textContent = text;
+  if(cls) node.className = cls;
+  parent.append(node);
+  return node;
+}
+function showSailing(v, selected){
+  const detail = add(el('times'),'details');
+  const head = add(detail,'summary',null,'row');
+  const mins = v.duration ? v.duration + t(' min',' dk') : '—';
+  add(head,'time',v.a);
+  add(head,'span',null,'track');
+  add(head,v.b ? 'time' : 'span',v.b || '—');
+  add(head,'span',mins,'duration');
+  head.setAttribute('aria-label', [
+    stops[from.value], t('departure','kalkış'), v.a,
+    stops[to.value], el('arrival').textContent, v.b || t('not listed','belirtilmemiş'),
+    v.duration ? mins : ''
+  ].join(' '));
+  const icon = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  icon.setAttribute('viewBox','0 0 24 24');
+  icon.setAttribute('aria-hidden','true');
+  const path = document.createElementNS(icon.namespaceURI,'path');
+  path.setAttribute('d',chevron);
+  icon.append(path);
+  head.append(icon);
+  const steps = add(detail,'div',null,'stages');
+  for(let i=v.start; i<=v.end; i++){
+    if(v.row[i] === '-') continue;
+    if(i>v.start) add(steps,'span','→').setAttribute('aria-hidden','true');
+    const stop = add(steps,'span');
+    add(stop,'strong',stops[v.piers[i]]);
+    const time = i === v.end ? v.b : v.row[i].slice(0,5);
+    if(time) stop.append(' ' + time);
+  }
+  if(v.row.slice(v.start,v.end+1).some(stop=>stop.endsWith('***'))) add(steps,'p',t('No boarding at Karaköy on this sailing.','Bu sefer Karaköy’den yolcu almıyor.'));
+  if(!v.b) add(steps,'p',t('The timetable repeats the same time for both piers. Check the arrival with the operator.','İki iskele için aynı saat yazılmış. Varış saatini işletmeden doğrula.'));
+  else if(v.end === 1) add(steps,'p',t('The operator lists departure from Karaköy. Arrival is unspecified.','Karaköy saati iskeleden kalkışı gösterir. Varış saati belirtilmemiş.'));
+  detail.open = selected;
+}
+function render(){
+  const match = after.value.match(/^([01]?\d|2[0-3])[:.]?([0-5]\d)$/);
+  const invalid = after.value !== '' && !match;
+  el('timeError').hidden=!invalid;
+  after.setAttribute('aria-invalid',String(invalid));
+  if(invalid){
+    after.setAttribute('aria-describedby','timeError');
+    el('labels').hidden=el('more').hidden=el('empty').hidden=true;
+    el('times').replaceChildren();
+    el('count').textContent='';
+    return;
+  }
+  after.removeAttribute('aria-describedby');
+  if(match) after.value=match[1].padStart(2,'0')+':'+match[2];
+  const all = departures();
+  const rows = all.filter(item => !after.value || clock(item.a) >= clock(after.value));
+  const terminal = to.value !== 'r';
+  el('arrival').textContent = terminal ? t('Arrives','Varış') : t('Pier time','İskele saati');
+  el('count').textContent = rows.length + (tr ? ' sefer' : rows.length === 1 ? ' sailing' : ' sailings');
+  el('labels').hidden = !rows.length;
+  el('empty').hidden = !!rows.length;
+  el('message').textContent = all.length ?
+    t('There are no later departures on this service day.','Seçilen tarife gününde bu saatten sonra sefer yok.') :
+    t('This line does not serve this direction.','Bu hatta, bu yönde doğrudan sefer yok.');
+  el('reset').textContent = all.length ? t('Show the whole day','Tüm günü göster') : t('Reverse direction','Ters yöne bak');
+  el('reset').onclick = () => {
+    if(all.length){ after.value=''; after.focus(); update(); }
+    else { el('swap').click(); el('swap').focus(); }
+  };
+  el('times').replaceChildren();
+  let night = false;
+  for(const [i,row] of rows.slice(0,limit).entries()){
+    if(!night && clock(row.a) >= 1440){
+      add(el('times'),'h2',t('After midnight','Gece yarısından sonra'));
+      night = true;
+    }
+    showSailing(row, i === 0);
+  }
+  el('more').hidden = limit >= rows.length;
+  if(!el('more').hidden) el('more').textContent = t('All remaining departures','Kalan seferleri göster')+' ('+(rows.length-limit)+')';
+}
+function update(){limit=7; render()}
+function localize(){
+  document.documentElement.lang=tr ? 'tr':'en';
+  document.title=t('Istanbul · Ferry timetable','İstanbul · Vapur saatleri');
+  document.querySelectorAll('[data-i]').forEach(n=>n.textContent=t(...n.dataset.i.split('|')));
+  el('lang').textContent=t('TR','EN');
+  el('lang').setAttribute('aria-label',t('Türkçe','English'));
+  after.placeholder=t('All day','Tüm gün');
+  el('swap').setAttribute('aria-label',t('Reverse direction','Yönü değiştir'));
+  render();
+}
+el('lang').onclick=()=>{tr=!tr;localize()};
+el('swap').onclick=()=>{[from.value,to.value]=[to.value,from.value];update()};
+for(const select of [from,to]){
+  select.onchange=()=>{
+    if(from.value===to.value) (select===from?to:from).value = select.value==='k' ? 'e':'k';
+    update();
+  };
+}
+day.onchange=after.onchange=update;
+after.onkeydown=e=>{if(e.key==='Enter')update()};
+after.onfocus=()=>after.select();
+el('more').onclick=()=>{
+  const previous=limit;
+  const open=[...document.querySelectorAll('details')].map(x=>x.open);
+  limit=departures().length;
+  render();
+  const items=el('times').querySelectorAll('details');
+  open.forEach((b,i)=>items[i].open=b);
+  items[previous].querySelector('summary').focus();
+};
+el('now').onclick=()=>{
+  const fmt = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit',weekday:'short',hourCycle:'h23'});
+  const {hour,minute,weekday}=Object.fromEntries(fmt.formatToParts(new Date()).map(p=>[p.type,p.value]));
+  after.value = hour+':'+minute;
+  const week = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const index = (week.indexOf(weekday) + (Number(hour)<2 ? 6 : 0)) % 7;
+  day.value=index===6 ? 'saturday' : index===0 ? 'holiday' : 'weekday';
+  update();
+};
+localize();
+</script>
+</body>
+</html>

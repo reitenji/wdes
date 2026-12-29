@@ -51,6 +51,12 @@ async function run(){
     assert.equal(await page.evaluate(()=>document.activeElement.id),'theme');
     await page.locator('#directions button').first().click();
     await product.selectOption({label:'İzleme ve analiz paneli'});
+    const dashboard=JSON.parse(fs.readFileSync(path.join(__dirname,'../../references/studio/products.json'),'utf8'))
+      .find(p=>p.id==='dashboard').tr.research;
+    for(const [i,key] of ['screen','style','flow'].entries()){
+      await page.locator('.tablist button').nth(i).click();
+      assert((await page.locator('#advice').innerText()).includes(dashboard[key]));
+    }
     await page.getByRole('button',{name:'Hafta'}).press('Enter');
     const bars=page.locator('.picture svg rect');
     assert.equal(await bars.count(),7);
@@ -116,7 +122,7 @@ async function run(){
         page.locator('#downloads button').filter({hasText:name}).click({noWaitAfter:true})]);
       assert.equal(await file.failure(),null);
       assert.equal(file.suggestedFilename(),name);
-      const got=fs.readFileSync(await file.path(),'utf8');
+      const got=await require('node:stream/consumers').text(await file.createReadStream());
       const expected=fs.readFileSync(path.join(dir,'..','expected',name),'utf8');
       if(name.endsWith('.json'))assert.deepEqual(JSON.parse(got),JSON.parse(expected));
       else assert.equal(got,expected);

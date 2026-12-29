@@ -14,8 +14,10 @@
 
 Start with a consequential change someone can actually make. Look at the screen just before the choice, immediately after it and at review. A visitor should be able to tell what is possible, what changed and where to continue. Use the shortest path that answers those questions.
 
-- **Before.** Put a deciding constraint where alternatives are compared. A limit beside a capacity option can prevent a surprise later. Show the unit or time period beside a total when it affects the choice.
-- **After.** Keep the changed value and its consequence near the control. Distinguish a standing limit from an automatic substitution. Explain a replacement only when it happened, keep unaffected choices and make correction easy. Keep space for short feedback when its arrival would move the next target.
+Compare the state that carries the decision at narrow and wide widths. For a disclosure or dialog, [follow the keyboard path](JOURNEY.md#check-the-keyboard-path) with a real selection. Inspect the open content, then close it and check focus and retained choices. For a form or list, use the relevant validation, loading, empty or failure state and try recovery. Exercise the actual control by keyboard and touch when available. A static preview shows only the depicted state. Report any behavior still untested.
+
+- **Before.** Use the existing hierarchy to show what differs between the closest options, what that changes for this task and why. A timetable can put “Arrives 12 minutes earlier · no transfer” beside the arrival time.
+- **After.** Keep the active choice or relevant limit and its consequence visible where people decide what to do next. Distinguish a standing limit from an automatic substitution. Explain a replacement only when it happened, keep unaffected choices and make correction easy. Keep space for short feedback when its arrival would move the next target.
 - **Review.** Let the eye follow the same values into the summary. Align comparable numbers, keep units attached and separate the quantity, rate and total when people need to verify all three. Keep conditions above a commitment. A reversible preview can be available earlier.
 
 If the current choice becomes unavailable, make the recovery specific. Label a proposed alternative and its cost together, then name the change on the action. For example, “Next available · Friday · $72 for two” and “Switch to Friday” leave the original date selected until confirmation. Verify the new summary after the switch and the previous state on return. Suggest a date or price only when the product can verify it.
@@ -26,11 +28,11 @@ On a phone, try the shortest useful summary in the existing layout. If the actio
 
 ## Resolve a design choice
 
-For existing products, [check product fit](CRITIQUE.md#check-product-fit) before choosing a direction and after rendering. For a focused change compare the original with the smallest local variant. Reserve alternative compositions for an open layout decision.
+For existing products, [check product fit](CRITIQUE.md#check-product-fit) before choosing a direction and after rendering. [Choose the scope](DIRECTION.md#choose-the-scope) for the page or component.
 
-Use the [visual critique lenses](CRITIQUE.md#read-the-relationships) on the starting point and your candidate. Find one strong existing product pattern. Decide where its conventions help and where this task needs a different emphasis. For an open layout decision compare two genuinely different arrangements with the same data, such as a map beside dispatch assignments versus a list with a map on selection. Prefer the arrangement that keeps the critical comparison visible under the hardest realistic condition. Keep approved product decisions intact. GOV-002, GOV-007, UI-001.
+Use the [visual critique lenses](CRITIQUE.md#read-the-relationships) on the starting point and your candidate. Find one strong existing product pattern. Decide where its conventions help and where this task needs a different emphasis. Prefer the arrangement that keeps the critical comparison visible under the hardest realistic condition. Keep approved product decisions intact. GOV-002, GOV-007, UI-001.
 
-For identity and page-level polish use the [art direction workflow](DIRECTION.md). Protect deliberate line breaks, scale relationships, imagery and material cues appropriate to this surface. Improve access to the next action around them. If one version has the right character and another has the better reading order, compose and inspect a third version before deciding.
+Protect deliberate line breaks, scale relationships, imagery and material cues appropriate to this surface. Improve access to the next action around them.
 
 Use a focused guide for the unresolved detail. In [Live](LIVE.md), try small styling changes on the actual element. For a different reading order or composition, show a separate [concept](PREVIEW.md#concept-format). Preserve the user's working state. Translate the chosen treatment into product components only when implementation is authorized. Ask a targeted question only when missing information would change the outcome materially and available evidence cannot resolve it.
 

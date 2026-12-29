@@ -29,9 +29,9 @@ const options = [
   [t('Story','Anlatı'),t('Lead with an image','Görselle başlayan akış'),'M1 3h40v14H1zM9 21h24v5H9zM13 30h16v3H13z']
 ];
 const groups = [
-  [t('Layout','Yerleşim'),['task','layout']],
-  [t('Character','Karakter'),['signature','type']],
-  [t('Checks','Kontrol'),['avoid','test']]
+  [t('Layout','Yerleşim'),['task','layout'],'screen'],
+  [t('Character','Karakter'),['signature','type'],'style'],
+  [t('Checks','Kontrol'),['avoid','test'],'flow']
 ];
 const headings = tr ? {task:'Görev',layout:'Düzen',signature:'İmza',type:'Tipografi',avoid:'Risk',test:'Deneme'} :
   {task:'Task',layout:'Structure',signature:'Signature',type:'Typography',avoid:'Risk',test:'Try it'};
@@ -287,10 +287,11 @@ function guidance(){
   const s=entry().system;
   el('advice').replaceChildren();
   Array.from(document.querySelector('.tablist').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===tab));
-  for(const key of groups[tab][1]){
+  const [,keys,topic]=groups[tab];
+  add(el('advice'),'p',data.research[index][topic]);
+  for(const key of keys){
     const p=add(el('advice'),'p');
     add(p,'b',headings[key]);p.append(key==='layout'?s.layout:s.notes[key]);
-    if(key==='layout'&&s.layout!==s.notes.composition)p.append(' '+s.notes.composition);
   }
 }
 function luminance(hex){

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -21,12 +21,52 @@ function preview(t) {
   const cwd = mkdtempSync(join(tmpdir(), 'wdes-preview-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const out = join(cwd, 'review.html');
-  function run(data) {
+  function run(data, ...args) {
     writeFileSync(join(cwd, 'input.json'), JSON.stringify(data));
-    return spawnSync(process.execPath, [script, '--input', 'input.json', '--out', out], { cwd, encoding: 'utf8' });
+    return spawnSync(process.execPath, [script, '--input', 'input.json', '--out', out, ...args], { cwd, encoding: 'utf8' });
   }
-  return { run, out };
+  return { run, out, cwd };
 }
+
+const pixel = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR5kAAAAASUVORK5CYII=';
+const pictured = { ...direction, concept: { html: '<figure><img src="detail.png" alt="Linen weave"></figure>', css: '' } };
+
+test('only named local photos are embedded, without paths or source edits', t => {
+  const { run, out, cwd } = preview(t);
+  writeFileSync(join(cwd, 'detail.png'), Buffer.from(pixel, 'base64'));
+  const deck = { ...input, variants: [pictured] };
+  assert.notEqual(run(deck).status, 0);
+  const result = run(deck, '--image', 'detail.png');
+  assert.equal(result.status, 0, result.stderr);
+  const page = readFileSync(out, 'utf8');
+  assert.ok(page.includes('data:image/png;base64,' + pixel));
+  assert.ok(!page.includes(cwd));
+  const photos = live.loadImages(['detail.png'], cwd);
+  const parse = html => live.parseVariants(JSON.stringify({ selector: 'body',
+    variants: [{ ...pictured, concept: { html, css: '' } }] }), photos).variants[0];
+  const example = parse(pictured.concept.html);
+  assert.deepEqual(example.concept, pictured.concept);
+  assert.ok(example.srcdoc.includes('img-src data:'));
+  assert.ok(example.srcdoc.includes('data:image/png;base64,' + pixel));
+  assert.ok(parse('<img alt="" src="detail.png">').srcdoc.includes('alt=""'));
+  for (const html of ['<img src="detail.png">', '<img alt="x" src="../detail.png">',
+    '<img alt="x" src="https://example.org/detail.png">', '<img src="detail.png" alt="x" onerror="run()">',
+    '<img alt="" src="detail.png" src="other.png">', '<img alt="" src="data:image/png;base64,AA==">',
+    '<svg><img alt="" src="detail.png"></svg>', '<img alt="x" src="detail.png" srcset="x">']) {
+    assert.throws(() => parse(html), html);
+  }
+});
+
+test('reject ambiguous, oversized, forged and linked image inputs before rendering', t => {
+  const { cwd } = preview(t);
+  writeFileSync(join(cwd, 'detail.png'), Buffer.from(pixel, 'base64'));
+  writeFileSync(join(cwd, 'fake.jpg'), '<svg></svg>');
+  writeFileSync(join(cwd, 'big.png'), Buffer.concat([Buffer.from(pixel, 'base64'), Buffer.alloc(8 * 1024 * 1024)]));
+  symlinkSync('detail.png', join(cwd, 'link.png'));
+  for (const names of [['detail.png', 'detail.png'], ['big.png'], ['fake.jpg'], ['link.png'], ['../detail.png'], [join(cwd, 'detail.png')]]) {
+    assert.throws(() => live.loadImages(names, cwd), /^Error: Invalid image/);
+  }
+});
 
 test('package an offline review, preserving the design and protecting the output file', t => {
   const { run, out } = preview(t);

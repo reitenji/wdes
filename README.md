@@ -8,6 +8,13 @@
 
 Which train changed platforms? Compare **Original** and **Station board**. Then find the last entry time at an [exhibition](https://reitenji.github.io/wdes/?example=exhibition) or the money left after [scheduled payments](https://reitenji.github.io/wdes/?example=cash-flow). Try [phone width](docs/wdes-review-phone.png) and copy the design brief. The demo uses fictional data. [The same HTML file](plugins/wdes/skills/wdes/assets/preview.html) also works offline.
 
+## Try a real task
+
+Open the downloaded HTML files directly. Photos and scans load from their public sources. Both studies support English and Turkish.
+
+- [Istanbul ferries](plugins/wdes/skills/wdes/assets/studies/vapur.html) · Find a crossing from Karaköy to Kadıköy after 20:40. The dated timetable accounts for boarding restrictions. Check the operator for live changes.
+- [Hokusai prints](plugins/wdes/skills/wdes/assets/studies/hokusai.html) · Compare two impressions of the Great Wave, enlarge a detail and open the corresponding record at The Met.
+
 ## Installation
 
 Install the skill in a project with the [Skills CLI](https://github.com/vercel-labs/skills). Choose your assistant. For Claude Code or Cursor, replace `codex` with `claude-code` or `cursor`.
@@ -96,7 +103,13 @@ wdes-native --version
 
 ![WDES Studio showing a cabin booking flow with editable colors and three layouts](docs/wdes-studio-en.png)
 
-Ask your assistant to design a booking page for a lakeside cabin with WDES Studio. The skill works from the visitor's task and the components already in your project. You can also [install the optional CLI](#live-with-your-assistant) to generate an interactive example.
+Try `$wdes Design the booking page using our actual cabin photos. Guests arrive by boat. Show three approaches and test a day with no crossings.`
+
+On a substantial redesign the assistant [develops three ideas](plugins/wdes/skills/wdes/references/workflows/DIRECTION.md#develop-three-directions), checks them on a phone and desktop, then critiques and revises the strongest. In Live, try “Keep the first layout and the third crop.” You can supply [local product photos](plugins/wdes/skills/wdes/references/workflows/PREVIEW.md#use-local-images) for both Live and offline previews.
+
+For [one part of a page](plugins/wdes/skills/wdes/references/workflows/DIRECTION.md#choose-the-scope), try `$wdes Redesign just the date picker. I want to see which days have a boat crossing.` The assistant checks the open picker and the selected date in context and keeps the rest of the page intact.
+
+Studio is a reference library. To explore a sample booking system, [install the optional CLI](#live-with-your-assistant) and run the following command.
 
 ```sh
 wdes-native studio "Lake house booking" --out cabin
@@ -105,6 +118,8 @@ wdes-native studio "Lake house booking" --out cabin
 Open `cabin/index.html`. Pick 9 June, when no boats are available. Move to the next opening. The old time should clear and confirmation should stay disabled until you select a new departure.
 
 Studio covers 16 product types. Compare **Signature**, **Focus** and **Story** with the same content. Try a meal with different allergens, sort meter readings after changing periods, or switch delivery dates and check the total. The examples use fictional data and run offline.
+
+Try `$wdes plan Design a mobile booking screen. Use our room page as a reference and show how a guest recovers from a fully booked day.` The assistant [studies the reference](plugins/wdes/skills/wdes/references/commands/reference.md#research-the-open-decision), explains what to keep and proposes a concrete check. Studio shows one question in each of **Layout**, **Character** and **Checks**. All three appear in `DESIGN.md` and the CLI's `research` field. No external account is required.
 
 - Run `wdes-native studio --list` to see the product IDs. Use `--profile dashboard` to override keyword matching.
 - Adjust the accent, spacing, theme and preview width. Export the current selection as `tokens.css`, `system.json` and `DESIGN.md`. Use a fresh directory for each CLI export.

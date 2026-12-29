@@ -394,6 +394,7 @@
         question.textContent = turn.brief;
         target.append(question);
       }
+      if (!turn.message) continue;
       const label = document.createElement('strong');
       label.textContent = turn.intent === 'critique' ? 'Feedback' : 'Design notes';
       const answer = document.createElement('p');
@@ -789,12 +790,14 @@
     lockControls(false);
     pending.hidden = true;
     status.textContent = '';
-    if (next.message) {
-      history.push({ intent: turn.intent, brief: turn.brief, message: next.message });
+    if (turn && (turn.brief || next.message)) {
+      history.push({ intent: turn.intent, brief: turn.brief, message: next.message || '' });
       if (history.length > 5) history.shift();
       renderThread();
     }
     if (!next.variants.length) return true;
+    // Keep the last set of alternatives across single-option refinements.
+    if (turn?.intent === 'refine' && next.variants.length === 1) next.directions = turn.directions;
     next.elements = bindParts(parts);
     supplied = next;
     custom.hidden = false;
@@ -836,25 +839,34 @@
     const index = proposal.variants.findIndex(item => item.name === target.name);
     variants.children[index]?.click();
   };
+  function designInput(option) {
+    // The compiled frame can contain large private images. Send only the named source.
+    return option?.concept ? { name: option.name, concept: option.concept } : option;
+  }
   function generate(intent = preview ? 'refine' : 'design') {
     if (controls.disabled) return;
     if ((!proposal || (intent === 'design' && !supplied)) && !present('design')) return;
     if (!isCurrent()) return refresh();
     const option = preview && proposal.variants.find(item => item.name === preview.name);
-    const current = option?.concept ? { name: option.name, concept: option.concept } : option;
+    const current = designInput(option);
+    const directions = current && mode === 'custom' && proposal.requestId &&
+      (proposal.variants.length > 1 ? {
+        requestId: proposal.requestId, selected: proposal.variants.indexOf(option) + 1,
+        variants: proposal.variants.map(designInput),
+      } : proposal.directions);
     const result = scan(selected, true);
     const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
     clearHandoff();
     const text = brief.value.trim().slice(0, 640);
     if (bar && direction.value === 'critique') intent = 'critique';
     if (session && !history.length && !preview && !supplied) guided(true);
-    request = { id, intent, brief: text, base: preview, elements: bindParts(result.context.parts) };
+    request = { id, intent, brief: text, base: preview, directions, elements: bindParts(result.context.parts) };
     pending.hidden = !session;
     pending.textContent = text || (intent === 'critique' ? 'Review this selection' :
       intent === 'refine' ? 'Improve ' + current.name : 'Design for ' + selection.textContent.toLowerCase());
     report({ event: 'generate', requestId: id, intent, brief: text, history: history.slice(),
       ...(bar && { direction: direction.value, count: intent === 'critique' ? 0 : Number(amount.value) }),
-      ...(current && { current }), ...result });
+      ...(current && { current }), ...(directions && { directions }), ...result });
     if (session) brief.value = '';
     if (bar) {
       brief.oninput();

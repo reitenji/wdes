@@ -1,6 +1,28 @@
-# Adapt a visual reference to the project's design system
+# Research a design decision and adapt it to the product
 
-Use this focus for a supplied screenshot, video, URL, component or DESIGN.md, or when asked to find inspiration. Start with the task, the target surface and the existing project profile. A bare reference request produces a recommendation. Follow the requested mode for edits. A visual match against an approved baseline belongs to [Visual](../workflows/VISUAL.md).
+Use this focus when direction is open or the user supplies a screenshot, video, URL, component or DESIGN.md. A bare reference request produces a recommendation. Follow the requested mode for edits. A visual match against an approved baseline belongs to [Visual](../workflows/VISUAL.md).
+
+## Research the open decision
+
+Name the person, device, goal and constraint most likely to change the design. Use the current product, real content and supplied material first. Once you have a hypothesis, use the [Studio catalog](../studio/products.json) to challenge it with a relevant `research` question. Ignore questions that do not fit. Answer from evidence yourself. Ask the user only if a missing fact changes the outcome.
+
+| Open decision | Inspect | Carry into the design |
+|---|---|---|
+| **Style** · What should people notice or feel? | When visual direction is open, start here. Compare type contrast, color roles, crop, material and spacing in a complete view. | Choose one visual direction per proposal. Name the relationship that gives it character and where it repeats. |
+| **Screen** · What must be visible together? | Find a view with the same task, device and content density. Read it with the longest real label and the hardest value. | Group the evidence with the action it informs. Decide what moves or disappears at phone width. |
+| **Flow** · What changes after a choice? | Follow the entry, action, result and a reversal or failure. A still image can establish only the state it shows. | Specify what persists, what resets, where focus goes and how someone recovers. Before suggesting a default, check the product's rules for consequences elsewhere, such as using the last available resource. |
+
+Open the actual example before relying on it. A search result is a lead. Prefer a close task match over visual similarity. Borrow a secondary detail only for a gap the primary example leaves open. If nothing comparable is available, propose a testable idea from the brief and label it as a hypothesis. Never present a catalog prompt as an observation.
+
+For a [real-world example](../workflows/PREVIEW.md#work-from-real-material), separate visual inspiration from facts. A timetable can establish boarding rules. A photograph of the pier cannot. Anchor the design to an exception or difference that would change what someone does, and let that determine which controls appear.
+
+For an existing product, check the proposed difference against the current view in the same state. Point to the exact position, label or behavior today and what would change. If the detail already exists, keep it and explain its value or drop the suggestion. Compare states within the same design before comparing designs. A different selection can explain a different total.
+
+Turn the evidence into a short decision in the current plan or reply. Identify the source detail, the local change, what you left out and the case that would disprove the choice. Apply it within scope, then check the result against that case.
+
+**Example.** A hotel spread pairs a large room photograph with a small date caption. Keep that pairing on the room page. On the time picker, keep the date beside the slots and omit the full photograph so price and availability fit together. Try a sold-out date on a phone. The previous price must never look like a valid offer for that day.
+
+If [Refero MCP](https://doc.refero.design/mcp/tools) is already available and external research is allowed, search with generic task and platform terms. Open the matching style, screen or flow detail. Keep project text, images and user data local. The workflow also works offline with supplied material and shipped views.
 
 ## Start with the existing screen
 
