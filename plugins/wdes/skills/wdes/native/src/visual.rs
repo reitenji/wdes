@@ -5,7 +5,7 @@ use std::fs;
 use std::io::{BufReader, Seek};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use wdes_native::live::local_url;
+use wdes_native::local_url;
 use wdes_native::util::inside;
 
 #[derive(clap::Args)]

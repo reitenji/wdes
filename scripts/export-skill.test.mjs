@@ -99,3 +99,22 @@ test('excludes unrelated files and refuses links in the payload', t => {
   assert.match(linked.stderr, /directory, not a link/);
   assert.equal(existsSync(join(cwd, 'unsafe')), false);
 });
+
+test('portable package contains standards, workflow references and no design runtime', t => {
+  const cwd = scratch(t);
+  const result = run(cwd, ['--out', 'standards']);
+  assert.equal(result.status, 0, result.stderr);
+  const root = join(cwd, 'standards/wdes');
+  const files = listFiles(root);
+  const archived = /^(?:references\/(?:commands|studio)\/|(?:assets|scripts|native\/src|references\/workflows)\/(?:studio|live|concept|refine|comparison|compare|feedback|preview|direction|craft|memory|wdes\.cjs)\b)/i;
+  assert.deepEqual(files.filter(file => archived.test(file)), []);
+  for (const file of ['SKILL.md', 'references/standard/QUALITY_GATES.md', 'references/workflows/ENGINE.md']) {
+    assert.ok(files.includes(file), file);
+  }
+  for (const file of files.filter(name => name.endsWith('.md'))) {
+    const body = readFileSync(join(root, file), 'utf8');
+    for (const [, link] of body.matchAll(/\]\(([^#\s:)]+\.md)(?:#[^)]*)?\)/g)) {
+      assert.ok(existsSync(join(root, dirname(file), link)), file + ' -> ' + link);
+    }
+  }
+});

@@ -18,7 +18,7 @@ macro_rules! standard {
     };
 }
 
-const SOURCES: &[(&str, &str)] = &[
+pub(crate) const SOURCES: &[(&str, &str)] = &[
     standard!("STANDARD.md"),
     standard!("VISUAL_DESIGN.md"),
     standard!("UX_PATTERNS.md"),

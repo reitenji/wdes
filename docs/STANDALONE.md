@@ -28,11 +28,11 @@ Report the evidence and leave the code unchanged.” An agent with file
 access can consult the catalog and critique the source. It should mark
 untested browser behavior as `NOT RUN`.
 
-## Try a design without Rust
+## Use the standard without Rust
 
-Open `wdes/assets/preview.html` in your browser, or [try the public demo](https://reitenji.github.io/wdes/). The examples run locally in the browser. In your own project, ask the assistant to prepare a [portable comparison](../plugins/wdes/skills/wdes/references/workflows/PREVIEW.md) before editing. A custom review can contain project information, so inspect the file before sharing.
-
-For live browser feedback, use a trusted project with Playwright and Chrome. Run `node /path/to/wdes/scripts/wdes.cjs doctor`, then `node /path/to/wdes/scripts/wdes.cjs live --demo`. The [Live guide](../plugins/wdes/skills/wdes/references/workflows/LIVE.md) covers setup, connections and screenshot scope.
+Read the [catalog](../plugins/wdes/skills/wdes/references/standard/STANDARD.md)
+and follow the relevant links in SKILL.md. Ask for evidence and a retest for
+each confirmed issue. Keep unsupported checks marked as untested.
 
 ## Optional native tools
 

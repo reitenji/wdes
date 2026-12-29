@@ -4,14 +4,14 @@ Use `$wdes visual` to locate visible changes in one viewport. Agree on the state
 
 ## Reproduce a comparison locally
 
-With `wdes-native`, Node.js, Playwright and Chromium installed, run these commands at the WDES repository root. The first command captures the Live demo twice. The second reuses its screenshot like a Figma PNG export. Choose fresh output directories on subsequent runs.
+With `wdes-native`, Node.js, Playwright and Chromium installed, run these commands at the WDES repository root. The first command captures the departures fixture twice. The second reuses its screenshot like a Figma PNG export. Choose fresh output directories on subsequent runs.
 
 ```sh
-wdes-native visual --reference plugins/wdes/skills/wdes/assets/live.html --page plugins/wdes/skills/wdes/assets/live.html --viewport 390x844 --tolerance 1 --out demo-reference
-wdes-native visual --reference demo-reference/reference.png --page plugins/wdes/skills/wdes/assets/live.html --tolerance 1 --out demo-review
+wdes-native visual --reference examples/departures.html --page examples/departures.html --viewport 390x844 --tolerance 1 --out baseline-capture
+wdes-native visual --reference baseline-capture/reference.png --page examples/departures.html --tolerance 1 --out baseline-review
 ```
 
-Open `demo-review/index.html`, then try a changed copy of the page. For desktop, repeat at 1280×800. If required, point `WDES_CHROMIUM` at a compatible browser executable and `NODE_PATH` at the directory containing Playwright.
+Open `baseline-review/index.html`, then try a changed copy of the page. For desktop, repeat at 1280×800. If required, point `WDES_CHROMIUM` at a compatible browser executable and `NODE_PATH` at the directory containing Playwright.
 
 ## Use a Figma reference
 
@@ -40,4 +40,4 @@ The offline HTML report defaults to English. Pass `--lang tr` for Turkish labels
 
 ## Review a pull request
 
-The **Visual review** GitHub Actions job compares the PR base and head versions of the Live demo and settings fixture at 390×844 and 1280×800. It uses a tolerance of one RGB level to filter browser rounding. The summary shows counts and percentages. Download and extract the `visual-review` artifact, then open each report locally. The job uses read-only repository access, runs without Figma credentials and leaves visual changes for human review. The examples cover these two fixtures only. Add a matching base and head fixture to the workflow for other surfaces.
+The **Visual review** GitHub Actions job compares the PR base and head versions of the departures and settings fixtures at 390×844 and 1280×800. It uses a tolerance of one RGB level to filter browser rounding. The summary shows counts and percentages. Download and extract the `visual-review` artifact, then open each report locally. The job uses read-only repository access, runs without Figma credentials and leaves visual changes for human review. The examples cover these two fixtures only. Add a matching base and head fixture to the workflow for other surfaces.
