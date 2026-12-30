@@ -7,6 +7,18 @@
 3. Verification: run existing checks, inspect rendered UI and user flows, test keyboard/zoom and review the diff. Record evidence and limitations.
 4. Release: evaluate blocking issues and approved exceptions. Never claim a check passed without evidence.
 
+## How to read a rule
+
+Use **Verification** to decide what to inspect. **Meets** and **Misses** illustrate one decision under the stated conditions. A counterexample to optional guidance is not a mandatory failure.
+
+| Method | Evidence to collect |
+|---|---|
+| Automatic | A configured WDES check can distinguish the illustrated case. Report the exact assertion, scope and measurement. Check the rest of the rule separately. |
+| Agent-assisted | Inspect the code, task trace or rendered states against the criterion. Cite what changed and flag assumptions for review. |
+| Human | Ask the accountable reviewer or use representative user evidence. An agent may collect evidence and identify gaps. Human acceptance remains open until recorded. |
+
+For example, a named button can pass a name check while still performing the wrong action. A byte budget belongs to QG-06 and cannot cover accessibility. A gate PASS applies only to its declared checks. Use the [engine matrix](../workflows/ENGINE.md) before running a policy.
+
 ## Gate catalog
 
 | Gate | Evidence | Suggested enforcement |

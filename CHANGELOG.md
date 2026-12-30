@@ -1,5 +1,14 @@
 # WDES plugin changelog
 
+## 1.0.1
+
+- Reject checks assigned to unrelated quality gates. An empty accessibility scan, a token check with no matching declarations or an advisory-only design scan can no longer earn a PASS on its own.
+- Recheck saved findings against the underlying evidence, including protected files, browser outcomes, visual baselines, review decisions and budgets.
+- Add verification steps, methods and paired examples for all 96 rules. The core standard stays at 1.0.0 with the same rule IDs, levels and requirements.
+- Exercise 96 paired scenarios in local verification, including native audit checks for nine scoped examples. Keep human approval separate from automated results.
+
+**Upgrading from 1.0.0.** Run `wdes-native check-policy` against your policy and move misplaced checks to the [appropriate gates](plugins/wdes/skills/wdes/references/workflows/ENGINE.md). Preserve old evidence for reference. Regenerate affected baselines and audit bundles when they lack the new measurements. The evidence format remains at schema 2.
+
 ## 1.0.0
 
 The standards edition restarts plugin and CLI versioning at 1.0.0 after 4.3.2. Install this version explicitly if your updater skips lower versions. Core standard 1.0.0 and evidence schema 2 are unchanged.

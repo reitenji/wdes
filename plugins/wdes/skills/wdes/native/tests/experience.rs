@@ -43,7 +43,7 @@ fn plan(checks: &[Value]) -> Value {
     for number in 1..=7 {
         policy["gates"][format!("QG-{number:02}")] = json!({"not_applicable":"Fixture scope"});
     }
-    policy["gates"]["QG-05"] = json!({"checks": checks});
+    policy["gates"]["QG-03"] = json!({"checks": checks});
     policy
 }
 
@@ -74,7 +74,7 @@ fn matrix_requires_declared_routes_viewports_and_flows() {
         ),
     ] {
         let mut invalid = policy.clone();
-        invalid["gates"]["QG-05"]["checks"][0][field] = value;
+        invalid["gates"]["QG-03"]["checks"][0][field] = value;
         assert!(policy_checks(&invalid).is_err(), "{field}");
     }
     for (field, value) in [

@@ -14,7 +14,7 @@ Choose a control or outcome a visitor needs, such as a quote total, next task or
 }
 ```
 
-Add the following check to a gate’s checks array. Provide the other gates or explicit exclusions as described in [the engine guide](ENGINE.md). For each extra size or input case, add another browser check with a unique ID. Each starts with fresh browser state.
+Add the following check to the QG-03 interaction gate’s checks array. Provide the other gates or explicit exclusions as described in [the engine guide](ENGINE.md). For each extra size or input case, add another browser check with a unique ID. Each starts with fresh browser state.
 
 ```json
 {

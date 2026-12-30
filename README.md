@@ -2,7 +2,7 @@
 
 [Turkish](README.tr.md) · [Standard](plugins/wdes/skills/wdes/references/standard/STANDARD.md) · [Quality gates](plugins/wdes/skills/wdes/references/standard/QUALITY_GATES.md) · [MIT](LICENSE)
 
-WDES 1.0.0, standards edition. Core standard 1.0.0.
+WDES 1.0.1, standards edition. Core standard 1.0.0.
 
 WDES helps teams define what a web interface must do, find violations and verify fixes. It uses the project's components, tokens and approved interaction patterns. The catalog contains **96 rules and seven quality gates** covering frontend engineering, usability, accessibility, responsive behavior, visual consistency and performance.
 
@@ -37,6 +37,8 @@ wdes-native rules validate
 wdes-native guide accessibility
 wdes-native rules show UX-005
 ```
+
+Each rule includes a verification step and two examples. The [method](plugins/wdes/skills/wdes/references/standard/QUALITY_GATES.md#how-to-read-a-rule) identifies what a configured check can measure and where an agent or a human must review the evidence. A gate result covers only the checks you ran.
 
 Browser checks also require Node.js, Playwright and Chromium. See the [local setup and first audit](docs/ENGLISH.md) for the tested versions. The rule catalog and source review work without a browser.
 

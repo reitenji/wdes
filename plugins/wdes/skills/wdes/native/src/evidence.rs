@@ -5,10 +5,10 @@ use anyhow::{ensure, Context, Result};
 use chrono::Local;
 use serde_json::{json, Map, Value};
 
-use crate::coverage;
 pub use crate::policy::policy_checks;
 use crate::policy::{self, GATES};
 use crate::util::{canonical, digest, inside, nonempty, parse_json, read_json};
+use crate::{browser, coverage, engines};
 
 const SEVERITIES: [&str; 4] = ["critical", "high", "medium", "low"];
 
@@ -73,10 +73,12 @@ fn verify_record(bundle: &Path, id: &str, check: &Value, data: &Value) -> Result
             && nonempty(&data["version"]),
         "{id}: invalid execution record"
     );
-    ensure!(
-        data["commands"].is_array() && data["findings"].is_array(),
-        "{id}: missing evidence metadata"
-    );
+    let commands = data["commands"]
+        .as_array()
+        .with_context(|| format!("{id}: missing commands"))?;
+    let findings = data["findings"]
+        .as_array()
+        .with_context(|| format!("{id}: missing findings"))?;
     let artifacts = data["artifacts"]
         .as_object()
         .with_context(|| format!("{id}: missing evidence metadata"))?;
@@ -94,30 +96,163 @@ fn verify_record(bundle: &Path, id: &str, check: &Value, data: &Value) -> Result
         );
         return Ok(());
     }
-    if check["type"] == "budget" {
-        let metrics = &data["measurements"];
-        let sizes = metrics["bytes"]
-            .as_object()
-            .filter(|values| !values.is_empty())
-            .with_context(|| format!("{id}: missing byte measurements"))?;
-        let sum = sizes
-            .values()
-            .try_fold(0_u64, |total, value| total.checked_add(value.as_u64()?));
+    let artifact = |suffix: &str| -> Result<Value> {
+        let file = format!("{id}-{suffix}");
         ensure!(
-            sum.is_some() && sum == metrics["total_bytes"].as_u64(),
-            "{id}: missing byte measurements"
+            artifacts.contains_key(&file),
+            "{id}: missing artifact {file}"
         );
+        read_json(&inside(bundle, &file)?)
+    };
+    let target = check["target"].as_str().context("Missing target")?;
+    let metrics = &data["measurements"];
+    if check["type"] == "budget" {
+        let sizes = verified_files(check, &metrics["bytes"])?;
+        let total = sizes
+            .values()
+            .try_fold(0_u64, |total, value| total.checked_add(value.as_u64()?))
+            .context("Invalid byte measurements")?;
+        let maximum = check["max_bytes"]
+            .as_u64()
+            .filter(|n| *n > 0)
+            .context("Missing byte budget")?;
+        ensure!(
+            metrics["total_bytes"] == total && metrics["budget"] == maximum,
+            "{id}: inconsistent byte measurements"
+        );
+        let expected = engines::budget_findings(target, total, maximum);
+        verify_findings(id, findings, expected)?;
+    } else if check["type"] == "review" {
+        let review = artifact("review.json")?;
+        let files = verified_files(check, &review["files"])?;
+        ensure!(
+            files.values().all(|hash| hash
+                .as_str()
+                .is_some_and(|s| s.len() == 64 && s.bytes().all(|c| c.is_ascii_hexdigit()))),
+            "{id}: invalid reviewed file hashes"
+        );
+        let (tool, version, expected) = engines::review_output(check, &review, target)?;
+        ensure!(
+            data["tool"] == tool && data["version"] == version,
+            "{id}: mismatched review"
+        );
+        verify_findings(id, findings, expected)?;
     } else {
-        ensure!(!artifacts.is_empty(), "{id}: missing underlying evidence");
-        if check["type"] != "review" {
+        ensure!(!commands.is_empty(), "{id}: missing execution provenance");
+        for command in commands {
             ensure!(
-                data["commands"].as_array().is_some_and(|v| !v.is_empty()),
-                "{id}: missing execution provenance"
+                (command["exit"] == 0 || (check["type"] == "impeccable" && command["exit"] == 2))
+                    && command["timeout"] != true
+                    && ["stdout", "stderr"].iter().all(|key| command[key]
+                        .as_str()
+                        .is_some_and(|name| artifacts.contains_key(name))),
+                "{id}: incomplete command evidence"
+            );
+        }
+        if check["type"] == "architecture" {
+            let staging = metrics["staging"].as_str().map(Path::new);
+            let mut git = commands.iter();
+            let expected = engines::architecture_findings(check, staging, |name, argv| {
+                let file = format!("{id}-{name}.out");
+                let command = git.next().context("Missing Git command")?;
+                ensure!(
+                    command["argv"] == json!(argv) && command["stdout"] == file,
+                    "{id}: mismatched Git evidence"
+                );
+                Ok(fs::read_to_string(inside(bundle, &file)?)?)
+            })?;
+            ensure!(git.next().is_none(), "{id}: unexpected Git command");
+            verify_findings(id, findings, expected)?;
+        }
+        if check["type"] == "tokens" {
+            let raw = artifact("tokens.out")?;
+            ensure!(
+                metrics["checked"].as_u64().is_some_and(|n| n > 0)
+                    && metrics["checked"] == raw["checked"],
+                "{id}: missing or inconsistent token declaration count"
+            );
+            let expected = engines::token_findings(&raw)?;
+            verify_findings(id, findings, expected)?;
+        }
+        if check["type"] == "command" {
+            ensure!(
+                commands.len() == 1 && commands[0]["argv"] == check["argv"],
+                "{id}: mismatched command"
             );
         }
     }
     if check["type"] == "browser" {
-        verify_browser(id, check, &data["measurements"])?;
+        verify_browser(id, check, metrics)?;
+        let raw = artifact("browser.out")?;
+        if check["axe_rules"]
+            .as_array()
+            .is_some_and(|rules| !rules.is_empty())
+        {
+            ensure!(
+                artifact("axe.json")? == raw["axe"],
+                "{id}: mismatched axe report"
+            );
+        }
+        let timing = check
+            .get("dom_ready_budget_ms")
+            .map(|_| artifact("timing.json"))
+            .transpose()?;
+        let (mut observed, mut expected) = browser::verified_flow(check, raw, timing)?;
+        if let Some(snapshot) = check.get("snapshot") {
+            let file = format!("{id}-screen.png");
+            let version = data["version"]
+                .as_str()
+                .context("Missing browser version")?;
+            ensure!(
+                nonempty(&snapshot["baseline"])
+                    && artifacts.contains_key(&file)
+                    && artifact("screen.json")? == browser::snapshot_meta(check, version),
+                "{id}: missing or mismatched snapshot evidence"
+            );
+            let approved = &metrics["snapshot_baseline"];
+            browser::compare_snapshot(check, approved, &inside(bundle, &file)?, &mut expected)?;
+            observed["snapshot_baseline"] = approved.clone();
+        }
+        ensure!(
+            &observed == metrics,
+            "{id}: mismatched browser measurements"
+        );
+        verify_findings(id, findings, expected)?;
+    }
+    Ok(())
+}
+
+fn verified_files<'a>(check: &Value, measured: &'a Value) -> Result<&'a Map<String, Value>> {
+    let files = check["files"].as_array().context("Missing file list")?;
+    let names: HashSet<_> = files.iter().filter_map(Value::as_str).collect();
+    let values = measured.as_object().context("Missing measured files")?;
+    ensure!(
+        !names.is_empty()
+            && names.len() == files.len()
+            && names.len() == values.len()
+            && names.iter().all(|name| values.contains_key(*name)),
+        "Measured files differ from policy"
+    );
+    Ok(values)
+}
+
+fn verify_findings(id: &str, findings: &[Value], expected: Vec<Value>) -> Result<()> {
+    ensure!(
+        findings.len() == expected.len(),
+        "{id}: inconsistent finding count"
+    );
+    // Preserve critical escalations.
+    for (i, mut item) in expected.into_iter().enumerate() {
+        let actual = findings
+            .get(i)
+            .with_context(|| format!("{id}: missing finding"))?;
+        if actual["severity"] == "critical" {
+            item["severity"] = json!("critical");
+        }
+        ensure!(
+            *actual == item,
+            "{id}: finding contradicts underlying evidence"
+        );
     }
     Ok(())
 }
@@ -372,6 +507,18 @@ pub fn assess(bundle: &Path, policy: &Value, baseline: Option<&Path>) -> Result<
             let name = data["id"].as_str().context("Missing check ID")?;
             first_screen(record, previous.get(name).copied(), &mut screen)?;
         }
+    }
+    if gates.get("QG-02").is_some_and(|status| status == "PASS")
+        && records
+            .iter()
+            .filter(|record| record.gate == "QG-02")
+            .all(|record| record.check["type"] == "impeccable")
+    {
+        gates.insert("QG-02".into(), json!("NOT RUN"));
+        incomplete.push(json!({
+            "id":"QG-02",
+            "reason":"Impeccable is advisory. Include a token or architecture check for QG-02."
+        }));
     }
     let today = Local::now().date_naive();
     let mut findings = Vec::new();

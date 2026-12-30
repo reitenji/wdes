@@ -78,21 +78,7 @@ pub fn validate(policy: &Value) -> Result<Policy<'_>> {
                     && names.insert(id.to_ascii_lowercase()),
                 "{gate}: invalid, reserved or repeated check ID {id:?}"
             );
-            ensure!(
-                matches!(
-                    check["type"].as_str(),
-                    Some(
-                        "command"
-                            | "tokens"
-                            | "architecture"
-                            | "budget"
-                            | "browser"
-                            | "impeccable"
-                            | "review"
-                    )
-                ) && nonempty(&check["target"]),
-                "{id}: known type and explicit target required"
-            );
+            ensure!(nonempty(&check["target"]), "{id}: explicit target required");
             timeout(check)?;
             let browser = check["type"] == "browser";
             for (suffix, written) in [
@@ -116,10 +102,16 @@ pub fn validate(policy: &Value) -> Result<Policy<'_>> {
                 );
             }
             if browser {
+                crate::browser::validate(check).with_context(|| format!("{gate}: {id}"))?;
                 if let Some(targets) = check.get("first_screen") {
                     validate_targets(targets)?;
                 }
             }
+            ensure!(
+                supports_gate(gate, check),
+                "{gate}: {id} ({}) lacks evidence for this gate",
+                check["type"]
+            );
             checks.push((gate.as_str(), check));
         }
     }
@@ -132,6 +124,28 @@ pub fn validate(policy: &Value) -> Result<Policy<'_>> {
         checks,
         exceptions: exceptions(policy)?,
     })
+}
+
+fn supports_gate(gate: &str, check: &Value) -> bool {
+    match (gate, check["type"].as_str()) {
+        ("QG-01", Some("command"))
+        | ("QG-02", Some("tokens" | "architecture" | "impeccable"))
+        | ("QG-06", Some("budget"))
+        | ("QG-07", Some("review")) => true,
+        ("QG-03", Some("browser")) => coverage::has_flow(check),
+        ("QG-04", Some("browser")) => ["axe_rules", "named_controls"]
+            .iter()
+            .any(|key| check[key].as_array().is_some_and(|items| !items.is_empty())),
+        ("QG-05", Some("browser")) => {
+            check["reflow"] == true
+                || check.get("snapshot").is_some()
+                || check["first_screen"]
+                    .as_array()
+                    .is_some_and(|targets| targets.iter().any(|target| target["required"] == true))
+        }
+        ("QG-06", Some("browser")) => check.get("dom_ready_budget_ms").is_some(),
+        _ => false,
+    }
 }
 
 fn validate_targets(config: &Value) -> Result<()> {
@@ -202,9 +216,88 @@ mod tests {
         for gate in GATES {
             policy["gates"][gate] = json!({"not_applicable":"Other scope"});
         }
-        policy["gates"]["QG-01"] =
+        policy["gates"]["QG-06"] =
             json!({"checks":[{"id":"size", "target":"code", "type":"budget"}]});
         policy
+    }
+
+    #[test]
+    fn each_check_needs_evidence_for_its_own_gate() {
+        for (expected, mut check) in [
+            ("QG-01", json!({"type":"command"})),
+            ("QG-02", json!({"type":"architecture"})),
+            ("QG-02", json!({"type":"tokens"})),
+            ("QG-02", json!({"type":"impeccable"})),
+            ("QG-06", json!({"type":"budget"})),
+            ("QG-07", json!({"type":"review"})),
+            (
+                "QG-03",
+                json!({"steps":[{"action":"click","selector":"button"},
+                {"action":"expect_visible","selector":"output"}]}),
+            ),
+            ("QG-04", json!({"axe_rules":["label"]})),
+            ("QG-04", json!({"named_controls":["button"]})),
+            (
+                "QG-05",
+                json!({"reflow":true,"first_screen":[{"id":"save","selector":"button"}]}),
+            ),
+            ("QG-05", json!({"snapshot":{"capture":true}})),
+            ("QG-05", json!({"snapshot":{"baseline":"main.png"}})),
+            (
+                "QG-05",
+                json!({"first_screen":[{"id":"save","selector":"button","required":true}]}),
+            ),
+            ("QG-06", json!({"dom_ready_budget_ms":500})),
+        ] {
+            if check.get("type").is_none() {
+                check["type"] = json!("browser");
+                check["viewport"] = json!([320, 600]);
+                check["url"] = json!("index.html");
+            }
+            check["id"] = json!("sample");
+            check["target"] = json!("settings");
+            for gate in GATES {
+                let mut policy = demo();
+                policy["gates"][gate] = json!({"checks":[check]});
+                assert_eq!(
+                    policy_checks(&policy).is_ok(),
+                    gate == expected,
+                    "{gate}: {check}"
+                );
+            }
+        }
+        let mut mixed = demo();
+        mixed["gates"]["QG-06"]["checks"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({"id":"other","type":"command","target":"settings"}));
+        assert!(policy_checks(&mixed).is_err());
+    }
+
+    #[test]
+    fn empty_disabled_or_advisory_browser_checks_cannot_pass() {
+        for mut check in [
+            json!({"ready":"main"}),
+            json!({"steps":[{"action":"click","selector":"button"}]}),
+            json!({"steps":[{"action":"expect_visible","selector":"output"}]}),
+            json!({"steps":[{"action":"click","selector":"button"},{"action":"expect_unknown","selector":"output"}]}),
+            json!({"axe_rules":[],"named_controls":[],"reflow":false}),
+            json!({"named_controls":[" "]}),
+            json!({"snapshot":{"capture":false}}),
+            json!({"dom_ready_budget_ms":0}),
+            json!({"first_screen":[{"id":"a","selector":"a"},{"id":"b","selector":"b","required":false}]}),
+        ] {
+            check["type"] = json!("browser");
+            check["id"] = json!("sample");
+            check["target"] = json!("settings");
+            check["viewport"] = json!([320, 600]);
+            check["url"] = json!("index.html");
+            for gate in GATES {
+                let mut policy = demo();
+                policy["gates"][gate] = json!({"checks":[check]});
+                assert!(policy_checks(&policy).is_err(), "{gate}: {check}");
+            }
+        }
     }
 
     #[test]
@@ -220,7 +313,7 @@ mod tests {
             "../escape",
             "foo_bar",
         ] {
-            policy["gates"]["QG-02"] =
+            policy["gates"]["QG-07"] =
                 json!({"checks":[{"id":name,"type":"review","target":"code"}]});
             assert!(policy_checks(&policy).is_err(), "{name}");
         }
@@ -229,11 +322,11 @@ mod tests {
             json!({"not_applicable":""}),
             json!({"checks":[], "not_applicable":"why"}),
         ] {
-            policy["gates"]["QG-02"] = plan;
+            policy["gates"]["QG-07"] = plan;
             assert!(policy_checks(&policy).is_err());
         }
-        policy["gates"]["QG-01"] = json!({"not_applicable":"Other scope"});
-        policy["gates"]["QG-02"] = json!({"not_applicable":"Other scope"});
+        policy["gates"]["QG-06"] = json!({"not_applicable":"Other scope"});
+        policy["gates"]["QG-07"] = json!({"not_applicable":"Other scope"});
         assert!(policy_checks(&policy).is_err());
     }
 

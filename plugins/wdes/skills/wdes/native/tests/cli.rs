@@ -168,6 +168,34 @@ fn schema_two_fingerprints_are_compatible() {
 }
 
 #[test]
+fn a_byte_budget_cannot_pass_the_accessibility_gate() {
+    let temp = tempfile::tempdir().unwrap();
+    let mut policy = read_json(&repo().join("examples/minimal-policy.json")).unwrap();
+    let budget = policy["gates"]["QG-06"].take();
+    policy["gates"]["QG-06"] = json!({"not_applicable":"Outside sample"});
+    policy["gates"]["QG-04"] = budget;
+    let file = temp.path().join("misplaced.json");
+    let bundle = temp.path().join("bundle");
+    write_json(&file, &policy).unwrap();
+    let file = file.to_str().unwrap();
+    let out = bundle.to_str().unwrap();
+    for args in [
+        &["audit", "--project", ".", "--policy", file, "--out", out][..],
+        &["check-policy", file],
+        &["assess", out, "--policy", file],
+        &["sarif", out, "--policy", file],
+    ] {
+        let error = parse_json(&cli(args, 2).stderr).unwrap();
+        let message = error["error"].as_str().unwrap();
+        assert!(
+            message.contains("QG-04") && message.contains("budget"),
+            "{error}"
+        );
+    }
+    assert!(!bundle.exists());
+}
+
+#[test]
 fn exit_codes_and_sarif_follow_reassessment() {
     let temp = tempfile::tempdir().unwrap();
     let mut policy = read_json(&repo().join("examples/minimal-policy.json")).unwrap();
@@ -230,10 +258,11 @@ fn interrupt_cancels_the_running_command_and_discards_staging() {
     use std::{fs, thread, time::Duration};
     let dir = tempfile::tempdir().unwrap();
     let mut policy = read_json(&repo().join("examples/minimal-policy.json")).unwrap();
-    policy["gates"]["QG-06"]["checks"][0] = json!({
+    policy["gates"]["QG-06"] = json!({"not_applicable":"Outside sample"});
+    policy["gates"]["QG-01"] = json!({"checks":[{
         "id":"wait", "target":"fixture", "type":"command", "timeout":10,
         "argv":["/bin/sh","-c","echo $$ > ready; exec sleep 5"]
-    });
+    }]});
     write_json(&dir.path().join("policy.json"), &policy).unwrap();
     let audit = Command::new(env!("CARGO_BIN_EXE_wdes-native"))
         .stderr(std::process::Stdio::piped())

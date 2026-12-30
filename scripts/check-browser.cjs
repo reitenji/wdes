@@ -21,8 +21,10 @@ async function check(out, base, cli, manifest) {
   }
   try {
     const release = ['--release', '--locked', '--manifest-path', manifest];
-    await run('cargo', 'test', ...release, '--tests', '--', '--ignored', '--test-threads=2');
+    // Keep hover and focus probes sequential on the shared headless process.
+    await run('cargo', 'test', ...release, '--tests', '--', '--ignored', '--test-threads=1');
     await run('cargo', 'run', ...release, '--example', 'benchmark', '--', '--out', join(out, 'benchmark'));
+    await run(process.execPath, 'scripts/check-standards.cjs', join(out, 'standards'), cli);
     for (const page of ['examples/departures.html', 'benchmarks/fixture/settings.html']) {
       const name = page.split('/').pop();
       writeFileSync(join(out, 'base-' + name), execFileSync('git', ['show', base + ':' + page]));

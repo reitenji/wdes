@@ -34,6 +34,14 @@ cargo run --release --locked --manifest-path "$manifest" --example benchmark -- 
 
 Each case writes a fresh policy, manifest, raw stdout/stderr and execution records where applicable. Browser checks preserve the native axe result or captured image. `results.json` contains fixture decisions and timings. `metrics.json` records precision and recall against the five seeded defects in F01–F07, including the two clean controls. For a full local run, use [check-local.sh](../scripts/check-local.sh) from the repository root. The printed evidence directory contains the benchmark results. Comparison across products, assistive-technology usability, cross-browser coverage, field metrics and blinded human ratings are outside this fixture suite.
 
+## Rule examples
+
+Run `bash scripts/check-local.sh` from the repository root. The local pre-push check also runs this suite. Open `standards/cases.json` in the printed evidence directory for the paired examples, observations and screenshot filenames. The runner rejects missing or duplicate rule IDs, page errors, and paired assertions that accept the counterexample or reject the intended example.
+
+The seven [scenario files](standards/) use synthetic data. Browser pairs replay the same task on two isolated page states. The remaining pairs are review material such as code, exception records, and field or lab reports. For a judgment call, inspect the task and both examples against the catalog criterion. Keep approval pending when user evidence or human review is missing. Passing this suite does not grant a product release decision.
+
+Every example marked Automatic also runs through `wdes-native audit` on both inputs. Inspect `standards/native/<ID>/` for policies, findings and evidence. The native rule ID may identify a narrower issue, such as A11Y-002 for the icon name in UI-011.
+
 ## Measured reference run
 
 ### Native CLI · 2.2.0 reference measurements

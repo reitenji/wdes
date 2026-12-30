@@ -14,12 +14,15 @@ for (const [name, values] of Object.entries(config.properties)) {
   properties.set(key, values);
 }
 const findings = [];
+let checked = 0;
 for (const file of config.files) {
   const root = postcss.parse(fs.readFileSync(file, 'utf8'), { from: file });
   root.walkDecls(decl => {
     const property = propertyName(decl.prop);
     const allowed = properties.get(property);
-    if (!Array.isArray(allowed) || allowed.includes(decl.value)) return;
+    if (!Array.isArray(allowed)) return;
+    checked++;
+    if (allowed.includes(decl.value)) return;
     const contexts = [];
     for (let parent = decl.parent; parent && parent.type !== 'root'; parent = parent.parent) {
       contexts.unshift(parent.selector || ('@' + parent.name + ' ' + parent.params));
@@ -29,4 +32,4 @@ for (const file of config.files) {
       message: decl.prop + ': ' + decl.value + ' (allowed: ' + allowed.join(', ') + ')' });
   });
 }
-process.stdout.write(JSON.stringify({version, findings}));
+process.stdout.write(JSON.stringify({version, checked, findings}));

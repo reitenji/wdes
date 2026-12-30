@@ -2,7 +2,7 @@
 
 [English](README.md) · [Standart](plugins/wdes/skills/wdes/references/standard/STANDARD.md) · [Kalite kontrolleri](plugins/wdes/skills/wdes/references/standard/QUALITY_GATES.md) · [MIT](LICENSE)
 
-WDES 1.0.0, standart odaklı sürüm. Temel standart 1.0.0.
+WDES 1.0.1, standart odaklı sürüm. Temel standart 1.0.0.
 
 WDES, web arayüzlerinin nasıl çalışması gerektiğini tanımlar, ihlalleri bulur ve düzeltmeleri doğrular. Projenin bileşenlerini, görsel dilini ve onaylanmış etkileşimlerini korur. **96 kural ve 7 kalite kontrolü** kullanılabilirlik, erişilebilirlik, farklı ekran boyutları, görsel tutarlılık, ön yüz mühendisliği ve performansı kapsar.
 
@@ -37,6 +37,8 @@ wdes-native rules validate
 wdes-native guide accessibility
 wdes-native rules show UX-005
 ```
+
+Her kuralın doğrulama adımı ve iki karşılaştırmalı örneği var. [Yöntem](plugins/wdes/skills/wdes/references/standard/QUALITY_GATES.md#how-to-read-a-rule) alanı, aracın neyi ölçebildiğini ve nerede ajan ya da insan incelemesi gerektiğini gösterir. Bir kapının sonucu yalnızca çalıştırdığın kontrolleri kapsar.
 
 Tarayıcı kontrolleri ayrıca Node.js, Playwright ve Chromium gerektirir. [Kurulum örneği](docs/ENGLISH.md) test edilen sürümleri içerir. Kural kataloğunu ve kod incelemesini tarayıcısız kullanabilirsin.
 
