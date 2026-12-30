@@ -7,13 +7,29 @@ For initial-viewport checks, coverage matrices and localized numbers, see [Exper
 ## First run
 
 1. Inspect `wdes-native inventory <project>` and the most relevant source files. The inventory lists candidate files, dependency names and package scripts. The reviewer decides which conventions apply.
-2. Read the project-approved policy. A policy names a project and scope and declares QG-01 through QG-07. Each gate has a nonempty `checks` list or a written `not_applicable` reason. Use `wdes-native check-policy <policy.json>` to check the top-level structure and exception register. An applicable gate with unavailable evidence must remain applicable so the run can report the gap.
+2. Read the project-approved policy. A policy names a project and scope and declares QG-01 through QG-07. Each gate has a nonempty `checks` list or a written `not_applicable` reason. Use `wdes-native check-policy <policy.json>` to check structure, gate assignments, browser assertions and the exception register. An applicable gate with unavailable evidence must remain applicable so the run can report the gap.
 3. Run `wdes-native audit --project <repo> --policy <policy> --out <new-dir>`. Review each target, dependency, local dev server and project command first. Supply `--run-commands` to authorize project command adapters. Use ASCII letters, digits and hyphens for each check ID. Include at least one letter or digit and keep IDs unique ignoring case. The evidence writer reserves `run`, `policy`, `assessment` and the names of requested artifacts such as `home-axe` for check `home`. Optional timeouts are whole seconds from 1 to 600 (default 45). Supply a type and a human-readable target.
 4. Re-evaluate with `wdes-native assess <bundle> --policy <policy>`. Supply the same `--baseline <previous-bundle>` to both commands when comparing runs. Export SARIF via `wdes-native sarif <bundle> --policy <policy> > report.sarif`. All three commands use exit 0 for eligible for scoped review, exit 1 for blocked, and exit 2 for insufficient evidence or invalid input. Read both findings and incomplete checks whenever either is present.
 
 ## Build a policy for a real project
 
-Use existing package scripts, token values, routes and project-approved budgets. The examples below are individual check objects for the named gate. The release reviewer owns applicability and scope. The repository includes a runnable complete policy under `examples/minimal-policy.json`.
+Use existing package scripts, token values, routes and project-approved budgets. The release reviewer owns applicability and scope. The repository includes a runnable complete policy under `examples/minimal-policy.json`.
+
+Every check must independently support its assigned gate. A browser check can gather additional diagnostics. Readiness, a viewport, disabled or empty options and optional first-screen measurements alone cannot satisfy a gate.
+
+| Gate | Accepted evidence |
+|---|---|
+| QG-01 | `command` |
+| QG-02 | `tokens` or `architecture`. Optional `impeccable` scans are advisory. |
+| QG-03 | `browser` with an action and a final outcome assertion |
+| QG-04 | `browser` with nonempty `axe_rules` or `named_controls` |
+| QG-05 | `browser` with `reflow: true`, a `snapshot` or at least one `first_screen` target with `required: true`. Capture alone leaves the result incomplete. |
+| QG-06 | `budget` or `browser` with a positive `dom_ready_budget_ms` |
+| QG-07 | `review` |
+
+**Migrating policies.** Move misplaced checks to their matching gates. For example, keep a byte budget under QG-06 and supply an accessibility check for QG-04. Record an exclusion only when the gate is genuinely outside scope. Run `check-policy`, then create fresh evidence and a new baseline. Reassessment rejects incompatible assignments in older bundles.
+
+The examples below are individual check objects for the named gate.
 
 | Gate | Example check |
 |---|---|
@@ -28,9 +44,9 @@ Use existing package scripts, token values, routes and project-approved budgets.
 
 **Commands.** Use trusted executable argument arrays. Successful exit is evidence for the named command. A nonzero exit, unavailable executable or timeout makes the check incomplete and prevents a green release decision. Inspect stdout and stderr to diagnose the cause. Form or other behavioral assertions in the browser adapter can identify a confirmed regression directly.
 
-**CSS and architecture.** The token adapter resolves PostCSS from the target project and parses explicit CSS files. Each configured property has an exact allow-list of values. Only custom property names such as `--Brand` are case-sensitive. Limit this policy to styles governed by that decision. CSS-in-JS, inline JSX and utility classes require an appropriate project check. The architecture adapter includes tracked changes from the selected base to the worktree, staged changes, deletions, and non-ignored untracked files. Patterns are relative to the selected project. Use the merge base for a branch review. A change to a protected path is a policy finding. Use interaction tests to verify behavior.
+**CSS and architecture.** The token adapter resolves PostCSS from the target project and parses explicit CSS files. Each configured property has an exact allow-list of values. Only custom property names such as `--Brand` are case-sensitive. The `checked` count covers matching declarations across the selected files. Zero matches leave the check incomplete. Regenerate older token bundles that lack the count. Limit this policy to styles governed by that decision. CSS-in-JS, inline JSX and utility classes require an appropriate project check. The architecture adapter includes tracked changes from the selected base to the worktree, staged changes, deletions, and non-ignored untracked files. Patterns are relative to the selected project. Use the merge base for a branch review. A change to a protected path is a policy finding. Use interaction tests to verify behavior.
 
-**Impeccable.** Set `WDES_IMPECCABLE_BIN` to an already provisioned official native engine 0.1.35 on Linux or macOS x64/arm64 or Windows x64. The adapter verifies its SHA-256 against the release asset digests before executing it. Pin the native engine independently of the Impeccable skill version. Example check:
+**Impeccable.** When QG-02 contains only Impeccable scans, the report retains their findings and marks the gate `NOT RUN` with an explanation. Set `WDES_IMPECCABLE_BIN` to an already provisioned official native engine 0.1.35 on Linux or macOS x64/arm64 or Windows x64. The adapter verifies its SHA-256 against the release asset digests before executing it. Pin the native engine independently of the Impeccable skill version. Example check:
 
 ```json
 {"id":"style-scan","type":"impeccable","target":"settings component","files":["src/Settings.tsx","src/Settings.css"]}
@@ -39,6 +55,8 @@ Use existing package scripts, token values, routes and project-approved budgets.
 The adapter accepts explicit CSS, HTML, TSX, JSX, Vue and Svelte sources. It runs the native detector with SARIF and a fixed configuration, preserves native rule, level and location in the raw SARIF and emits suspected visual findings for review. An aesthetic detector finding alone does not block. Recorded native exit 2 means findings, exit 1 indicates an operational failure. A malformed or partial result remains incomplete.
 
 **Browser.** Provide Node.js with `playwright` resolvable from the project or `NODE_PATH`, plus a matching Chromium installation. Set `WDES_CHROMIUM` for an explicit browser binary. The reference CI uses Playwright 1.56.0 with the runner's Google Chrome and records the actual browser version in every check. Use a repository fixture file or an authorized loopback development server. For axe checks, provide the official axe-core 4.11.4 minified file through the project's `node_modules/axe-core/axe.min.js` or `WDES_AXE_JS`. The adapter checks the file digest and version. Axe results that require manual evaluation remain incomplete. Chromium accessibility tree checks and axe can report the same unnamed control when their selectors match. A control hidden from the accessibility tree is a coverage gap. Open its menu or dialog before checking its name.
+
+An axe scan with no applicable targets and no checked controls leaves the check incomplete. A named selector must identify one exposed control with a recognized Chromium control role. A heading with a name cannot stand in for a button. Verify the exact intended role and behavior separately. Regenerate older named-control, snapshot and token records that lack role, approved pixel digest or match evidence before reassessment.
 
 Browser steps support `click`, `press`, `fill`, `fill_number`, `expect_text`, `expect_value`, and `expect_visible`. End every nonempty sequence with an assertion. For example, after clicking Save, check that the confirmation appears. Use separate checks for each relevant locale, theme, viewport and loading/empty/error state. Browser actions can modify the fixture or local server under test. Audit a disposable environment where appropriate.
 

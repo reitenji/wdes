@@ -15,10 +15,15 @@ struct Fixture {
     dir: TempDir,
     project: PathBuf,
     policy: Value,
+    gate: &'static str,
 }
 
 impl Fixture {
     fn new() -> Result<Self> {
+        Self::for_gate("QG-06")
+    }
+
+    fn for_gate(gate: &'static str) -> Result<Self> {
         let dir = tempfile::tempdir()?;
         let project = dir.path().join("project");
         fs::create_dir(&project)?;
@@ -27,18 +32,19 @@ impl Fixture {
         for i in 1..=7 {
             policy["gates"][format!("QG-{i:02}")] = json!({"not_applicable":"Outside sample"});
         }
-        policy["gates"]["QG-06"] = json!({"checks":[{
+        policy["gates"][gate] = json!({"checks":[{
             "id":"size","type":"budget","target":"app stylesheet","files":["app.css"],"max_bytes":8
         }]});
         Ok(Self {
             dir,
             project,
             policy,
+            gate,
         })
     }
 
     fn check(&mut self) -> &mut Value {
-        &mut self.policy["gates"]["QG-06"]["checks"][0]
+        &mut self.policy["gates"][self.gate]["checks"][0]
     }
 
     fn run(&self, name: &str, baseline: Option<&Path>, commands: bool) -> Result<(Value, PathBuf)> {
@@ -118,12 +124,12 @@ fn rejects_missing_records_changed_policies_and_overwrites() -> Result<()> {
 
 #[test]
 fn commands_require_authorization_and_retain_their_artifacts() -> Result<()> {
-    let mut f = Fixture::new()?;
+    let mut f = Fixture::for_gate("QG-01")?;
     f.check()["type"] = json!("command");
     f.check()["argv"] = json!(["git", "--version"]);
     let (denied, out) = f.run("denied", None, false)?;
     assert_eq!(denied["decision"], "insufficient_evidence");
-    assert_eq!(denied["gates"]["QG-06"], "NOT RUN");
+    assert_eq!(denied["gates"]["QG-01"], "NOT RUN");
     assert!(!out.join("size-command.out").exists());
     let (success, out) = f.run("allowed", None, true)?;
     assert_eq!(success["decision"], "eligible_for_scoped_review");
@@ -148,7 +154,7 @@ fn commands_require_authorization_and_retain_their_artifacts() -> Result<()> {
 
 #[test]
 fn timeout_preserves_diagnostic_record() -> Result<()> {
-    let mut f = Fixture::new()?;
+    let mut f = Fixture::for_gate("QG-01")?;
     f.check()["type"] = json!("command");
     f.check()["timeout"] = json!(1);
     #[cfg(unix)]
@@ -175,7 +181,7 @@ fn timeout_preserves_diagnostic_record() -> Result<()> {
 fn sarif_reports_a_blocker_alongside_incomplete_checks() -> Result<()> {
     let mut f = Fixture::new()?;
     f.check()["max_bytes"] = json!(1);
-    f.policy["gates"]["QG-03"] = json!({"checks":[{
+    f.policy["gates"]["QG-01"] = json!({"checks":[{
         "id":"func","type":"command","target":"suite","argv":["missing"]
     }]});
     let (result, _) = f.run("mixed", None, false)?;
@@ -237,7 +243,7 @@ fn critical_issues_are_never_waived_or_grandfathered() -> Result<()> {
 
 #[test]
 fn reviewed_files_and_their_attribution_are_checked() -> Result<()> {
-    let mut f = Fixture::new()?;
+    let mut f = Fixture::for_gate("QG-07")?;
     f.check()["type"] = json!("review");
     f.check()["reviewer"] = json!("Team");
     f.check()["file"] = json!("review.json");
@@ -288,7 +294,7 @@ fn git_base(root: &Path) -> Result<()> {
 
 #[test]
 fn architecture_includes_staged_and_untracked_files() -> Result<()> {
-    let mut f = Fixture::new()?;
+    let mut f = Fixture::for_gate("QG-02")?;
     git_base(&f.project)?;
     f.check()["type"] = json!("architecture");
     f.check()["base"] = json!("HEAD");
@@ -305,9 +311,9 @@ fn architecture_includes_staged_and_untracked_files() -> Result<()> {
         .status
         .success());
     fs::create_dir_all(f.project.join("routes/nested"))?;
-    fs::write(f.project.join("routes/nested/new.js"), "")?;
+    fs::write(f.project.join("routes/nested/new page.js"), "")?;
     fs::write(f.project.join("unrelated.js"), "")?;
-    let (result, _) = f.run("diff", None, false)?;
+    let (result, bundle) = f.run("diff", None, false)?;
     assert_eq!(result["decision"], "blocked");
     let changed: Vec<_> = result["findings"]
         .as_array()
@@ -315,13 +321,31 @@ fn architecture_includes_staged_and_untracked_files() -> Result<()> {
         .iter()
         .map(|v| &v["location"])
         .collect();
-    assert_eq!(changed, ["app.css", "routes/nested/new.js"]);
+    assert_eq!(changed, ["app.css", "routes/nested/new page.js"]);
+    assert_eq!(assess(&bundle, &f.policy, None)?, result);
+    let mut record = read_json(&bundle.join("size.json"))?;
+    record["findings"] = json!([]);
+    let bytes = serde_json::to_vec(&record)?;
+    fs::write(bundle.join("size.json"), &bytes)?;
+    let mut manifest = read_json(&bundle.join("run.json"))?;
+    manifest["records"][0]["sha256"] = json!(digest(&bytes));
+    fs::write(bundle.join("run.json"), serde_json::to_vec(&manifest)?)?;
+    assert!(assess(&bundle, &f.policy, None).is_err());
     // The staged edit will still ship even when the worktree matches HEAD again.
     fs::write(f.project.join("app.css"), ".ok {}\n")?;
-    f.check()["protected"] = json!(["app.css"]);
-    let (staged, _) = f.run("staged", None, false)?;
+    f.check()["protected"] = json!(["app.css", "*.out"]);
+    let (staged, bundle) = f.run("project/test output/staged", None, false)?;
     assert_eq!(staged["decision"], "blocked");
     assert_eq!(staged["findings"][0]["location"], "app.css");
+    assert_eq!(staged["findings"].as_array().unwrap().len(), 1);
+    assert!(
+        read_json(&bundle.join("size.json"))?["measurements"]["staging"]
+            .as_str()
+            .is_some_and(
+                |dir| Path::new(dir).is_relative() && Path::new(dir).starts_with("test output")
+            )
+    );
+    assert_eq!(assess(&bundle, &f.policy, None)?, staged);
     Ok(())
 }
 
@@ -343,6 +367,7 @@ fn scope_escape_and_unverified_scanners_cannot_pass() -> Result<()> {
             "insufficient_evidence"
         );
     }
+    let mut f = Fixture::for_gate("QG-02")?;
     f.check()["type"] = json!("impeccable");
     f.check()["files"] = json!(["app.css", "styles.bin"]);
     fs::write(f.project.join("styles.bin"), "")?;
@@ -374,7 +399,7 @@ fn scope_escape_and_unverified_scanners_cannot_pass() -> Result<()> {
 
 #[test]
 fn architecture_scopes_tracked_and_untracked_paths_to_the_project() -> Result<()> {
-    let mut f = Fixture::new()?;
+    let mut f = Fixture::for_gate("QG-02")?;
     let sibling = f.dir.path().join("sibling.css");
     fs::write(&sibling, "old")?;
     git_base(f.dir.path())?;
@@ -401,7 +426,7 @@ fn architecture_excludes_only_its_own_staging_directory() -> Result<()> {
     let existing = "evidence/.wdes-existing/bundle";
     fs::create_dir_all(f.project.join(existing))?;
     fs::write(f.project.join(existing).join("keep.json"), "{}")?;
-    f.policy["gates"]["QG-07"] = json!({"checks":[{
+    f.policy["gates"]["QG-02"] = json!({"checks":[{
         "id":"scope","type":"architecture","target":"assets",
         "base":"HEAD","protected":["*.json"]
     }]});
@@ -416,28 +441,39 @@ fn architecture_excludes_only_its_own_staging_directory() -> Result<()> {
 
 #[test]
 fn policy_checks_derived_artifact_names_in_both_orders() -> Result<()> {
-    let mut f = Fixture::new()?;
-    for (suffix, mut producer) in [
-        ("review", json!({"type":"review"})),
-        ("axe", json!({"type":"browser","axe_rules":["label"]})),
+    for (gate, suffix, mut producer) in [
+        ("QG-07", "review", json!({"type":"review"})),
         (
+            "QG-04",
+            "axe",
+            json!({"type":"browser","axe_rules":["label"]}),
+        ),
+        (
+            "QG-06",
             "timing",
             json!({"type":"browser","dom_ready_budget_ms":500}),
         ),
         (
+            "QG-05",
             "screen",
             json!({"type":"browser","snapshot":{"capture":true}}),
         ),
     ] {
+        let mut f = Fixture::for_gate(gate)?;
         producer["id"] = json!("Home");
         producer["target"] = json!("page");
-        let record = json!({"id":format!("home-{suffix}"),"target":"assets","type":"budget"});
+        if producer["type"] == "browser" {
+            producer["viewport"] = json!([320, 600]);
+            producer["url"] = json!("index.html");
+        }
+        let mut record = producer.clone();
+        record["id"] = json!(format!("home-{suffix}"));
         for pair in [json!([producer, record]), json!([record, producer])] {
-            f.policy["gates"]["QG-06"]["checks"] = pair;
+            f.policy["gates"][gate]["checks"] = pair;
             assert!(policy_checks(&f.policy).is_err(), "{suffix}");
         }
-        f.policy["gates"]["QG-06"]["checks"] =
-            json!([record,{"id":"Home","type":"browser","target":"page"}]);
+        f.policy["gates"][gate]["checks"] = json!([record]);
+        f.policy["gates"]["QG-01"] = json!({"checks":[{"id":"Home","type":"command","target":"page","argv":["git","--version"]}]});
         policy_checks(&f.policy)?;
     }
     Ok(())
@@ -468,16 +504,61 @@ fn policy_requires_timeout_in_integer_seconds_before_audit() -> Result<()> {
 }
 
 #[test]
+#[ignore = "requires pinned Impeccable engine and PostCSS"]
+fn advisory_scan_alone_cannot_pass_design_system_review() -> Result<()> {
+    let mut f = Fixture::for_gate("QG-02")?;
+    fs::write(
+        f.project.join("app.css"),
+        ".summary-card { border-left: 4px solid #ff0000; border-radius: 12px; }",
+    )?;
+    *f.check() = json!({"id":"scan","type":"impeccable","target":"styles","files":["app.css"]});
+    let (solo, bundle) = f.run("solo", None, false)?;
+    assert_eq!(solo["decision"], "insufficient_evidence");
+    assert_eq!(solo["gates"]["QG-02"], "NOT RUN");
+    assert!(!solo["findings"].as_array().unwrap().is_empty());
+    assert!(solo["incomplete"][0]["reason"]
+        .as_str()
+        .unwrap()
+        .contains("advisory"));
+    assert_eq!(solo, assess(&bundle, &f.policy, None)?);
+    f.policy["gates"]["QG-02"]["checks"]
+        .as_array_mut()
+        .unwrap()
+        .push(
+            json!({"id":"tokens","type":"tokens","target":"styles","files":["app.css"],
+            "properties":{"border-radius":["12px"]}}),
+        );
+    let (paired, _) = f.run("paired", None, false)?;
+    assert_eq!(paired["gates"]["QG-02"], "PASS", "{paired}");
+    assert_eq!(
+        paired["findings"][0]["sources"],
+        solo["findings"][0]["sources"]
+    );
+    Ok(())
+}
+
+#[test]
 #[ignore = "requires Node.js and PostCSS"]
 fn tokens_fold_standard_property_names_but_preserve_custom_case() -> Result<()> {
-    let mut f = Fixture::new()?;
+    fn rewrite_record(bundle: &Path, change: impl FnOnce(&mut Value)) -> Result<()> {
+        let mut record = read_json(&bundle.join("tokens.json"))?;
+        change(&mut record);
+        let bytes = serde_json::to_vec(&record)?;
+        fs::write(bundle.join("tokens.json"), &bytes)?;
+        let mut manifest = read_json(&bundle.join("run.json"))?;
+        manifest["records"][0]["sha256"] = json!(digest(&bytes));
+        fs::write(bundle.join("run.json"), serde_json::to_vec(&manifest)?)?;
+        Ok(())
+    }
+
+    let mut f = Fixture::for_gate("QG-02")?;
     fs::write(
         f.project.join("app.css"),
         ".a { COLOR:red; padding:2px; --Brand:red; --brand:blue; }",
     )?;
     *f.check() = json!({"id":"tokens","type":"tokens","target":"styles","files":["app.css"],
         "properties":{"color":["blue"],"PaDDing":["0"],"--Brand":["red"],"--brand":["green"]}});
-    let (result, _) = f.run("tokens", None, false)?;
+    let (result, bundle) = f.run("tokens", None, false)?;
     assert_eq!(result["decision"], "blocked", "{result}");
     let mut anchors: Vec<_> = result["findings"]
         .as_array()
@@ -494,11 +575,30 @@ fn tokens_fold_standard_property_names_but_preserve_custom_case() -> Result<()> 
             ".a / padding = 2px"
         ]
     );
+    rewrite_record(&bundle, |record| {
+        record["findings"][0]["confidence"] = json!("suspected")
+    })?;
+    assert!(assess(&bundle, &f.policy, None).is_err());
+    rewrite_record(&bundle, |record| record["findings"] = json!([]))?;
+    assert!(assess(&bundle, &f.policy, None).is_err());
     f.check()["properties"]["COLOR"] = json!(["red"]);
     assert_eq!(
         f.run("ambiguous", None, false)?.0["decision"],
         "insufficient_evidence"
     );
+    f.check()["properties"] = json!({"--BRAND":["red"]});
+    let (empty, bundle) = f.run("no-match", None, false)?;
+    assert_eq!(empty["decision"], "insufficient_evidence");
+    assert_eq!(empty["gates"]["QG-02"], "NOT RUN");
+    assert_eq!(read_json(&bundle.join("tokens-tokens.out"))?["checked"], 0);
+    f.check()["properties"] = json!({"--Brand":["red"]});
+    let (matched, bundle) = f.run("approved", None, false)?;
+    assert_eq!(matched["gates"]["QG-02"], "PASS");
+    assert_eq!(read_json(&bundle.join("tokens-tokens.out"))?["checked"], 1);
+    rewrite_record(&bundle, |record| {
+        record["measurements"]["checked"] = json!(2)
+    })?;
+    assert!(assess(&bundle, &f.policy, None).is_err());
     Ok(())
 }
 
@@ -510,7 +610,7 @@ fn fixture_coverage(f: &mut Fixture) {
 
 #[test]
 fn coverage_requires_a_relative_fixture_or_matching_loopback_url() -> Result<()> {
-    let mut f = Fixture::new()?;
+    let mut f = Fixture::for_gate("QG-05")?;
     fixture_coverage(&mut f);
     for bad in [
         "/pages/a.html",
@@ -538,7 +638,7 @@ fn coverage_requires_a_relative_fixture_or_matching_loopback_url() -> Result<()>
 #[test]
 #[ignore = "requires Chromium and Playwright"]
 fn coverage_records_the_opened_fixture_for_reassessment() -> Result<()> {
-    let mut f = Fixture::new()?;
+    let mut f = Fixture::for_gate("QG-05")?;
     fixture_coverage(&mut f);
     fs::create_dir(f.project.join("pages"))?;
     fs::write(f.project.join("pages/a.html"), "<main>Ready</main>")?;

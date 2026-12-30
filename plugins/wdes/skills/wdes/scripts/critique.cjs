@@ -121,7 +121,14 @@ async function sampleControl(page, selector, distinctFrom) {
   const deadline = performance.now() + timeout;
   let hover;
   try {
-    await el.hover({timeout});
+    // Watch transient masks per frame instead of spending the hover budget on
+    // pointer retries. Leave scrolling and partial targets to Playwright.
+    await page.waitForFunction(node => {
+      const r = node.getBoundingClientRect();
+      if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) return true;
+      return node.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    }, el, {timeout});
+    await el.hover({timeout: Math.max(1, Math.ceil(deadline - performance.now()))});
     // Chromium can update :hover after the pointer event. Share one budget.
     const remaining = Math.ceil(deadline - performance.now());
     if (remaining > 0) await page.waitForFunction(node=>node.matches(':hover'),el,{timeout:remaining});

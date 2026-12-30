@@ -7,7 +7,9 @@ description: >-
 
 # WDES — Web Design Engineering Standard
 
-WDES 1.0.0 bundles core standard 1.0.0. Answer in the user's language. Keep project terminology and conventions. All paths below start here.
+WDES 1.0.1 bundles core standard 1.0.0. Answer in the user's language. Keep project terminology and conventions. All paths below start here.
+
+Read each selected rule’s verification step and paired examples in context. Follow its [method](references/standard/QUALITY_GATES.md#how-to-read-a-rule). Report the exact automatic assertion or observed behavior. Keep missing human decisions open and never extrapolate from a passing example to the entire rule.
 
 ## Choose the task
 

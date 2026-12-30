@@ -87,7 +87,7 @@ impl Suite {
                         .is_some_and(|a| a.len() == 2)
             }
             "F10" if baseline.is_some() => result["findings"][0]["origin"] == "existing",
-            "IMPECCABLE" => !findings.is_empty(),
+            "IMPECCABLE" => !findings.is_empty() && result["gates"]["QG-02"] == "NOT RUN",
             _ => true,
         };
         let native: Vec<_> = findings
@@ -225,7 +225,14 @@ impl Suite {
             "case":"F12", "match":rejected,"observed":if rejected { INCOMPLETE } else { "accepted" }
         }));
         let detector = json!({"id":"engine","type":"impeccable","target":"decoration","files":["detector.css"]});
-        self.run("IMPECCABLE", "QG-02", vec![detector], PASS, None, None)?;
+        self.run(
+            "IMPECCABLE",
+            "QG-02",
+            vec![detector],
+            INCOMPLETE,
+            None,
+            None,
+        )?;
         let perf = page("F01", json!({"dom_ready_budget_ms":10000}));
         self.run("PERF", "QG-06", vec![perf], PASS, None, None)?;
         self.visual_comparison(base)

@@ -39,6 +39,21 @@ fn matches_route(source: &str, route: &str) -> bool {
     }
 }
 
+pub(crate) fn has_flow(check: &Value) -> bool {
+    let Some(steps) = check["steps"].as_array() else {
+        return false;
+    };
+    steps.iter().any(|step| {
+        matches!(
+            step["action"].as_str(),
+            Some("fill" | "fill_number" | "press" | "click")
+        )
+    }) && matches!(
+        steps.last().and_then(|step| step["action"].as_str()),
+        Some("expect_text" | "expect_visible" | "expect_value")
+    )
+}
+
 pub fn validate(config: Option<&Value>, checks: &[(&str, &Value)]) -> Result<()> {
     let Some(config) = config else {
         ensure!(
@@ -94,22 +109,11 @@ pub fn validate(config: Option<&Value>, checks: &[(&str, &Value)]) -> Result<()>
             "{id}: coverage requires a matching URL path, viewport and ready selector"
         );
         if let Some(flow) = check.get("flow") {
-            let steps = check["steps"]
-                .as_array()
-                .map(Vec::as_slice)
-                .unwrap_or_default();
             ensure!(
                 config["flows"][route]
                     .as_array()
                     .is_some_and(|names| names.contains(flow))
-                    && steps.iter().any(|step| matches!(
-                        step["action"].as_str(),
-                        Some("fill" | "fill_number" | "press" | "click")
-                    ))
-                    && matches!(
-                        steps.last().and_then(|step| step["action"].as_str()),
-                        Some("expect_text" | "expect_visible" | "expect_value")
-                    ),
+                    && has_flow(check),
                 "{id}: declare a flow, perform an action and end with an assertion"
             );
         }
