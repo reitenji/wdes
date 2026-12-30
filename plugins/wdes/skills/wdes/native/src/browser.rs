@@ -77,7 +77,7 @@ fn validate_number(step: &Value) -> Result<()> {
     Ok(())
 }
 
-fn validate(check: &Value) -> Result<()> {
+pub(crate) fn validate(check: &Value) -> Result<()> {
     viewport(&check["viewport"])?;
     if let Some(theme) = check.get("theme") {
         ensure!(theme == "light" || theme == "dark", "Invalid theme");
@@ -207,6 +207,10 @@ fn axe_anchor(target: &Value) -> Result<String> {
 
 fn flow_findings(check: &Value, data: &mut Observations) -> Result<Vec<Value>> {
     let mut found = Vec::new();
+    ensure!(
+        data.measurements.is_object(),
+        "Missing browser measurements"
+    );
     let measurements = &mut data.measurements;
     if let Some(route) = check.get("route") {
         if measurements["opened_path"] != *route {
@@ -289,6 +293,46 @@ fn flow_findings(check: &Value, data: &mut Observations) -> Result<Vec<Value>> {
             ));
         }
     }
+    for selector in optional_array(check, "named_controls")? {
+        let exposed = optional_array(measurements, "controls")?.iter().any(|row| {
+            row["selector"] == *selector
+                && matches!(
+                    row["role"].as_str(),
+                    Some(
+                        "button"
+                            | "checkbox"
+                            | "combobox"
+                            | "link"
+                            | "listbox"
+                            | "menuitem"
+                            | "menuitemcheckbox"
+                            | "menuitemradio"
+                            | "option"
+                            | "radio"
+                            | "scrollbar"
+                            | "searchbox"
+                            | "slider"
+                            | "spinbutton"
+                            | "switch"
+                            | "tab"
+                            | "textbox"
+                            | "treeitem"
+                            | "DisclosureTriangle"
+                            | "Date"
+                            | "DateTime"
+                            | "InputTime"
+                            | "ColorWell"
+                            | "togglebutton"
+                            | "popUpButton"
+                    )
+                )
+        });
+        if !exposed {
+            data.gaps.push(format!(
+                "Missing or unsupported control role for {selector}"
+            ));
+        }
+    }
     for selector in &data.unnamed {
         found.push(finding(
             check,
@@ -300,16 +344,57 @@ fn flow_findings(check: &Value, data: &mut Observations) -> Result<Vec<Value>> {
             "product",
         ));
     }
+    if !optional_array(check, "axe_rules")?.is_empty() {
+        let result = data.axe.as_ref().context("Missing axe report")?;
+        axe_findings(check, result, &mut data.gaps, &mut found)?;
+    }
     Ok(found)
+}
+
+// Recompute browser findings from the saved runner output when assessing a complete record.
+pub(crate) fn verified_flow(
+    check: &Value,
+    output: Value,
+    timing_report: Option<Value>,
+) -> Result<(Value, Vec<Value>)> {
+    let mut data: Observations = serde_json::from_value(output)?;
+    let mut found = flow_findings(check, &mut data)?;
+    if let Some(budget) = check["dom_ready_budget_ms"].as_u64() {
+        let expected = timing(
+            check,
+            data.samples.context("Missing timing samples")?,
+            budget,
+            &mut found,
+        )?;
+        ensure!(
+            Some(expected) == timing_report,
+            "Inconsistent timing evidence"
+        );
+    }
+    ensure!(data.gaps.is_empty(), "Incomplete browser observations");
+    Ok((data.measurements, found))
 }
 
 fn axe_findings(
     check: &Value,
     result: &Value,
-    ctx: &mut Context<'_>,
+    gaps: &mut Vec<String>,
     found: &mut Vec<Value>,
 ) -> Result<()> {
-    write_json(&ctx.bundle.join(format!("{}-axe.json", ctx.id)), result)?;
+    let requested = optional_array(check, "axe_rules")?;
+    let applicable = ["passes", "violations"].iter().any(|kind| {
+        result[kind].as_array().is_some_and(|rows| {
+            rows.iter().any(|row| {
+                requested.contains(&row["id"])
+                    && row["nodes"]
+                        .as_array()
+                        .is_some_and(|nodes| !nodes.is_empty())
+            })
+        })
+    });
+    if !applicable && optional_array(check, "named_controls")?.is_empty() {
+        gaps.push("No applicable accessibility targets for the selected axe rules".into());
+    }
     for violation in result["violations"]
         .as_array()
         .context("Missing axe results")?
@@ -345,18 +430,12 @@ fn axe_findings(
         .context("Missing axe coverage")?
     {
         let id = item["id"].as_str().context("Missing axe rule")?;
-        ctx.gaps.push(format!("axe requires manual review: {id}"));
+        gaps.push(format!("axe requires manual review: {id}"));
     }
     Ok(())
 }
 
-fn timing(
-    check: &Value,
-    ctx: &Context<'_>,
-    samples: [f64; 5],
-    budget: u64,
-    found: &mut Vec<Value>,
-) -> Result<()> {
+fn timing(check: &Value, samples: [f64; 5], budget: u64, found: &mut Vec<Value>) -> Result<Value> {
     ensure!(
         samples.iter().all(|&t| t > 0.),
         "Browser navigation timing unavailable"
@@ -369,7 +448,6 @@ fn timing(
         "theme": check["theme"].as_str().unwrap_or("light"), "throttling": "none",
         "samples_ms": samples, "median_ms": median, "budget_ms": budget,
     });
-    write_json(&ctx.bundle.join(format!("{}-timing.json", ctx.id)), &record)?;
     if median > budget as f64 {
         found.push(finding(
             check,
@@ -381,11 +459,11 @@ fn timing(
             "project",
         ));
     }
-    Ok(())
+    Ok(record)
 }
 
 // Compare rendered RGB values independent of the encoder, palette and alpha channel.
-fn rgb(path: &Path) -> Result<(u32, u32, Vec<u8>)> {
+fn snapshot_signature(path: &Path) -> Result<Value> {
     let mut decoder = png::Decoder::new(BufReader::new(fs::File::open(path)?));
     decoder.set_transformations(png::Transformations::normalize_to_color8());
     let mut reader = decoder.read_info()?;
@@ -408,7 +486,14 @@ fn rgb(path: &Path) -> Result<(u32, u32, Vec<u8>)> {
         }
         bytes = rgb;
     }
-    Ok((frame.width, frame.height, bytes))
+    Ok(json!({"width": frame.width, "height": frame.height, "rgb_sha256": digest(&bytes)}))
+}
+
+pub(crate) fn snapshot_meta(check: &Value, version: &str) -> Value {
+    json!({
+        "viewport": check["viewport"], "theme": check["theme"].as_str().unwrap_or("light"),
+        "version": version, "locale": check["locale"].as_str().unwrap_or("en-US"), "target": check["target"]
+    })
 }
 
 fn snapshot(
@@ -418,17 +503,14 @@ fn snapshot(
     png: &Path,
     version: &str,
     found: &mut Vec<Value>,
-) -> Result<()> {
+) -> Result<Option<Value>> {
     ensure!(png.is_file(), "Missing screenshot");
-    let meta = json!({
-        "viewport": check["viewport"], "theme": check["theme"].as_str().unwrap_or("light"),
-        "version": version, "locale": check["locale"].as_str().unwrap_or("en-US"), "target": check["target"]
-    });
+    let meta = snapshot_meta(check, version);
     write_json(&png.with_extension("json"), &meta)?;
     let Some(file) = check["snapshot"]["baseline"].as_str() else {
         ctx.gaps
             .push("Screenshot captured; no approved screenshot baseline".into());
-        return Ok(());
+        return Ok(None);
     };
     let metadata = Path::new(file).with_extension("json");
     let metadata = inside(
@@ -440,7 +522,29 @@ fn snapshot(
     if read_json(&metadata)? != meta {
         ctx.gaps
             .push("Snapshot environment differs from approved baseline".into());
-    } else if rgb(&inside(root, file)?)? != rgb(png)? {
+        return Ok(None);
+    }
+    let approved = snapshot_signature(&inside(root, file)?)?;
+    compare_snapshot(check, &approved, png, found)?;
+    Ok(Some(approved))
+}
+
+pub(crate) fn compare_snapshot(
+    check: &Value,
+    approved: &Value,
+    png: &Path,
+    found: &mut Vec<Value>,
+) -> Result<()> {
+    ensure!(
+        ["width", "height"]
+            .iter()
+            .all(|k| approved[k].as_u64().is_some_and(|n| n > 0))
+            && approved["rgb_sha256"]
+                .as_str()
+                .is_some_and(|s| s.len() == 64 && s.bytes().all(|c| c.is_ascii_hexdigit())),
+        "Missing approved snapshot dimensions or RGB digest"
+    );
+    if *approved != snapshot_signature(png)? {
         let [width, height] = viewport(&check["viewport"])?;
         found.push(finding(
             check,
@@ -493,24 +597,24 @@ pub fn browser_check(
     ctx.gaps.extend(data.gaps);
     if axe.is_some() {
         data.version.push_str("/axe-4.11.4");
-        axe_findings(
-            check,
+        write_json(
+            &ctx.bundle.join(format!("{}-axe.json", ctx.id)),
             data.axe.as_ref().context("Missing axe report")?,
-            ctx,
-            &mut found,
         )?;
     }
     if let Some(budget) = check["dom_ready_budget_ms"].as_u64() {
-        timing(
+        let record = timing(
             check,
-            ctx,
             data.samples.context("Missing timing samples")?,
             budget,
             &mut found,
         )?;
+        write_json(&ctx.bundle.join(format!("{}-timing.json", ctx.id)), &record)?;
     }
     if let Some(png) = screenshot {
-        snapshot(check, root, ctx, &png, &data.version, &mut found)?;
+        if let Some(approved) = snapshot(check, root, ctx, &png, &data.version, &mut found)? {
+            data.measurements["snapshot_baseline"] = approved;
+        }
     }
     ctx.measurements = Some(data.measurements);
     Ok((tool, data.version, found))
@@ -530,6 +634,40 @@ mod tests {
         assert!(validate(&check).is_ok());
         check["steps"] = json!([visible]);
         assert!(validate(&check).is_ok());
+    }
+
+    #[test]
+    #[ignore = "requires Chromium, Playwright and axe"]
+    fn an_axe_check_needs_an_applicable_target() -> Result<()> {
+        let tmp = tempfile::tempdir()?;
+        let root = tmp.path();
+        let mut policy = json!({"project":"desk","scope":"ticket actions","gates":{}});
+        for gate in crate::policy::GATES {
+            policy["gates"][gate] = json!({"not_applicable":"Only checking button labels"});
+        }
+        policy["gates"]["QG-04"] = json!({"checks":[{
+            "id":"reply","type":"browser","target":"ticket actions","url":"ticket.html",
+            "viewport":[390,844],"axe_rules":["button-name"]
+        }]});
+        for (name, html, expected) in [
+            ("empty", "<main>Loading ticket</main>", "NOT RUN"),
+            ("missing", "<button></button>", "FAIL"),
+            ("named", "<button>Reply to customer</button>", "PASS"),
+        ] {
+            fs::write(root.join("ticket.html"), html)?;
+            let result = crate::audit::audit(root, &policy, &root.join(name), None, false)?;
+            assert_eq!(result["gates"]["QG-04"], expected, "{result}");
+        }
+        policy["gates"]["QG-04"]["checks"][0]["named_controls"] = json!(["#reply"]);
+        for (name, html, expected) in [
+            ("heading", "<h1 id=reply>Reply</h1>", "NOT RUN"),
+            ("action", "<button id=reply>Reply</button>", "PASS"),
+        ] {
+            fs::write(root.join("ticket.html"), html)?;
+            let result = crate::audit::audit(root, &policy, &root.join(name), None, false)?;
+            assert_eq!(result["gates"]["QG-04"], expected, "{result}");
+        }
+        Ok(())
     }
 
     #[test]

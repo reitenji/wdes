@@ -191,16 +191,31 @@ pub fn run_engine(check: &Value, root: &Path, ctx: &mut Context<'_>) -> Result<E
 }
 
 fn review(check: &Value, root: &Path, ctx: &Context<'_>, target: &str) -> Result<EngineOutput> {
-    let reviewer = check["reviewer"]
-        .as_str()
-        .filter(|s| !s.trim().is_empty())
-        .context("A named reviewer is required")?;
     let path = inside(
         root,
         check["file"].as_str().context("Expected a review file")?,
     )?;
     let bytes = fs::read(path)?;
     let record = parse_json(&bytes)?;
+    let output = review_output(check, &record, target)?;
+    let mut expected = json!({});
+    for file in file_list(root, check)? {
+        expected[file.name] = json!(digest(&fs::read(file.path)?));
+    }
+    ensure!(
+        record["files"] == expected,
+        "Reviewed file contents differ from the current scope"
+    );
+    let mut copy = File::create_new(ctx.bundle.join(format!("{}-review.json", ctx.id)))?;
+    copy.write_all(&bytes)?;
+    Ok(output)
+}
+
+pub(crate) fn review_output(check: &Value, record: &Value, target: &str) -> Result<EngineOutput> {
+    let reviewer = check["reviewer"]
+        .as_str()
+        .filter(|s| !s.trim().is_empty())
+        .context("A named reviewer is required")?;
     ensure!(
         record["target"] == target && record["reviewer"] == reviewer,
         "Review record lacks matching reviewer or target"
@@ -224,16 +239,6 @@ fn review(check: &Value, root: &Path, ctx: &Context<'_>, target: &str) -> Result
         )],
         _ => bail!("Review decision must be accept or reject"),
     };
-    let mut expected = json!({});
-    for file in file_list(root, check)? {
-        expected[file.name] = json!(digest(&fs::read(file.path)?));
-    }
-    ensure!(
-        record["files"] == expected,
-        "Reviewed file contents differ from the current scope"
-    );
-    let mut copy = File::create_new(ctx.bundle.join(format!("{}-review.json", ctx.id)))?;
-    copy.write_all(&bytes)?;
     Ok((
         format!("human review / {reviewer}"),
         revision.into(),
@@ -242,6 +247,39 @@ fn review(check: &Value, root: &Path, ctx: &Context<'_>, target: &str) -> Result
 }
 
 fn architecture(check: &Value, root: &Path, ctx: &mut Context<'_>) -> Result<EngineOutput> {
+    let staging = ctx
+        .bundle
+        .parent()
+        .context("Missing staging directory")?
+        .canonicalize()?;
+    let generated = staging.strip_prefix(root).ok();
+    if let Some(dir) = generated {
+        ctx.measurements = Some(json!({"staging":dir.to_str().context("Invalid staging path")?}));
+    }
+    let findings = architecture_findings(check, generated, |name, argv| {
+        let (code, out) = execute(argv, root, ctx, name, None)?;
+        ensure!(code == 0, "Cannot determine changes against project base");
+        Ok(fs::read_to_string(out)?)
+    })?;
+    Ok(("WDES git scope".into(), "2".into(), findings))
+}
+
+pub(crate) fn architecture_findings(
+    check: &Value,
+    generated: Option<&Path>,
+    mut output: impl FnMut(&str, &[String]) -> Result<String>,
+) -> Result<Vec<Value>> {
+    if let Some(dir) = generated {
+        ensure!(
+            dir.components()
+                .all(|part| matches!(part, std::path::Component::Normal(_)))
+                && dir
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .is_some_and(|name| name.starts_with(".wdes-")),
+            "Invalid project-relative staging directory"
+        );
+    }
     let base = check["base"]
         .as_str()
         .filter(|s| !s.trim().is_empty() && !s.starts_with('-'))
@@ -255,12 +293,6 @@ fn architecture(check: &Value, root: &Path, ctx: &mut Context<'_>) -> Result<Eng
         }
         patterns.push(Pattern::new(&pattern)?);
     }
-    let staging = ctx
-        .bundle
-        .parent()
-        .context("Missing staging directory")?
-        .canonicalize()?;
-    let generated = staging.strip_prefix(root).ok();
     let mut changed = BTreeSet::new();
     // A worktree edit can mask a different version already staged for commit.
     let diff = |cached: bool| {
@@ -287,12 +319,7 @@ fn architecture(check: &Value, root: &Path, ctx: &mut Context<'_>) -> Result<Eng
         ),
     ] {
         let argv: Vec<_> = args.into_iter().map(str::to_owned).collect();
-        let (code, out) = execute(&argv, root, ctx, name, None)?;
-        ensure!(code == 0, "Cannot determine changes against project base");
-        for path in fs::read_to_string(out)?
-            .split('\0')
-            .filter(|p| !p.is_empty())
-        {
+        for path in output(name, &argv)?.split('\0').filter(|p| !p.is_empty()) {
             if name == "untracked" && generated.is_some_and(|dir| Path::new(path).starts_with(dir))
             {
                 continue;
@@ -314,7 +341,7 @@ fn architecture(check: &Value, root: &Path, ctx: &mut Context<'_>) -> Result<Eng
             )
         })
         .collect();
-    Ok(("WDES git scope".into(), "2".into(), findings))
+    Ok(findings)
 }
 
 fn budget(check: &Value, root: &Path, ctx: &mut Context<'_>, target: &str) -> Result<EngineOutput> {
@@ -332,6 +359,11 @@ fn budget(check: &Value, root: &Path, ctx: &mut Context<'_>, target: &str) -> Re
             .context("Total byte size overflow")?;
     }
     ctx.measurements = Some(json!({"bytes": sizes, "total_bytes": total, "budget": maximum}));
+    let findings = budget_findings(target, total, maximum);
+    Ok(("WDES byte budget".into(), "1".into(), findings))
+}
+
+pub(crate) fn budget_findings(target: &str, total: u64, maximum: u64) -> Vec<Value> {
     let mut findings = Vec::new();
     if total > maximum {
         findings.push(project_issue(
@@ -342,7 +374,7 @@ fn budget(check: &Value, root: &Path, ctx: &mut Context<'_>, target: &str) -> Re
             "",
         ));
     }
-    Ok(("WDES byte budget".into(), "1".into(), findings))
+    findings
 }
 
 fn extension(file: &Source<'_>) -> String {
@@ -384,6 +416,22 @@ fn tokens(check: &Value, root: &Path, ctx: &mut Context<'_>) -> Result<EngineOut
     let version = data["version"]
         .as_str()
         .context("Expected PostCSS version")?;
+    let checked = data["checked"]
+        .as_u64()
+        .context("Missing declaration count")?;
+    ctx.measurements = Some(json!({"checked":checked}));
+    if checked == 0 {
+        ctx.gaps
+            .push("No CSS declarations matched the configured properties".into());
+    }
+    Ok((
+        "PostCSS / WDES tokens".into(),
+        format!("{version}/2"),
+        token_findings(&data)?,
+    ))
+}
+
+pub(crate) fn token_findings(data: &Value) -> Result<Vec<Value>> {
     let mut findings = Vec::new();
     for item in data["findings"]
         .as_array()
@@ -401,11 +449,7 @@ fn tokens(check: &Value, root: &Path, ctx: &mut Context<'_>) -> Result<EngineOut
             anchor,
         ));
     }
-    Ok((
-        "PostCSS / WDES tokens".into(),
-        format!("{version}/1"),
-        findings,
-    ))
+    Ok(findings)
 }
 
 const ENGINE_HASHES: &[&str] = &[

@@ -1,7 +1,7 @@
 {
   "name": "wdes",
   "icon": "./skills/wdes/assets/wdes.png",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "license": "MIT",
   "description": "Apply the Web Design Engineering Standard to existing web interfaces. Audit user flows, fix confirmed issues and verify changes against project rules.",
   "author": {

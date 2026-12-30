@@ -81,7 +81,10 @@ async function inspectControls(page, selectors, data) {
     });
     if (!nodes.length) data.gaps.push('Missing accessibility tree node for ' + selector);
     else if (nodes[0].ignored) data.gaps.push('Control not exposed in this state: ' + selector);
-    else if (!nodes[0].name?.value?.trim()) data.unnamed.push(selector);
+    else {
+      (data.measurements.controls ??= []).push({ selector, role: nodes[0].role?.value });
+      if (!nodes[0].name?.value?.trim()) data.unnamed.push(selector);
+    }
   }
 }
 

@@ -194,6 +194,15 @@ fn catalog_search_filters_case_folding_and_output() {
         .starts_with("Valid catalog:"));
     let result = rules(&["list", "--json"], 0);
     let catalog: Vec<Value> = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(catalog.len(), 96);
+    for entry in &catalog {
+        for key in ["method", "meets", "misses"] {
+            assert!(
+                entry[key].as_str().is_some_and(|v| !v.is_empty()),
+                "{entry}"
+            );
+        }
+    }
     assert_eq!(catalog.first().unwrap()["id"], "GOV-001");
     assert_eq!(catalog.last().unwrap()["id"], "PERF-009");
     let output = rules(&["list", "--level", "MUST NOT", "--category", "eng"], 0);

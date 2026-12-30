@@ -36,6 +36,9 @@ struct Rule {
     rule: String,
     verification: String,
     basis: String,
+    method: String,
+    meets: String,
+    misses: String,
     reference: String,
 }
 
@@ -66,18 +69,22 @@ fn catalog(sources: &[(&str, &str)]) -> Result<Vec<Rule>, String> {
             let reference = format!("{name}:{}", index + 1);
             // A backslash-escaped pipe belongs to the cell's text.
             let mut start = 1;
-            let mut cells = Vec::with_capacity(5);
+            let mut cells = Vec::with_capacity(8);
             for (end, _) in line.match_indices('|').skip(1) {
                 if line.as_bytes()[end - 1] != b'\\' {
                     cells.push(line[start..end].trim().replace(r"\|", "|"));
                     start = end + 1;
                 }
             }
-            let [id, level, rule, verification, basis]: [String; 5] = cells
+            let [id, level, rule, verification, basis, method, meets, misses]: [String; 8] = cells
                 .try_into()
-                .map_err(|_| format!("{reference}: expected five columns"))?;
+                .map_err(|_| format!("{reference}: expected eight columns"))?;
             if !LEVELS.contains(&level.as_str())
-                || [&rule, &verification, &basis].iter().any(|s| s.is_empty())
+                || !matches!(method.as_str(), "Automatic" | "Agent-assisted" | "Human")
+                || meets == misses
+                || [&rule, &verification, &basis, &meets, &misses]
+                    .iter()
+                    .any(|s| s.is_empty())
             {
                 return Err(format!("{reference}: invalid rule"));
             }
@@ -90,6 +97,9 @@ fn catalog(sources: &[(&str, &str)]) -> Result<Vec<Rule>, String> {
                 rule,
                 verification,
                 basis,
+                method,
+                meets,
+                misses,
                 reference,
             });
         }
@@ -184,8 +194,8 @@ fn print_matches(matches: &[&Rule], json: bool) -> io::Result<()> {
         for entry in matches {
             writeln!(
                 out,
-                "{} [{}] {}\n  Verify: {}\n  Basis: {} ({})\n",
-                entry.id, entry.level, entry.rule, entry.verification, entry.basis, entry.reference
+                "{} [{}] {}\n  Verify: {}\n  Method: {}\n  Meets: {}\n  Misses: {}\n  Basis: {} ({})\n",
+                entry.id, entry.level, entry.rule, entry.verification, entry.method, entry.meets, entry.misses, entry.basis, entry.reference
             )?;
         }
     }
@@ -231,7 +241,7 @@ mod tests {
 
     #[test]
     fn reads_escaped_pipes_and_source_locations() {
-        let doc = "# Heading\n| ID | Level | Rule | Verification | Basis |\n| UI-001 | MUST | Use x \\| y | check | basis |";
+        let doc = "# Heading\n| ID | Level | Rule | Verification | Basis | Method | Meets | Misses |\n| UI-001 | MUST | Use x \\| y | check | basis | Agent-assisted | upload retries | file discarded |";
         let rules = catalog(&[("UI.md", doc)]).unwrap();
         assert_eq!(rules.len(), 1);
         assert_eq!(rules[0].rule, "Use x | y");
@@ -240,7 +250,9 @@ mod tests {
 
     #[test]
     fn rejects_duplicate_ids_and_malformed_rows() {
-        let row = "| UI-001 | MUST | rule | verify | basis |";
+        let row = "| UI-001 | MUST | rule | verify | basis | Agent-assisted | upload retries | file discarded |";
+        assert!(catalog(&[("A", &row.replace("Agent-assisted", "unknown"))]).is_err());
+        assert!(catalog(&[("A", &row.replace("file discarded", "upload retries"))]).is_err());
         assert_eq!(
             catalog(&[("A", row), ("B", row)]).err().as_deref(),
             Some("duplicate rule UI-001")
@@ -249,10 +261,10 @@ mod tests {
             catalog(&[("A", "| UI-001 | MUST | rule |")])
                 .err()
                 .as_deref(),
-            Some("A:1: expected five columns")
+            Some("A:1: expected eight columns")
         );
         assert_eq!(
-            catalog(&[("A", "| UI-001 | MUST | rule | | basis |")])
+            catalog(&[("A", "| UI-001 | MUST | rule | | basis | Agent-assisted | upload retries | file discarded |")])
                 .err()
                 .as_deref(),
             Some("A:1: invalid rule")

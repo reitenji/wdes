@@ -1,5 +1,10 @@
 # Changelog
 
+## Verification guidance shipped with WDES 1.0.1
+
+- Clarify verification for all 96 existing rules. Add the review method and paired examples while retaining the requirement levels and sources.
+- Distinguish gate-specific measurements, incomplete checks and human acceptance.
+
 ## 1.0.0 — 2026-12-09
 
 - Initial framework-neutral WDES baseline with stable rule IDs and explicit requirement levels.
